@@ -1,0 +1,9 @@
+node_modules
+dist
+.tmp
+*.log
+uscita
+/manuale/
+*.jks
+*.keystore
+*.b64

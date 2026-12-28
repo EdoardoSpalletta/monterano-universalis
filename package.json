@@ -1,0 +1,30 @@
+{
+  "name": "monterano-universalis",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --serve",
+    "manuale": "node scripts/build.mjs --manuale",
+    "check": "tsc --noEmit",
+    "test": "node scripts/run.mjs test/core.test.ts && node scripts/run.mjs test/aggiorna.test.ts && node scripts/run.mjs test/lingue.test.ts",
+    "sim": "node scripts/run.mjs sim/sim.ts",
+    "statistiche": "node scripts/run.mjs sim/statistiche.ts",
+    "modi": "node scripts/run.mjs sim/modi.ts",
+    "caselle": "node scripts/run.mjs scripts/caselle.ts",
+    "android": "npm run build && cap sync android"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "~8.7.2",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "@capacitor/android": "~8.7.2",
+    "@capacitor/core": "~8.7.2",
+    "@capgo/capacitor-updater": "~8.54.10",
+    "@fontsource/jersey-10": "^6.0.0"
+  }
+}

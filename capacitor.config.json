@@ -1,0 +1,19 @@
+{
+  "appId": "it.monterano.universalis",
+  "appName": "Monterano Universalis",
+  "webDir": "dist",
+  "backgroundColor": "#2a0a0e",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "channelUrl": "",
+      "updateUrl": "",
+      "appReadyTimeout": 20000,
+      "resetWhenUpdate": true
+    }
+  }
+}

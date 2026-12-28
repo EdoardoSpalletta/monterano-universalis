@@ -1,0 +1,106 @@
+// Tutti i dati del gioco: unità, contrade, territori. Per cambiare un numero si tocca solo questo file.
+export type Tipo = 'commerciale' | 'urbanizzato' | 'agricolo' | 'selvaggio';
+export type UnitaId =
+  | 'contadino' | 'buttero' | 'festaiolo' | 'cinghiale' | 'bigonzo'
+  | 'leone' | 'castello' | 'supercastagnaro' | 'orso' | 'aquila' | 'spruzzatore' | 'carro' | 'porcino'
+  | 'lillo' | 'umbertino' | 'zampa' | 'verolano' | 'bernini';
+
+export interface DatiUnita {
+  nome: string; vita: number; attacco: number; posti: number; costo: number;
+  batte?: UnitaId; distanza?: boolean; /** Attacco a caso tra due valori. */ dado?: [number, number]; nota: string;
+}
+export const UNITA: Record<UnitaId, DatiUnita> = {
+  contadino: { nome: 'Contadino', vita: 9, attacco: 3, posti: 1, costo: 45, batte: 'buttero', nota: 'Col forcone fa danno doppio ai Butteri.' },
+  buttero: { nome: 'Buttero', vita: 10, attacco: 4, posti: 1, costo: 50, batte: 'festaiolo', nota: 'A cavallo fa danno doppio ai Festaioli.' },
+  festaiolo: { nome: 'Festaiolo', vita: 9, attacco: 3, posti: 1, costo: 70, batte: 'contadino', distanza: true, nota: 'Bottiglie di birra: danno doppio ai Contadini.' },
+  cinghiale: { nome: 'Cinghiale', vita: 10, attacco: 4, posti: 1, costo: 0, nota: 'Difende le terre selvagge.' },
+  bigonzo: { nome: 'Bigonzo', vita: 80, attacco: 16, posti: 4, costo: 360, nota: 'Quattro portatori lanciati di corsa. I colpi da lontano gli fanno il 25% in meno. Uno solo per contrada.' },
+  leone: { nome: 'Leone rampante', vita: 24, attacco: 5, posti: 2, costo: 120, nota: 'Ruggito: al primo round il nemico non colpisce.' },
+  castello: { nome: 'Il Castello', vita: 40, attacco: 4, posti: 3, costo: 120, nota: 'Non si muove. Ogni turno fa 7 danni a un territorio vicino.' },
+  supercastagnaro: { nome: 'Caldarrostaro', vita: 20, attacco: 2.5, posti: 2, costo: 140, distanza: true, nota: 'Castagne roventi: due tiri a round.' },
+  orso: { nome: "L'Orso", vita: 36, attacco: 5, posti: 2, costo: 120, nota: 'Sotto metà vita attacca il 60% più forte.' },
+  aquila: { nome: "L'Aquila", vita: 26, attacco: 5, posti: 2, costo: 120, nota: 'Vola oltre un territorio. Primi 2 round: attacco +50%. Contro chi tira da lontano: danni +50%, e ne subisce il 25% in meno.' },
+  spruzzatore: { nome: 'Spruzzatore delle Terme', vita: 28, attacco: 5, posti: 2, costo: 120, distanza: true, nota: 'Contro chi tira da lontano: danno doppio, e ne subisce metà.' },
+  carro: { nome: 'Carro dei buoi cornuti', vita: 30, attacco: 5, posti: 2, costo: 120, nota: 'Carica: danni per 2,5 al primo round.' },
+  porcino: { nome: 'Porcino Gigante', vita: 34, attacco: 4, posti: 2, costo: 120, nota: 'Spore: un colpo nemico su quattro va a vuoto, e chi sopravvive resta fermo.' },
+  bernini: { nome: 'Leone del Bernini', vita: 70, attacco: 9, posti: 3, costo: 400, nota: 'Di pietra: i colpi da lontano gli fanno metà danno. A ogni round colpisce due nemici.' },
+  lillo: { nome: 'Lello, il castigaillusi', vita: 38, attacco: 10, posti: 2, costo: 0, nota: 'Balestra: un colpo più forte del 50% prima della battaglia, poi si butta in mischia.' },
+  umbertino: { nome: 'Umbertìde, esperto enologo', vita: 21, attacco: 7.5, dado: [3, 12], posti: 1, costo: 0, nota: 'Schiva un colpo su due, picchia a caso. Dopo la battaglia ha i postumi.' },
+  zampa: { nome: 'Zi Zampa, ugola di cantina', vita: 18, attacco: 2, posti: 1, costo: 0, nota: 'Finché canta, tutti i suoi compagni fanno il 25% di danni in più.' },
+  verolano: { nome: 'Il Verolano, tagliaboschi', vita: 40, attacco: 8, posti: 2, costo: 0, nota: 'Nelle terre selvagge fa danni doppi e non perde il turno quando ci entra.' },
+};
+export const BASE: UnitaId[] = ['contadino', 'buttero', 'festaiolo'];
+export const EROI: UnitaId[] = ['lillo', 'umbertino', 'zampa', 'verolano'];
+/** Attacco da mostrare: un numero, o due se è a caso. */
+export const attaccoDi = (t: UnitaId) => UNITA[t].dado?.join('-') ?? String(UNITA[t].attacco);
+
+export interface Contrada {
+  id: string; nome: string; colori: [string, string]; speciale: UnitaId; sagra: string;
+  bonus: string; effettoSagra: string; casa: string; altri: string[];
+  /** Cassa di contrada: euro fissi a ogni turno, tarati col simulatore. */
+  cassa: number;
+  /** La cassa nelle modalità senza limite di turni. */
+  lunga: { totale: number; dominio: number };
+  /** Partenza, tarata col simulatore (npm run sim). */
+  euro: number; truppe: number; truppeAltri: number;
+}
+export const CONTRADE: Contrada[] = [
+  { id: 'carraiola', nome: 'Carraiola', colori: ['#1f8a4c', '#111111'], speciale: 'leone', sagra: 'Sagra del cinghiale', bonus: 'Attacco +10%', effettoSagra: 'un Contadino gratis', casa: 'Carraiola', altri: ['Crete', 'Giglio'], cassa: 106, lunga: { totale: 114, dominio: 116 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'casenove', nome: 'Casenove', colori: ['#6fc3ea', '#ffffff'], speciale: 'castello', sagra: 'Sagra delle fettuccine', bonus: 'Difesa +10%', effettoSagra: '+20 € di incasso', casa: 'Marioni', altri: ['Ghetto', 'Campo Sportivo', 'Fornaci'], cassa: 137, lunga: { totale: 86, dominio: 96 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'castagno', nome: 'Castagno', colori: ['#ffc61a', '#c8202c'], speciale: 'supercastagnaro', sagra: 'Sagra degli gnocchi', bonus: 'Festaioli a -10 €', effettoSagra: 'le truppe del posto tornano a vita piena', casa: 'Castagno', altri: ['Frantoio Comunale'], cassa: 188, lunga: { totale: 160, dominio: 176 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'centro', nome: 'Centro', colori: ['#23201f', '#d3202c'], speciale: 'aquila', sagra: 'Sagra delle pappardelle', bonus: '+5 € a turno', effettoSagra: 'il riposo dura un turno in meno', casa: 'Corso della Repubblica', altri: ['Piazza del Campo', 'I Bravi'], cassa: 130, lunga: { totale: 82, dominio: 72 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'montevirginio', nome: 'Montevirginio', colori: ['#ffffff', '#d3202c'], speciale: 'orso', sagra: 'Sagra della ciccia', bonus: 'Contadini a -10 €', effettoSagra: 'attacco +10% per un turno', casa: 'Montevirginio', altri: ['La Piana'], cassa: 11, lunga: { totale: 6, dominio: 11 }, euro: 60, truppe: 4, truppeAltri: 2 },
+  { id: 'stigliano', nome: 'Stigliano', colori: ['#c8202c', '#1f8a4c'], speciale: 'spruzzatore', sagra: 'Sagra dei lombrichelli', bonus: 'Alle terme si guarisce il doppio', effettoSagra: 'nessun malus in difesa', casa: 'Stigliano', altri: ['Prati Lunghi'], cassa: 54, lunga: { totale: 96, dominio: 108 }, euro: 150, truppe: 5, truppeAltri: 2 },
+];
+
+export interface Territorio {
+  nome: string; comune: 'canale' | 'manziana' | 'oriolo'; tipo: Tipo;
+  speciale?: 'rovine' | 'caldara' | 'altieri'; guardia?: UnitaId;
+}
+/** Forme e confini stanno in caselle.json. I nuovi territori vanno in fondo: le partite salvate usano l'ordine. */
+export const TERRITORI: Territorio[] = [
+  { nome: 'Carraiola', comune: 'canale', tipo: 'urbanizzato' },
+  { nome: 'Marioni', comune: 'canale', tipo: 'urbanizzato' },
+  { nome: 'Castagno', comune: 'canale', tipo: 'urbanizzato' },
+  { nome: 'Corso della Repubblica', comune: 'canale', tipo: 'commerciale' },
+  { nome: 'Montevirginio', comune: 'canale', tipo: 'urbanizzato' },
+  { nome: 'Stigliano', comune: 'canale', tipo: 'agricolo' },
+  { nome: 'La Piana', comune: 'canale', tipo: 'agricolo' },
+  { nome: 'Rovine di Monterano', comune: 'canale', tipo: 'selvaggio', speciale: 'rovine', guardia: 'bernini' },
+  { nome: 'Manziana Centro', comune: 'manziana', tipo: 'commerciale', guardia: 'carro' },
+  { nome: 'Quadroni', comune: 'manziana', tipo: 'urbanizzato' },
+  { nome: 'Macchia Grande', comune: 'manziana', tipo: 'selvaggio' },
+  { nome: 'Caldara', comune: 'manziana', tipo: 'selvaggio', speciale: 'caldara' },
+  { nome: 'Palazzo Altieri', comune: 'oriolo', tipo: 'commerciale', speciale: 'altieri', guardia: 'porcino' },
+  { nome: 'La Mola', comune: 'oriolo', tipo: 'agricolo' },
+  { nome: 'Monte Raschio', comune: 'oriolo', tipo: 'selvaggio' },
+  { nome: 'Valle del Mignone', comune: 'canale', tipo: 'selvaggio' },
+  { nome: 'Solfatara', comune: 'canale', tipo: 'selvaggio' },
+  { nome: 'Monte Angiano', comune: 'canale', tipo: 'selvaggio' },
+  { nome: 'Monte Calvario', comune: 'canale', tipo: 'selvaggio' },
+  { nome: 'La Poledrara', comune: 'canale', tipo: 'selvaggio' },
+  { nome: 'Poggiaccio', comune: 'manziana', tipo: 'selvaggio' },
+  { nome: 'Ghetto', comune: 'canale', tipo: 'urbanizzato' },
+  { nome: 'Piazza del Campo', comune: 'canale', tipo: 'urbanizzato' },
+  { nome: 'Prati Lunghi', comune: 'canale', tipo: 'agricolo' },
+  { nome: 'I Bravi', comune: 'canale', tipo: 'urbanizzato' },
+  { nome: 'Campo Sportivo', comune: 'canale', tipo: 'agricolo' },
+  { nome: 'Fornaci', comune: 'canale', tipo: 'urbanizzato' },
+  { nome: 'Crete', comune: 'canale', tipo: 'agricolo' },
+  { nome: 'Giglio', comune: 'canale', tipo: 'urbanizzato' },
+  { nome: 'Frantoio Comunale', comune: 'canale', tipo: 'agricolo' },
+  { nome: 'Eremo', comune: 'canale', tipo: 'selvaggio' },
+  { nome: "Laghetto dell'Americana", comune: 'manziana', tipo: 'selvaggio' },
+  { nome: 'Le Olmate', comune: 'oriolo', tipo: 'agricolo' },
+  { nome: 'Il Convento', comune: 'oriolo', tipo: 'urbanizzato' },
+  { nome: 'Il Vicinato', comune: 'manziana', tipo: 'urbanizzato' },
+];
+export const RENDITA: Record<Tipo, number> = { commerciale: 40, urbanizzato: 30, agricolo: 20, selvaggio: 0 };
+export const REGOLE = {
+  turni: 20, postiMax: 10, colonizza: 60, sagraCosto: 40, sagraIncasso: 100, sagraRiposo: 4,
+  sagraRubata: 50, turniRitornoCinghiali: 3, provaccia: 8, corsa: 10, turniEroe: 5, offertaMin: 100, premioCorsa: 100, difesaCasa: 1.6, leva: 5, controPrimo: 1.25, vittoGratis: 12, vittoPosto: 6, finePatto: 3, pedaggio: 10,
+  /** Tiro: quante scariche spara da casa sua chi combatte a distanza. Non conquista: entra solo la mischia. */
+  scariche: 1, scudoBigonzo: .25, colpoLillo: 1.5, aquilaTiro: 1.5, scudoAquila: .25, pietra: .5, canto: 1.25, boscoVerolano: 2, turniDominio: 2, bottino: 60, slancioPasso: .05, slancioMax: 1, slancioDominio: .25,
+  /** Trincea: chi resta fermo subisce meno danni in difesa, un gradino in più a ogni turno. */
+  trinceaPasso: .2, trinceaMax: 3, tiroCastello: 7, bigonzoProvaccia: 220, sogliaIA: .65, attesaLeone: 5, sogliaStanca: .4, guardieIA: .5, guardieCasa: 4, tuttiIA: .1,
+};

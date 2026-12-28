@@ -1,0 +1,66 @@
+# A ogni push su main: prova il gioco, compila l'APK, crea la release e aggiorna i telefoni.
+# Servono due segreti: FIRMA_JKS (la chiave in base64) e FIRMA_PASSWORD. Funziona anche con il repository privato: l'APK si scarica dalla release dopo l'accesso a GitHub.
+# Aggiornamenti automatici e sito partono da soli quando il repository diventa pubblico.
+name: Rilascio
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: rilascio, cancel-in-progress: false }
+jobs:
+  rilascio:
+    runs-on: ubuntu-latest
+    env:
+      BUILD: ${{ github.run_number }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run android
+      - name: Prende la chiave dai segreti
+        env: { FIRMA_JKS: "${{ secrets.FIRMA_JKS }}", FIRMA_PASSWORD: "${{ secrets.FIRMA_PASSWORD }}" }
+        run: |
+          if [ -z "$FIRMA_JKS" ] || [ -z "$FIRMA_PASSWORD" ]; then echo "::error::Mancano i segreti FIRMA_JKS e FIRMA_PASSWORD (Settings > Secrets and variables > Actions)"; exit 1; fi
+          printf %s "$FIRMA_JKS" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/monterano.jks" || { echo "::error::FIRMA_JKS non è un base64 valido: copialo di nuovo"; exit 1; }
+          keytool -list -keystore "$RUNNER_TEMP/monterano.jks" -storepass:env FIRMA_PASSWORD -alias monterano > /dev/null || { echo "::error::La password non apre la chiave, oppure il nome della chiave non è monterano"; exit 1; }
+      - name: Compila l'APK
+        env: { FIRMA_FILE: "${{ runner.temp }}/monterano.jks", FIRMA_PASSWORD: "${{ secrets.FIRMA_PASSWORD }}" }
+        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+        working-directory: android
+      - name: Controlla la firma e butta la chiave
+        run: |
+          rm -f "$RUNNER_TEMP/monterano.jks"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk
+      - name: Prepara i file
+        run: node scripts/rilascio.mjs android/app/build/outputs/apk/release/app-release.apk
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ !github.event.repository.private }}
+        with: { path: dist }
+      - uses: actions/upload-artifact@v7
+        with: { name: monterano-universalis, path: uscita/monterano-universalis.apk, retention-days: 5 }
+      - name: Release
+        run: |
+          V=$(node -p "JSON.parse(require('fs').readFileSync('uscita/telefoni/versione.json')).versione")
+          if gh release view "v$V" >/dev/null 2>&1; then gh release upload "v$V" uscita/monterano-universalis.apk --clobber
+          else gh release create "v$V" uscita/monterano-universalis.apk --title "Monterano Universalis $V" --notes "Scarica monterano-universalis.apk e aprilo dal telefono Android. Poi il gioco si aggiorna da solo."; fi
+      - name: Aggiorna i telefoni
+        run: |
+          cd uscita/telefoni && git init -q -b aggiornamenti && git add -A
+          git -c user.name=rilascio -c user.email=rilascio@users.noreply.github.com commit -qm "Build $BUILD"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" aggiornamenti
+  # La versione per iPhone e computer. Una volta sola: Settings > Pages > Source: GitHub Actions.
+  sito:
+    needs: rilascio
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v5

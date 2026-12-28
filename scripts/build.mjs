@@ -1,0 +1,17 @@
+import { build, context } from 'esbuild'; import { createHash } from 'node:crypto'; import { cpSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+rmSync('dist', { recursive: true, force: true }); mkdirSync('dist/font', { recursive: true });
+for (const f of ['index.html', 'stile.css', 'manifest.webmanifest', 'icone']) cpSync('public/' + f, 'dist/' + f, { recursive: true });
+const F = [['Jersey 10', 400, 'jersey-10']];
+writeFileSync('dist/font.css', F.map(([n, w, p]) => { const f = `${p}-latin-${w}-normal.woff2`; cpSync(`node_modules/@fontsource/${p}/files/${f}`, 'dist/font/' + f); return `@font-face{font-family:"${n}";font-weight:${w};font-display:swap;src:url(font/${f}) format("woff2")}`; }).join('\n'));
+// numero di versione: 0.2 dal package.json, l'ultima cifra è la build di GitHub (0 quando si prova sul computer)
+const BUILD = Number(process.env.BUILD || 0), V = JSON.parse(readFileSync('package.json', 'utf8')).version.split('.').slice(0, 2).join('.') + '.' + BUILD, REPO = process.env.GITHUB_REPOSITORY || 'EdoardoSpalletta/monterano-universalis';
+const FILE = ['./', 'gioco.js', 'stile.css', 'font.css', 'font/jersey-10-latin-400-normal.woff2', 'manifest.webmanifest', 'icone/192.png', 'icone/180.png'];
+const o = { define: { __VERSIONE__: JSON.stringify(V), __BUILD__: String(BUILD), __REPO__: JSON.stringify(REPO) }, entryPoints: ['src/ui/main.ts'], bundle: true, outfile: 'dist/gioco.js', format: 'iife', target: 'es2020', charset: 'utf8', logLevel: 'info' };
+const scriviSW = () => { const h = createHash('sha256'); for (const f of FILE.slice(1)) h.update(readFileSync('dist/' + f)); h.update(readFileSync('dist/index.html')); writeFileSync('dist/sw.js', readFileSync('public/sw.js', 'utf8').replace('__VERSIONE__', `monterano-${V}-${h.digest('hex').slice(0, 8)}`).replace('__FILE__', JSON.stringify(FILE))); };
+if (process.argv.includes('--serve')) { const c = await context(o); await c.watch(); const s = await c.serve({ servedir: 'dist', port: 5173 }); console.log('http://localhost:' + s.port); } else { await build(o); scriviSW(); }
+
+if (process.argv.includes('--manuale')) { // pagina del solo manuale, nella cartella manuale/
+  rmSync('manuale', { recursive: true, force: true }); mkdirSync('manuale/font', { recursive: true }); for (const f of ['font.css', 'stile.css', 'font/jersey-10-latin-400-normal.woff2']) cpSync('dist/' + f, 'manuale/' + f);
+  await build({ ...o, entryPoints: ['src/ui/manuale-pagina.ts'], outfile: 'manuale/manuale.js' });
+  writeFileSync('manuale/index.html', `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manuale di Monterano Universalis</title><link rel="stylesheet" href="stile.css"><style>html,body{height:auto;overflow:visible;user-select:text;-webkit-user-select:text}body{padding:12px}#libro{max-width:680px;margin:auto;background:var(--carta);border:4px solid var(--k);box-shadow:inset 0 0 0 4px var(--legno),inset 0 0 0 7px var(--chiaro);padding:20px 18px;display:grid;gap:14px}.copertina h2{font-size:36px}.capitoli{top:0}.capitoli a{flex:1 1 auto;text-align:center;color:var(--k);text-decoration:none;background:var(--carta2);border:3px solid var(--k);padding:9px 2px 11px;font-size:clamp(17px,4.7vw,22px)}.pagina{scroll-margin-top:62px}.pagina>h2{font-size:42px;color:var(--rosso)}h3{font-size:29px}</style></head><body><main id="libro"></main><script src="manuale.js"></script></body></html>`);
+}

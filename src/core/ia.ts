@@ -1,0 +1,75 @@
+// Avversari. Un solo cervello, tre caratteri che pesano diversamente le scelte.
+import { BASE, CONTRADE, REGOLE as R, RENDITA, TERRITORI, UNITA, type UnitaId } from './dati.ts';
+import { posti, tira, type Unita } from './battaglia.ts';
+import { stanchi, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, previsione, puòMuovere, recluta, rendita, scegli, T, VICINI, vitto, type Mossa, type Partita } from './gioco.ts';
+
+const nemici = (g: Partita, p: number, i: number) => VICINI[i].filter(j => g.terr[j].di !== p);
+const minaccia = (g: Partita, p: number, i: number) => Math.max(0, ...VICINI[i].filter(j => g.terr[j].di >= 0 && g.terr[j].di !== p).map(j => posti(g.terr[j].u)));
+export function offertaIA(g: Partita, p: number): number {
+  const e = g.gioc[p].euro; if (e < R.offertaMin || caso(g) < .35) return 0; return Math.round((R.offertaMin + caso(g) * (e - R.offertaMin) * .6) / 5) * 5;
+}
+function spese(g: Partita, p: number) {
+  const c = CONTRADE[p], G = g.gioc[p], car = G.car, L = () => miei(g, p), casa = T(c.casa);
+  for (const i of L()) if (g.terr[i].tipo === 'selvaggio') colonizza(g, p, i);
+  const pos = L().filter(i => !perchéNoSagra(g, p, i)).sort((a, b) => minaccia(g, p, a) - minaccia(g, p, b) || (g.terr[b].tipo === 'agricolo' ? 1 : 0) - (g.terr[a].tipo === 'agricolo' ? 1 : 0));
+  if (pos.length && (minaccia(g, p, pos[0]) < 5 || car === 'sagrarolo') && G.euro >= R.sagraCosto + (car === 'sagrarolo' ? 0 : 50)) faiSagra(g, p, pos[0]);
+  const fronte = () => L().filter(i => nemici(g, p, i).length && g.terr[i].tipo !== 'selvaggio').sort((a, b) => (minaccia(g, p, b) - posti(g.terr[b].u)) - (minaccia(g, p, a) - posti(g.terr[a].u)));
+  const pericolo = fronte().some(i => minaccia(g, p, i) > posti(g.terr[i].u) + 2);
+  const metti = (t: UnitaId) => [casa, ...fronte()].some(i => recluta(g, p, i, t));
+  // chi tiene le Rovine compra il Leone, e se gli mancano pochi turni di incassi mette da parte tutto
+  const rov = T('Rovine di Monterano'), vuoleL = g.terr[rov].di === p && !g.terr.some(t => t.u.some(u => u.t === 'bernini')) && posti(g.terr[rov].u) + UNITA.bernini.posti <= R.postiMax;
+  const netto = Math.max(1, rendita(g, p) - vitto(g, p)), attesa = Math.ceil((UNITA.bernini.costo - G.euro) / netto), perLeone = vuoleL && attesa > 0 && attesa <= R.attesaLeone && (g.modo !== 'palio' || g.turno + attesa < R.turni) && !(g.terr[casa].di === p && minaccia(g, p, casa) > posti(g.terr[casa].u) + 2);
+  if (vuoleL) recluta(g, p, rov, 'bernini');
+  const prova = g.evento === 'provaccia', vuoleB = !perLeone && !haUnita(g, p, 'bigonzo') && (prova || (g.turno >= (car === 'geometra' ? 5 : 9) && L().length >= 3));
+  if (vuoleB) metti('bigonzo');
+  if (!haUnita(g, p, c.speciale) && g.turno > 1 && !perLeone) metti(c.speciale);
+  const risparmia = perLeone || vuoleB && !haUnita(g, p, 'bigonzo') && !pericolo && G.euro + 160 >= prezzo(g, p, 'bigonzo');
+  const daParte = !pericolo && !haUnita(g, p, 'bigonzo') && giorno(g) < R.provaccia ? Math.max(0, R.bigonzoProvaccia - 45 * (R.provaccia - giorno(g))) : 0; // qualcosa da parte per la Provaccia
+  for (let z = 0; z < 20 && !risparmia && G.euro - UNITA.contadino.costo >= daParte; z++) {
+    const f = fronte().filter(i => posti(g.terr[i].u) < R.postiMax); if (!f.length) break;
+    const i = f[0], v = VICINI[i].filter(j => g.terr[j].di !== p).flatMap(j => g.terr[j].u.map(u => u.t)), k = v.length ? scegli(g, v) : null;
+    const contro = BASE.find(b => UNITA[b].batte === k), sconto = (b: UnitaId) => UNITA[b].costo - prezzo(g, p, b), eco = [...BASE].sort((a, b) => sconto(b) - sconto(a))[0];
+    const t = sconto(eco) > 0 && caso(g) < .6 ? eco : contro && caso(g) < .6 ? contro : scegli(g, BASE);
+    if (!recluta(g, p, i, t)) break;
+  }
+}
+/** Dominio: quanti passi mancano da ogni territorio al luogo con la meraviglia più vicino che non è ancora di p. */
+function passi(g: Partita, p: number): number[] {
+  const d = TERRITORI.map(() => 9), l = SPECIALI.filter(i => g.terr[i].di !== p); for (const i of l) d[i] = 0;
+  for (const i of l) for (const j of VICINI[i]) if (d[j] > d[i] + 1) { d[j] = d[i] + 1; l.push(j); } return d;
+}
+const luoghiDi = (g: Partita, p: number) => SPECIALI.filter(i => g.terr[i].di === p).length;
+function valore(g: Partita, p: number, j: number): number {
+  const t = g.terr[j], car = g.gioc[p].car; let v = 10 + RENDITA[t.tipo] / 4 + (t.sagra ? 8 : 0);
+  if (j === OLMATE) v += 4; if (TERRITORI[j].speciale) v += car === 'geometra' ? 14 : 6;
+  if (t.di >= 0) v += car === 'campanilista' ? 7 : 2; if (t.di >= 0 && miei(g, t.di).length === 1) v += 5;
+  if (t.di >= 0 && t.di === primo(g)) v += 9;
+  if (t.di >= 0 && g.gioc[t.di].tris > 0 && TERRITORI[j].speciale) v += 25;
+  if (g.modo === 'dominio') { v += Math.max(0, 40 - 8 * passi(g, p)[j]); if (TERRITORI[j].speciale) v += 40 + (t.di >= 0 ? 12 * luoghiDi(g, t.di) : 0); }
+  return v;
+}
+/** Gioca il turno di una contrada, una mossa alla volta, così lo schermo può mostrarle. */
+export function* turnoIA(g: Partita, p: number, registra = false): Generator<Mossa> {
+  spese(g, p); const soglia = stanchi(g) ? Math.max(R.sogliaStanca, R.sogliaIA - .02 * (g.turno - R.turni)) : R.sogliaIA;
+  // assedio, nelle partite lunghe: chi tira spara da tutti i lati sullo stesso bersaglio, poi entra la mischia
+  const luogo = (k: number) => g.modo === 'dominio' && !!TERRITORI[k].speciale, conta = (k: number) => (g.terr[k].di < 0 ? 99 : miei(g, g.terr[k].di).length);
+  if (stanchi(g) && g.evento !== 'corsa') for (const i of miei(g, p)) { const tir = g.terr[i].u.filter(u => puòMuovere(u) && tira(u)); if (tir.length < 2) continue; const j = mete(g, i, tir).filter(k => g.terr[k].di !== p && (g.terr[k].di >= 0 || luogo(k))).sort((a, b) => +luogo(b) - +luogo(a) || conta(a) - conta(b) || a - b)[0]; if (j !== undefined) { const m = muovi(g, i, j, tir.map(u => u.id), 'tieni', registra); if (m) yield m; } }
+  for (const i of miei(g, p).sort(() => caso(g) - .5)) {
+    const t = g.terr[i]; if (t.di !== p) continue;
+    const liberi = t.u.filter(puòMuovere); if (!liberi.length) continue;
+    const scelta = (l: Unita[]) => mete(g, i, l).filter(j => g.terr[j].di !== p).map(j => ({ j, w: previsione(g, p, l, j, undefined, 14) })).filter(x => x.w >= soglia).map(x => ({ ...x, v: valore(g, p, x.j) * x.w })).sort((a, b) => b.v - a.v)[0];
+    // lascia un guardiano se il territorio confina con rivali e l'esercito è abbastanza grosso
+    const base = liberi.filter(u => BASE.includes(u.t)).sort((a, b) => (b.trincea ?? 0) - (a.trincea ?? 0)); let l = liberi;
+    const tieni = luogo(i) ? 5 : 0, guardie = tieni || minaccia(g, p, i) > 0 ? Math.max(tieni, èCasa(g, i) ? R.guardieCasa : 1, Math.round(minaccia(g, p, i) * R.guardieIA)) : 0, restano = t.u.length - liberi.length;
+    if (guardie > restano && liberi.length > 1) { const via = base.slice(0, guardie - restano); l = liberi.filter(u => !via.includes(u)); }
+    if (g.evento === 'corsa') l = liberi.filter(u => u.t === 'bigonzo');
+    let s = l.length ? scelta(l) : undefined; if (!s && l !== liberi && g.evento !== 'corsa' && !tieni && (stanchi(g) || caso(g) < R.tuttiIA)) { l = liberi; s = scelta(l); }
+    if (s) { const m = muovi(g, i, s.j, l.map(u => u.id), s.w < .85 ? 'tieni' : 'carica', registra); if (m) yield m; continue; }
+    const tir = liberi.filter(tira); // solo tiro: disturba chi non guarisce in un turno
+    if (tir.length > 1 && g.evento !== 'corsa') { const j = mete(g, i, tir).filter(k => g.terr[k].di >= 0 && g.terr[k].di !== p && g.terr[k].u.some(u => !BASE.includes(u.t))).sort((a, b) => valore(g, p, b) - valore(g, p, a))[0]; if (j !== undefined) { const m = muovi(g, i, j, tir.map(u => u.id), 'tieni', registra); if (m) yield m; continue; } }
+    if (!nemici(g, p, i).length) { // retrovia: avvicina le truppe al fronte
+      const D = g.modo === 'dominio' ? passi(g, p) : null, v = mete(g, i, liberi).filter(j => g.terr[j].di === p).sort((a, b) => (D ? D[a] - D[b] : 0) || nemici(g, p, b).length - nemici(g, p, a).length)[0];
+      if (v !== undefined && (nemici(g, p, v).length || caso(g) < .5)) { const m = muovi(g, i, v, liberi.map(u => u.id)); if (m) yield m; }
+    }
+  }
+}

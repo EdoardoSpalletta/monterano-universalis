@@ -1,0 +1,49 @@
+import { K, tela, tono, type R } from './sprite.ts'; import { scolpisci } from './leone.ts';
+const caso = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); }; const memo = new Map<string, string>();
+const url = (k: string, f: () => HTMLCanvasElement) => { let u = memo.get(k); if (!u) memo.set(k, (u = 'url(' + f().toDataURL() + ')')); return u; };
+const colli = (r: R, w: number, y: number, a: number, f: number, s: number, c: string, h: number) => { for (let x = 0; x < w; x++) { const q = Math.round(y + Math.sin(x * f + s) * a + Math.sin(x * f * 2.7 + s) * a * .35); r(x, q, 1, h - q, c); r(x, q, 1, 1, tono(c, .22)); } };
+const nuvola = (r: R, x: number, y: number, c = '#fff8e6') => { r(x + 3, y, 9, 3, c); r(x, y + 3, 18, 3, c); r(x + 11, y + 1, 5, 2, c); r(x + 1, y + 6, 15, 1, '#d5e6ee'); };
+const rovine = (r: R, x: number, y: number) => { const a = '#cdb48c', b = '#a08660'; r(x, y - 16, 7, 18, a); r(x + 5, y - 16, 2, 18, b); r(x + 1, y - 19, 2, 3, a); r(x + 5, y - 18, 2, 2, a); r(x + 7, y - 9, 24, 11, a); r(x + 7, y - 9, 24, 2, tono(a, .3)); for (const q of [10, 18, 26]) { r(x + q, y - 5, 4, 7, '#7c6a58'); r(x + q + 1, y - 6, 2, 1, '#7c6a58'); } r(x + 31, y - 13, 6, 15, a); r(x + 35, y - 13, 2, 15, b); };
+const erba = (r: R, w: number, y0: number, y1: number, n: number, c: string) => { for (let i = 0; i < n; i++) { const x = caso(i) * w | 0, y = y0 + (caso(i + 500) * (y1 - y0) | 0); r(x, y + 1, 1, 2, tono(c, -.18)); r(x + 1, y, 1, 3, tono(c, .22)); r(x + 2, y + 1, 1, 2, tono(c, -.18)); if (caso(i + 900) < .14) { r(x + 5, y, 3, 1, '#ffe27a'); r(x + 6, y - 1, 1, 3, '#ffe27a'); r(x + 6, y, 1, 1, '#d8862f'); } } };
+export const campoBattaglia = () => url('campo', () => tela(170, 150, r => { r(0, 0, 170, 60, '#8fd4ee'); r(0, 30, 170, 30, '#b4e4f0'); nuvola(r, 18, 9); nuvola(r, 104, 17); colli(r, 170, 42, 4, .05, 1, '#7fa8a0', 150); rovine(r, 116, 42); colli(r, 170, 50, 3, .06, 4, '#5f9a5a', 150); r(0, 56, 170, 94, '#83c25a'); r(0, 56, 170, 1, '#4f8a3c'); erba(r, 170, 60, 146, 90, '#83c25a'); }, false));
+/** La fontana del Leone sotto il palazzo di Monterano: quattro archi, finestrelle e merli, la torre e l'ala con il portale.
+ *  Una scena sola, larga quanto basta per gli schermi grandi: il centro è il leone, i lati sono campagna. */
+export const scenaTitolo = () => url('titolo', () => tela(1280, 180, (r0, e0, x2) => {
+  const W = 1280, H = 180, X = 640; for (const [y, c] of [[0, '#5aaee0'], [20, '#7cc4ea'], [44, '#a5daf0'], [66, '#cdeaf2']] as [number, string][]) r0(0, y, W, H, c);
+  for (let i = 0; i < 13; i++) nuvola(r0, 20 + i * 98 + caso(i) * 40 | 0, 5 + caso(i + 20) * 26 | 0);
+  colli(r0, W, 100, 8, .023, 2, '#7fa8a0', H); colli(r0, W, 122, 6, .035, 5, '#5f9a5a', H); r0(0, 160, W, 20, '#83c25a'); r0(0, 160, W, 1, '#4f8a3c'); erba(r0, W, 163, 178, 330, '#83c25a');
+  for (let i = 0; i < 46; i++) { const x = caso(i + 210) * W | 0; if (Math.abs(x - X) < 205) continue; const y = 150 + caso(i + 260) * 8, g = 6 + caso(i + 280) * 6; r0(x - 1, y | 0, 3, 9, '#6b4a30'); e0(x, y - g * .6, g, g * .9, '#35713c'); e0(x - 1, y - g * .8, g - 2, g * .7, '#4b9446'); e0(x - 2, y - g, g * .4, g * .35, '#7cc257'); }
+  // sagoma del palazzo, da sinistra: muro basso crollato, corpo con gli archi, torre, ala con il portale
+  const archi = [-79, -45, -11, 23], cima = (x: number) => { const d = x - X, q = caso((x >> 2) + 40) * 3 | 0, m = caso((x >> 3) + 11) * 5 | 0;
+    if (d < -104) return 58 + m + Math.max(0, (-104 - d) * .55 | 0) + q; if (d < 44) return ((d + 200) % 17 < 9 ? 9 : 17) + q; if (d < 80) return 2 + (d > 70 ? (d - 70) * .7 | 0 : 0) + (caso((x >> 3) + 5) * 4 | 0); if (d < 160) return 44 + Math.abs(d - 118) * .28 + q | 0; return 58 + m + ((d - 160) * .8 | 0) + q; };
+  const arco = (d: number, y: number, c: number, l: number, su: number, giu: number, punta = 1) => { const u = Math.abs(d - c) / l; return u < 1 && y < giu && y > su + l * punta * (1 - Math.sqrt(1 - u * u)); };
+  const vuoto = (x: number, y: number) => { const d = x - X; for (const c of archi) { if (arco(d, y, c, 11, 33, 64)) return 1; } if (arco(d, y, 118, 15, 62, 130, 1.5)) return 3; if (d > -100 && d < 40 && (d + 200) % 17 > 11 && (d + 200) % 17 < 16 && y > 21 && y < 28) return 2; if (Math.abs(d + 132) < 4 && y > 84 && y < 96) return 2; if (Math.abs(d - 61) < 3 && y > 20 && y < 30) return 2; return 0; };
+  const T = ['#b98a55', '#a87a49', '#c99c64', '#93683f', '#bd9260', '#d3ab74', '#9d7450'];
+  for (let y = 0; y < 162; y += 4) { let x = X - 200 - (caso(y) * 7 | 0), k = 0; while (x < X + 235) { const w = 4 + (caso(y * 3 + k * 7) * 6 | 0), c = tono(T[caso(y * 13 + k * 29) * 7 | 0], -.12 * caso(y + k * 3) + (x > X + 44 && x < X + 80 ? .1 : 0) - (y > 96 ? .1 : 0));
+    for (let i = 0; i < w; i++) for (let j = 0; j < 4; j++) { const a = x + i, b = y + j; if (b < cima(a) || b >= 161) continue; const v = vuoto(a, b); if (v) { const sin = vuoto(a - 3, b) !== v, alto = vuoto(a, b - 2) !== v; r0(a, b, 1, 1, v === 2 ? '#8fcbe6' : sin ? '#7a5636' : alto ? '#4a3228' : v === 3 ? (b > 100 ? '#5f9a5a' : '#8fcbe6') : b > 50 && caso(a * 3 + b) < .25 ? '#5a3f2e' : '#3a2824'); continue; }
+      r0(a, b, 1, 1, i === w - 1 || j === 3 ? tono(c, -.24) : j === 0 ? tono(c, .16) : caso(a * 5 + b * 11) < .08 ? tono(c, -.18) : c); }
+    x += w; k++; } }
+  // conci degli archi, spigolo in ombra della torre, cornice sotto le finestrelle
+  for (const c of archi) for (let q = 0; q <= 12; q++) { const t = Math.PI * q / 12; r0(Math.round(X + c - Math.cos(t) * 12.500) - 1, Math.round(45 - Math.sin(t) * 13) - 1, 3, 3, q % 2 ? '#dcb67e' : '#b98f5b'); }
+  for (let q = 0; q <= 16; q++) { const t = Math.PI * q / 16; r0(Math.round(X + 118 - Math.cos(t) * 17) - 1, Math.round(85 - Math.sin(t) * 25) - 1, 4, 4, q % 2 ? '#dcc79c' : '#c4a676'); }
+  for (let y = 5; y < 130; y++) { r0(X + 43, y, 1, 1, '#6b4a34'); r0(X + 78 + (y % 5 ? 0 : 1), y, 2, 1, '#7d5a3c'); } r0(X - 104, 30, 147, 1, '#e0bd88'); r0(X - 104, 31, 147, 1, '#6b4a34');
+  for (let i = 0; i < 44; i++) { const x = X - 180 + caso(i + 60) * 380 | 0, y = 34 + caso(i + 90) * 110 | 0; if (y < cima(x) + 2 || vuoto(x, y) || vuoto(x + 5, y) || vuoto(x - 5, y)) continue; e0(x, y, 3 + caso(i) * 3, 2 + caso(i + 7) * 2, i % 2 ? '#4f8a3f' : '#6aa848'); r0(x - 1, y - 1, 2, 1, '#9bd05a'); }
+  // da qui in giù si disegna spostati, con il leone al centro
+  const r: R = (x, y, w, h, c) => r0(x + 490, y + 30, w, h, c), e = (x: number, y: number, u: number, v: number, c: string) => e0(x + 490, y + 30, u, v, c);
+  // la scogliera a gradoni, più larga in basso
+  const sc = ['#6d6154', '#8d7f6b', '#a99a80', '#c6b799'], massi: number[][] = []; for (let f = 0; f < 6; f++) { const y = 93 + f * 8, m = 47 + f * 12, n = 6 + f; for (let i = 0; i < n; i++) massi.push([150 - m + 2 * m * (i + .5) / n + (caso(f * 17 + i) - .5) * 9, y + (caso(f * 9 + i) - .5) * 5, 12 + caso(i + f * 5) * 7, 7 + caso(i * 3 + f) * 4]); }
+  for (const [x, y, u, v] of massi) { e(x, y + 2, u + 1, v + 1, '#4a4038'); e(x, y, u, v, sc[0]); e(x - 1, y - 1.500, u - 1.500, v - 2, sc[1]); e(x - 2, y - 3, u - 5, v - 4, sc[2]); r(Math.round(x - u * .45), Math.round(y - v + 1.500), Math.round(u * .7), 1, sc[3]); }
+  for (let i = 0; i < 22; i++) { const x = 84 + caso(i + 300) * 132 | 0, y = 98 + caso(i + 330) * 36 | 0; e(x, y, 3.500, 1.800, '#5f9a45'); r(x - 2, y - 1, 3, 1, '#8ccf52'); }
+  // l'acqua: nasce dalla zampa e scende tra gli scogli
+  const acqua = (P: number[][], l: number) => { for (let i = 0; i + 1 < P.length; i++) { const [a, b] = P[i], [c, d] = P[i + 1], n = Math.max(Math.abs(c - a), Math.abs(d - b)); for (let k = 0; k <= n; k++) { const x = Math.round(a + (c - a) * k / n), y = Math.round(b + (d - b) * k / n); r(x - 1, y, l + 2, 1, '#4f9cc8'); r(x, y, l, 1, '#9fdcf0'); if ((y * 7 + x) % 5 < 2) r(x + (y % l), y, 1, 1, '#ffffff'); } } };
+  acqua([[111, 91], [109, 101], [113, 103], [112, 115], [120, 118], [119, 134]], 4); acqua([[114, 102], [128, 106], [131, 118], [141, 121], [142, 134]], 3); acqua([[110, 103], [98, 109], [96, 121], [89, 124], [88, 134]], 3); acqua([[134, 119], [158, 122], [164, 134]], 2);
+  // prato e vasca
+   e(150, 139, 86, 9, '#5d5248'); e(150, 137.500, 85, 8.500, '#b3a489'); e(150, 138, 79, 6.500, '#3f86b4'); e(150, 139, 74, 5, '#6fbfe0'); for (let i = 0; i < 26; i++) r(86 + caso(i + 700) * 124 | 0, 134 + caso(i + 740) * 8 | 0, 4 + caso(i) * 5 | 0, 1, i % 3 ? '#a8e0f0' : '#ffffff'); for (const x of [88, 119, 142, 164]) { r(x - 3, 134, 9, 1, '#ffffff'); r(x - 1, 133, 5, 1, '#d8f4fa'); }
+  // il leone, con il suo contorno scuro
+  x2.drawImage(tela(100, 70, q => scolpisci(q, 2, 2, .86)), 586, 57);
+}, false));
+export const corso = (giorno: boolean) => url('corso' + giorno, () => tela(320, 74, r => {
+  r(0, 0, 320, 40, giorno ? '#8fd4ee' : '#2a2f5e'); if (giorno) { nuvola(r, 60, 3); nuvola(r, 210, 5); } else for (let i = 0; i < 26; i++) r(caso(i) * 320 | 0, caso(i + 40) * 14 | 0, 1, 1, '#fff6c8');
+  for (let i = 0; i < 10; i++) { const x = i * 32, h = 20 + (caso(i + 3) * 9 | 0), y = 42 - h, m = ['#f3d3a4', '#f6e8c8', '#e8b98a', '#f2dcc8', '#d9a882'][i % 5], t = ['#b5533f', '#c9654e', '#8f4436'][i % 3]; r(x, y, 31, h, K); r(x + 1, y, 29, h - 1, giorno ? m : tono(m, -.28)); r(x - 1, y - 6, 33, 7, K); r(x, y - 5, 31, 5, t); r(x, y - 3, 31, 1, tono(t, -.3)); for (const a of [5, 20]) { r(x + a, y + 4, 6, 7, K); r(x + a + 1, y + 5, 4, 5, giorno ? '#8fd8ea' : '#ffe38a'); } r(x + 12, y + h - 11, 7, 11, K); r(x + 13, y + h - 10, 5, 10, '#8a5232'); if (i % 2) for (let k = 0; k < 8; k++) r(x + k * 4, y - 9 + Math.round(Math.sin(k / 7 * 3.14) * 3), 3, 3, ['#c0303a', '#ffd23f', '#1f9a52', '#6fc3ea'][k % 4]); }
+  r(0, 42, 320, 32, giorno ? '#c8ab7e' : '#7a6a78'); r(0, 42, 320, 2, K); for (let j = 0; j < 7; j++) for (let i = 0; i < 41; i++) r(i * 8 - (j % 2) * 4, 45 + j * 4, 7, 3, tono(giorno ? '#c8ab7e' : '#7a6a78', [-.1, .1, 0, .04][caso(i * 9 + j) * 4 | 0]));
+}, false));

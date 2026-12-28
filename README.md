@@ -1,0 +1,53 @@
+# Monterano Universalis
+
+Gioco strategico a turni ambientato a Canale Monterano. TypeScript, canvas e SVG, senza motore grafico. Per Android usa Capacitor.
+
+## Provarlo sul computer
+
+```
+npm install
+npm run dev        # http://localhost:5173
+npm test           # regole e 60 partite intere giocate dal computer
+npm run sim -- 300 # percentuali di vittoria delle contrade
+npm run modi -- totale 60 # quanto durano Controllo totale e Dominio (secondo valore: dominio)
+```
+
+## Dove gira
+
+- **Android**: l'APK qui sotto.
+- **iPhone, iPad e computer**: la stessa build è una web app su GitHub Pages (una volta sola: Settings > Pages > Source: GitHub Actions). Su iPhone si apre in Safari e si aggiunge alla schermata Home; su computer Chrome ed Edge propongono di installarla. Funziona anche senza rete e si aggiorna da sola.
+- Per una app iOS vera serve un Mac con Xcode: `npm i @capacitor/ios && npx cap add ios`.
+
+## Lingue
+
+L'italiano è nel codice, dentro `tr`. L'inglese è in `src/lingue/en.ts`. `node scripts/chiavi.mjs` elenca le frasi e `npm test` segnala quelle che mancano.
+
+## APK e aggiornamenti
+
+A ogni push su `main` GitHub (flusso `Rilascio`) prova il gioco, compila l'APK, crea una release e scrive il gioco nuovo nel ramo `aggiornamenti`. Servono i segreti `FIRMA_JKS` e `FIRMA_PASSWORD`. Aggiornamenti e sito funzionano solo con il repository pubblico.
+
+- I telefoni guardano il ramo `aggiornamenti` all'apertura e quando l'app torna in primo piano. Dal menu passano subito alla versione nuova; a partita aperta la caricano alla prossima apertura. La partita salvata resta.
+- Il numero di versione è `0.2` dal `package.json` più il numero di build di GitHub, ad esempio `0.2.7`. Si legge in basso a destra nel menu.
+- Se cambi la cartella `android/` o un plugin, aumenta `NATIVA` in `src/versione.ts`: chi ha il vecchio APK vedrà il pulsante per installare quello nuovo.
+- In locale serve Android Studio: `npm run android`, poi apri la cartella `android`.
+
+L'APK è firmato con una chiave privata che sta solo nei segreti di GitHub e nella copia del proprietario. Se si perde, chi ha il gioco deve disinstallarlo e reinstallarlo per avere un APK nuovo.
+
+## Dove mettere le mani
+
+| Cosa | File |
+| --- | --- |
+| Numeri di unità, contrade, territori, regole | `src/core/dati.ts` |
+| Eventi e battute | `src/core/eventi.ts` |
+| Battaglia | `src/core/battaglia.ts` |
+| Turni, soldi, movimento, aste, Palio | `src/core/gioco.ts` |
+| Avversari | `src/core/ia.ts` |
+| Mappa: caselle e chi confina con chi | `mappa/gioco.json`, poi `npm run caselle` (scrive `src/core/caselle.json`) |
+| Personaggi in pixel art | `src/ui/sprite.ts` |
+| Mappa disegnata: case, alberi, confini | `src/ui/mappa.ts` |
+| Sfondi di battaglia, corsa e titolo | `src/ui/scenari.ts` |
+| Schermate | `src/ui/main.ts`, `src/ui/finestre.ts`, `public/stile.css` |
+
+Per aggiungere un territorio: una riga in fondo a `TERRITORI`, la sua forma e i suoi vicini in `mappa/gioco.json`, poi `npm run caselle`, che corregge le caselle finché i confini disegnati sono quelli delle regole. Dopo, rilancia `npm run sim`. `npm run sim -- 90 tara` propone le casse di contrada per riequilibrare.
+
+Confini comunali: ISTAT, via openpolis. Posizioni dei luoghi: © contributori di OpenStreetMap.

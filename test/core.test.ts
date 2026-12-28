@@ -1,0 +1,72 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../src/core/dati.ts';
+import { battaglia, posti, probabilita, type Unita } from '../src/core/battaglia.ts';
+import { aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, recluta, T, VICINI, type Partita } from '../src/core/gioco.ts';
+import { turnoIA } from '../src/core/ia.ts';
+import CASELLE from '../src/core/caselle.json' with { type: 'json' };
+let n = 1; const U = (t: UnitaId): Unita => ({ id: n++, t, h: UNITA[t].vita, ferma: 0, mossa: false }), L = (...t: UnitaId[]) => t.map(U), r = Math.random;
+const avvio = (p = 0): Partita => { const g = nuovaPartita(p, 'normale', 42); iniziaTurno(g); iniziaGiocatore(g, p); return g; };
+test('mappa: confini reciproci e tutto collegato', () => {
+  VICINI.forEach((v, i) => v.forEach(j => assert.ok(VICINI[j].includes(i)))); const s = new Set([0]); for (const i of s) VICINI[i].forEach(j => s.add(j)); assert.equal(s.size, TERRITORI.length);
+  for (const c of CONTRADE) for (const x of [c.casa, ...c.altri]) assert.ok(T(x) >= 0, x);
+});
+test('triangolo: chi batte, batte', () => { assert.ok(probabilita(L('contadino', 'contadino', 'contadino', 'contadino'), L('buttero', 'buttero', 'buttero', 'buttero'), r, {}, 400) > .9); assert.ok(probabilita(L('buttero', 'buttero', 'buttero'), L('festaiolo', 'festaiolo', 'festaiolo', 'festaiolo'), r, {}, 400) > .75); assert.ok(probabilita(L('contadino', 'contadino', 'contadino', 'contadino'), L('festaiolo', 'festaiolo', 'festaiolo'), r, {}, 1500) < .4); });
+test('Bigonzo: batte 6 unità base, perde contro 8', () => { const m = (k: number) => L(...Array.from({ length: k }, (_, i) => (['contadino', 'buttero', 'festaiolo'] as UnitaId[])[i % 3])); assert.ok(probabilita(L('bigonzo'), m(6), r, {}, 300) > .95); assert.ok(probabilita(L('bigonzo'), m(8), r, {}, 300) < .05); });
+test('Spruzzatore: regge il tiro, cede ai Contadini', () => { const m = (t: UnitaId) => { let n = 0; for (let i = 0; i < 300; i++) n += 28 - (battaglia(L(t, t, t), L('spruzzatore'), r).d[0]?.h ?? 0); return n / 300; }; assert.ok(Math.abs(m('festaiolo') - 4.5) < .5); assert.ok(probabilita(L('contadino', 'contadino', 'contadino', 'contadino'), L('spruzzatore'), r, {}, 300) > .85); });
+test('la battaglia non modifica le liste originali', () => { const a = L('orso'), d = L('cinghiale'); battaglia(a, d, r); assert.equal(a[0].h, 36); assert.equal(d[0].h, 10); });
+test('reclutare costa, occupa posto e la recluta non si muove subito', () => { const g = avvio(), i = T('Carraiola'), e = g.gioc[0].euro; assert.ok(recluta(g, 0, i, 'buttero')); assert.equal(g.gioc[0].euro, e - 50); assert.ok(g.terr[i].u.at(-1)!.mossa); g.gioc[0].euro = 9999; while (recluta(g, 0, i, 'contadino')); assert.equal(posti(g.terr[i].u), REGOLE.postiMax); });
+test('sagra: si paga ora e si incassa al turno dopo', () => { const g = avvio(), i = T('Carraiola'); assert.ok(faiSagra(g, 0, i)); assert.ok(!faiSagra(g, 0, i)); chiudiTurno(g); iniziaTurno(g); g.evento = null; assert.equal(iniziaGiocatore(g, 0).sagra, 100); assert.equal(g.terr[i].riposo, 4); });
+test('patto del Palio: le case non si attaccano nei primi 3 turni', () => { const g = avvio(), i = T('Carraiola'), c = T('Castagno'); assert.ok(èCasa(g, c)); g.turno = 3; assert.ok(!mete(g, i, g.terr[i].u).includes(c)); g.turno = 4; assert.ok(mete(g, i, g.terr[i].u).includes(c)); });
+test('nella Corsa attaccano solo i Bigonzi', () => { const g = avvio(), i = T('Carraiola'), v = T('Monte Calvario'); g.evento = 'corsa'; assert.ok(!mete(g, i, g.terr[i].u).includes(v)); const b = nuova(g, 'bigonzo'); assert.ok(mete(g, i, [b]).includes(v)); });
+test('Aquila vola oltre un territorio, il Castello sta fermo', () => { const g = avvio(3), i = T('Corso della Repubblica'), a = nuova(g, 'aquila'); g.terr[i].u.push(a); assert.ok(mete(g, i, [a]).length > VICINI[i].length); const k = nuova(g, 'castello'); g.terr[i].u.push(k); assert.equal(muovi(g, i, T('La Poledrara'), [k.id]), null); });
+test('terra selvaggia: si entra, ci si ferma, si colonizza', () => { const g = avvio(), i = T('Carraiola'), v = T('Monte Calvario'); g.terr[v].u = []; g.gioc[0].euro = 100; const m = muovi(g, i, v, g.terr[i].u.slice(0, 2).map(u => u.id))!; assert.ok(m.presa); assert.equal(g.terr[v].u[0].ferma, 1); assert.ok(colonizza(g, 0, v)); assert.equal(g.terr[v].tipo, 'agricolo'); });
+test('sconti degli eventi', () => { const g = avvio(); g.evento = 'provaccia'; assert.equal(prezzo(g, 0, 'bigonzo'), REGOLE.bigonzoProvaccia); g.evento = 'orgoglio'; assert.equal(prezzo(g, 0, 'leone'), 80); });
+test('asta: vince chi offre di più e l\'eroe se ne va', () => { const g = avvio(); g.gioc.forEach(x => (x.euro = 300)); assert.equal(chiudiAsta(g, 'lillo', [120, 0, 200, 0, 90, 0]), 2); assert.equal(g.gioc[2].euro, 100); for (let k = 0; k <= REGOLE.turniEroe; k++) iniziaGiocatore(g, 2); assert.ok(!g.terr.some(t => t.u.some(u => u.t === 'lillo'))); });
+test('tre luoghi per tre turni: vittoria', () => { const g = avvio(); for (const x of ['Rovine di Monterano', 'Caldara', 'Palazzo Altieri']) g.terr[T(x)].di = 0; chiudiTurno(g); chiudiTurno(g); assert.equal(g.finita, null); chiudiTurno(g); assert.deepEqual(g.finita, { chi: 0, come: 'luoghi' }); });
+test('60 partite intere: posti, euro e unità sempre validi', () => {
+  for (let s = 0; s < 60; s++) { const g = nuovaPartita(-1, 'normale', s * 31 + 5); while (!g.finita) { iniziaTurno(g); for (let p = 0; p < 6; p++) if (!g.gioc[p].fuori) { iniziaGiocatore(g, p); for (const _ of turnoIA(g, p)) void _; } chiudiTurno(g); const id = g.terr.flatMap(t => t.u.map(u => u.id)); assert.equal(new Set(id).size, id.length); g.terr.forEach((t, i) => { assert.ok(posti(t.u) <= 10, TERRITORI[i].nome); assert.ok(t.u.every(u => u.h > 0)); }); assert.ok(g.gioc.every(x => x.euro >= 0)); assert.ok(g.turno <= 20); } assert.ok(miei(g, g.finita!.chi).length > 0); }
+});
+test('le caselle disegnate confinano come dicono le regole', () => { const v = TERRITORI.map(() => new Set<number>()), c = CASELLE.c; c.forEach((r, y) => r.forEach((a, x) => { for (const b of [r[x + 1], c[y + 1]?.[x]]) if (a >= 0 && b !== undefined && b >= 0 && b !== a) { v[a].add(b); v[b].add(a); } })); v.forEach((s, i) => assert.deepEqual([...s].sort((a, b) => a - b), VICINI[i], TERRITORI[i].nome + ': rilancia npm run caselle')); });
+test('una partita salvata prima dei Prati Lunghi si apre ancora', () => { const g = avvio(), i = T('Prati Lunghi'); g.terr.length = i; aggiornaSalvataggio(g); assert.equal(g.terr.length, TERRITORI.length); assert.equal(CONTRADE[g.terr[i].di].nome, 'Stigliano'); const id = g.terr.flatMap(t => t.u.map(u => u.id)); assert.equal(new Set(id).size, id.length); });
+test('confini voluti: il Corso, i Prati Lunghi, il Centro circondato, le Olmate tra i due paesi', () => {
+  const v = (n: string) => VICINI[T(n)].map(i => TERRITORI[i].nome).sort();
+  assert.deepEqual(v('Corso della Repubblica'), ['Carraiola', 'Fornaci', 'Ghetto', 'I Bravi', 'Marioni', 'Piazza del Campo']);
+  assert.deepEqual(v('Piazza del Campo'), ['Corso della Repubblica', 'I Bravi']); assert.ok(!v('Montevirginio').includes('Il Convento') && v('Le Olmate').includes('Montevirginio') && v('Le Olmate').includes('Il Convento'));
+  for (const n of ['Corso della Repubblica', 'Piazza del Campo', 'I Bravi']) for (const k of VICINI[T(n)]) assert.notEqual(TERRITORI[k].tipo, 'selvaggio');
+  for (const n of ['Fornaci', 'Frantoio Comunale', 'Solfatara']) assert.ok(v('Prati Lunghi').includes(n));
+});
+test('pedaggio delle Olmate: paga chi muove lì accanto, non il padrone e non chi è lontano', () => {
+  const g = avvio(), o = T('Le Olmate'), i = T('Montevirginio'), p = g.terr[i].di, b = T('Il Convento'); g.terr[o].di = 0; g.terr[o].u = []; const e = g.gioc[p].euro, z = g.gioc[0].euro;
+  const da = VICINI[i].find(k => g.terr[k].di === p)!; g.terr[da].u.push(nuova(g, 'contadino')); const m = muovi(g, da, i, [g.terr[da].u.at(-1)!.id])!; assert.equal(m.pedaggio, 10); assert.equal(g.gioc[p].euro, e - 10); assert.equal(g.gioc[0].euro, z + 10);
+  g.terr[o].u.push(nuova(g, 'buttero')); g.terr[b].u = []; assert.equal(muovi(g, o, b, [g.terr[o].u.at(-1)!.id])!.pedaggio, undefined);
+  const c = T('Carraiola'), v = VICINI[c].find(k => g.terr[k].di === 0)!; assert.equal(muovi(g, c, v, [g.terr[c].u[0].id])!.pedaggio, undefined);
+});
+test('trincea: un gradino a turno da ferma, si azzera muovendo, riduce i danni solo in difesa', () => {
+  const g = avvio(), i = T('Carraiola'), u = g.terr[i].u[0]; u.trincea = 0; g.terr[i].u = [u]; for (let k = 1; k <= 5; k++) { iniziaGiocatore(g, 0); assert.equal(u.trincea, Math.min(k, REGOLE.trinceaMax)); }
+  const v = VICINI[i].find(k => g.terr[k].di === 0)!; g.terr[v].u = []; muovi(g, i, v, [u.id]); assert.equal(u.trincea, 0); iniziaGiocatore(g, 0); assert.equal(u.trincea, 0); iniziaGiocatore(g, 0); assert.equal(u.trincea, 1);
+  const tr = (n: number) => L('contadino', 'buttero', 'festaiolo').map(x => ({ ...x, trincea: n })), a = () => L('contadino', 'buttero', 'festaiolo', 'contadino');
+  assert.ok(probabilita(a(), tr(0), r, {}, 500) > probabilita(a(), tr(3), r, {}, 500) + .15); assert.ok(Math.abs(probabilita(tr(3), a(), r, {}, 500) - probabilita(tr(0), a(), r, {}, 500)) < .1);
+});
+test('tiro: da casa, senza danni dalla mischia, senza conquista', () => {
+  const g = avvio(), i = T('Carraiola'), v = T('Monte Calvario'); g.terr[i].u = [nuova(g, 'festaiolo'), nuova(g, 'festaiolo'), nuova(g, 'contadino')]; g.terr[v].u = [nuova(g, 'cinghiale')]; g.terr[v].u[0].h = 1; const [a, b, c] = g.terr[i].u; a.trincea = 2;
+  const m = muovi(g, i, v, [a.id, b.id])!; assert.equal(m.presa, false); assert.equal(g.terr[v].u.length, 0); assert.equal(g.terr[i].u.length, 3); assert.equal(a.h, UNITA.festaiolo.vita); assert.equal(g.terr[i].u.find(u => u.id === a.id)!.trincea, 0);
+  assert.ok(!mete(g, i, [nuova(g, 'festaiolo')]).includes(v)); assert.ok(muovi(g, i, v, [c.id])!.presa); assert.deepEqual(g.terr[v].u.map(u => u.t), ['contadino']);
+  const e = battaglia(L('festaiolo', 'festaiolo'), L('festaiolo', 'festaiolo', 'festaiolo'), r); assert.ok(e.a.length < 2 || e.a.some(u => u.h < UNITA.festaiolo.vita)); assert.equal(e.vinta, false);
+});
+test('Lillo tira prima, poi entra e conquista', () => { const e = battaglia(L('lillo'), L('contadino'), r, {}, true); assert.ok(e.round[0].prima && e.round[0].colpi.length === 1); assert.ok(e.vinta && e.a[0].t === 'lillo'); });
+test('Bigonzo: 25% in meno dai colpi da lontano', () => { const m = (t: UnitaId) => { let n = 0; for (let i = 0; i < 400; i++) n += 80 - battaglia(L(t), L('bigonzo'), r).d[0].h; return n / 400; }; assert.ok(Math.abs(m('festaiolo') - 2.25) < .1); });
+test('Aquila: più danno a chi tira da lontano', () => { const m = (t: UnitaId) => { let n = 0; for (let i = 0; i < 300; i++) n += battaglia(L('aquila'), L(t), r, {}, true).round[0].colpi[0].danno; return n / 300; }; assert.ok(m('supercastagnaro') / m('leone') > 1.35); });
+test('Umbertìde picchia tra 3 e 12', () => { for (let i = 0; i < 300; i++) { const k = battaglia(L('umbertino'), L('castello'), r, {}, true).round[0].colpi[0].danno; assert.ok(k >= 3 && k <= 12); } });
+test('Zi Zampa: chi gli sta accanto fa il 25% in più', () => { const m = (z: boolean) => { let n = 0; for (let i = 0; i < 600; i++) { const e = battaglia(z ? L('orso', 'zampa') : L('orso'), L('castello'), r, {}, true).round[0].colpi[0]; n += e.danno; } return n / 600; }; assert.ok(Math.abs(m(true) / m(false) - 1.25) < .1); });
+test('Il Verolano: più forte nel bosco, e ci entra senza fermarsi', () => { const g = avvio(), i = T('Carraiola'), v = T('Monte Calvario'); g.terr[v].u = []; const x = nuova(g, 'verolano'), c = nuova(g, 'contadino'); g.terr[i].u = [x, c]; muovi(g, i, v, [x.id, c.id]); assert.deepEqual(g.terr[v].u.map(u => u.ferma), [0, 1]); const m = (bosco: boolean) => { let n = 0; for (let k = 0; k < 400; k++) n += battaglia(L('verolano'), L('castello'), r, { bosco }, true).round[0].colpi[0].danno; return n; }; assert.ok(Math.abs(m(true) / m(false) - 2) < .12); });
+test('Dominio: tre meraviglie per due turni; Controllo totale: solo quando resta una contrada', () => {
+  for (const modo of ['dominio', 'totale'] as const) { const g = nuovaPartita(0, 'normale', 42, modo); iniziaTurno(g); for (const x of ['Rovine di Monterano', 'Caldara', 'Palazzo Altieri']) g.terr[T(x)].di = 0; chiudiTurno(g); assert.equal(g.finita, null); chiudiTurno(g); g.turno = 30; chiudiTurno(g); if (modo === 'dominio') assert.deepEqual(g.finita, { chi: 0, come: 'luoghi' }); else { assert.equal(g.finita, null); g.terr.forEach(t => { if (t.di > 0) t.di = -1; }); iniziaTurno(g); chiudiTurno(g); assert.deepEqual(g.finita, { chi: 0, come: 'solo' }); } }
+});
+test('salvataggi vecchi: diventano partite Palio', () => { const g = nuovaPartita(0, 'normale', 1) as Partial<Partita>; delete g.modo; assert.equal(aggiornaSalvataggio(g as Partita).modo, 'palio'); });
+test('Leone del Bernini: solo alle Rovine, forte in mischia, di pietra per chi tira', () => { const g = avvio(); assert.deepEqual(g.terr[T('Rovine di Monterano')].u.map(u => u.t), ['bernini']); const m = (n: number) => L(...Array.from({ length: n }, (_, i) => (['contadino', 'buttero'] as UnitaId[])[i % 2])); assert.ok(probabilita(m(4), L('bernini'), r, { ordine: 'carica' }, 300) < .1); assert.ok(probabilita(m(8), L('bernini'), r, { ordine: 'carica' }, 300) > .8); let n = 0; for (let i = 0; i < 300; i++) n += UNITA.bernini.vita - battaglia(L('festaiolo'), L('bernini'), r).d[0].h; assert.ok(Math.abs(n / 300 - 1.5) < .1); });
+test('Leone del Bernini: si compra solo alle Rovine, uno in tutta la partita', () => {
+  const g = avvio(), v = T('Rovine di Monterano'), casa = T('Carraiola'); g.gioc[0].euro = 1000; g.gioc[1].euro = 1000;
+  g.terr[v].di = 0; g.terr[v].u.push(nuova(g, 'contadino')); assert.ok(!recluta(g, 0, v, 'bernini')); // il guardiano è ancora lì
+  g.terr[v].u = [nuova(g, 'contadino')]; assert.ok(!recluta(g, 0, casa, 'bernini')); assert.ok(!recluta(g, 0, v, 'contadino')); assert.ok(recluta(g, 0, v, 'bernini')); assert.equal(g.gioc[0].euro, 600);
+  g.terr[casa].u = g.terr[v].u; g.terr[v].u = []; g.terr[v].di = 1; assert.ok(!recluta(g, 1, v, 'bernini')); g.terr[casa].u = []; assert.ok(recluta(g, 1, v, 'bernini'));
+});

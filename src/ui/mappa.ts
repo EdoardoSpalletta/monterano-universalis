@@ -1,0 +1,174 @@
+import { CONTRADE, TERRITORI, UNITA } from '../core/dati.ts';
+import { posti } from '../core/battaglia.ts';
+import CASELLE from '../core/caselle.json' with { type: 'json' };
+import { SPECIALI, VICINI, èCasa, type Partita } from '../core/gioco.ts';
+import { disegno, K, tela, tono } from './sprite.ts'; import { meraviglia } from './figure.ts';
+const { N, M, c: C } = CASELLE as { N: number; M: number; c: number[][] }, S = 16, W = N * S, H = M * S;
+const at = (x: number, y: number) => (x < 0 || y < 0 || x >= N || y >= M ? -1 : C[y][x]);
+const rnd = (a: number, b: number, s = 0) => { let h = (a * 374761393 + b * 668265263 + s * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const LISTA = TERRITORI.map((_, t) => { const l: [number, number][] = []; for (let y = 0; y < M; y++) for (let x = 0; x < N; x++) if (C[y][x] === t) l.push([x, y]); return l; });
+/** La casella più lontana dai confini: lì stanno le truppe e il nome. */
+const CENTRO = LISTA.map((l, t) => { let b = l[0], m = -1e9; const mx = l.reduce((a, p) => a + p[0], 0) / l.length, my = l.reduce((a, p) => a + p[1], 0) / l.length; for (const [x, y] of l) { let r = 0; for (let d = 1; d < 7; d++) { let ok = true; for (let a = -d; a <= d && ok; a++) for (let q = -d; q <= d; q++) if (at(x + a, y + q) !== t) { ok = false; break; } if (!ok) break; r = d; } const v = r * 3 - Math.hypot(x - mx, y - my) * .55; if (v > m) { m = v; b = [x, y]; } } return b; });
+/** Piazza del Campo: truppe a ovest, municipio a est, fontana davanti. */
+const PIAZZA = TERRITORI.findIndex(t => t.nome === 'Piazza del Campo'), MUNICIPIO = [597, 38 * S + 11], FONTANA = [604, 39 * S + 13]; CENTRO[PIAZZA] = [34, 38];
+const PX = CENTRO.map(([x, y], t) => [x * S + (t === PIAZZA ? 14 : 8), y * S + 13] as [number, number]);
+const PRATO = { commerciale: '#d9bf8d', urbanizzato: '#8cc860', agricolo: '#a3cb58', selvaggio: '#4f9a48' } as const;
+const coloriDi = (p: number): [string, string] => (p < 0 ? ['#cbb892', '#8c6f50'] : CONTRADE[p].colori);
+const tettoDi = (p: number, k: number) => { if (p < 0) return '#b5533f'; const [a, b] = CONTRADE[p].colori; return a === '#ffffff' ? b : a === '#23201f' ? (k < .5 ? '#4a3f4c' : b) : a; };
+const ombra = (x: CanvasRenderingContext2D, a: number, b: number, w: number, h: number) => { x.fillStyle = '#1c102648'; for (let j = -h; j < h; j++) { const q = Math.round(w * Math.sqrt(1 - ((j + .5) / h) ** 2)); x.fillRect(Math.round(a) - q, Math.round(b) + j, 2 * q, 1); } };
+
+const AREE = LISTA.map(l => { const p = new Path2D(); for (const [x, y] of l) p.rect(x * S, y * S, S, S); return p; });
+const BORDI = LISTA.map((l, t) => { const p = new Path2D(); for (const [x, y] of l) { const X = x * S, Y = y * S; if (at(x, y - 1) !== t) { p.moveTo(X, Y); p.lineTo(X + S, Y); } if (at(x, y + 1) !== t) { p.moveTo(X, Y + S); p.lineTo(X + S, Y + S); } if (at(x - 1, y) !== t) { p.moveTo(X, Y); p.lineTo(X, Y + S); } if (at(x + 1, y) !== t) { p.moveTo(X + S, Y); p.lineTo(X + S, Y + S); } } return p; });
+/* pezzi della mappa, disegnati una volta e riusati */
+const pezzi = new Map<string, HTMLCanvasElement>(); const pezzo = (k: string, f: () => HTMLCanvasElement) => { let c = pezzi.get(k); if (!c) pezzi.set(k, (c = f())); return c; };
+const albero = (k: number) => pezzo('a' + k, () => tela(20, 28, (r, e) => { r(8, 19, 4, 8, '#7a4a2c'); r(8, 19, 1, 8, '#a26a3e'); const c = [['#2f7a4a', '#4aa050', '#83cc5c'], ['#3a8a3f', '#62b248', '#a5db60'], ['#8a7a2c', '#c9a53a', '#f0d060']][k]; e(10, 11, 8.8, 9.2, c[0]); e(9, 9, 6.6, 6.2, c[1]); for (const [a, b] of [[5, 7], [9, 4], [12, 8], [6, 11], [14, 13], [10, 13], [8, 8]]) { r(a, b, 2, 1, c[2]); r(a + 1, b + 1, 2, 1, c[0]); } }));
+const sasso = () => pezzo('sasso', () => tela(16, 13, (r, e) => { e(8, 7.500, 6, 4.500, '#9a94a0'); e(6.500, 5.500, 3, 2, '#c4bfcc'); r(9, 9, 3, 1, '#7a7482'); }));
+const casa = (tetto: string, m: number, camino: boolean) => pezzo('c' + tetto + m + camino, () => tela(32, 38, r => { const muro = ['#f6e8c8', '#f3d3a4', '#f2dcc8'][m];
+  if (camino) { r(22, 2, 4, 8, '#b98a6a'); r(22, 2, 4, 2, '#8a5a4a'); } r(3, 22, 26, 14, muro); r(3, 34, 26, 2, '#a89078'); for (let i = 0; i < 5; i++) r(4 + (rnd(m, i, 1) * 21 | 0), 24 + (rnd(m, i, 2) * 9 | 0), 3, 1, tono(muro, -.12));
+  r(13, 25, 7, 11, K); r(14, 26, 5, 10, '#8a5232'); r(17, 31, 1, 1, '#ffe38a'); for (const a of [5, 22]) { r(a, 25, 6, 6, K); r(a + 1, 26, 4, 4, '#8fd8ea'); r(a + 3, 26, 1, 4, '#fff1c9'); r(a, 31, 6, 2, '#c0603a'); r(a + 1, 30, 1, 1, '#ff8fae'); r(a + 4, 30, 1, 1, '#ffe27a'); }
+  for (let j = 0; j < 14; j++) { const q = j < 3 ? 3 - j : 0, a = 1 + q, w = 30 - 2 * q; r(a, 8 + j, w, 1, j % 4 === 3 ? tono(tetto, -.36) : tetto); if (j % 4 !== 3) for (let i = 0; i < w; i++) if ((i + (j >> 2) * 3) % 6 === 0) r(a + i, 8 + j, 1, 1, tono(tetto, -.22)); else if (j % 4 === 0) r(a + i, 8 + j, 1, 1, tono(tetto, .22)); } }));
+const banco = (c: string) => pezzo('b' + c, () => tela(22, 24, r => { r(4, 15, 14, 7, '#b9763a'); r(4, 18, 14, 1, '#8c5426'); [['#e2483d', 5], ['#f2a53a', 9], ['#6fb54a', 13]].forEach(([k, a]) => { r(a as number, 13, 3, 2, k as string); }); r(3, 8, 1, 14, '#7a4a2c'); r(18, 8, 1, 14, '#7a4a2c'); for (let i = 0; i < 6; i++) { r(2 + i * 3, 2, 3, 6, i % 2 ? '#fff6e4' : c); r(2 + i * 3, 8, 3, 1, i % 2 ? '#d8cdb8' : tono(c, -.3)); } }));
+const campanile = (c: string, b: string) => pezzo('t' + c + b, () => tela(26, 60, r => { r(6, 19, 13, 39, '#f0dfb8'); r(16, 19, 3, 39, '#cdb288'); for (const h of [30, 43]) r(5, h, 15, 2, '#a8794a'); r(10, 21, 5, 7, K); r(11, 22, 3, 5, '#e9bf57'); r(10, 47, 5, 11, K); r(11, 48, 3, 10, '#8a5232'); for (let j = 0; j < 9; j++) r(12 - j, 10 + j, 1 + 2 * j, 1, j > 5 ? tono(c, -.25) : c); r(12, 2, 1, 9, '#6a5f63'); r(13, 2, 8, 5, c); r(13, 4, 8, 1, b); }));
+const municipio = () => pezzo('municipio', () => tela(44, 40, r => { const m = '#f4ead2', o = '#d8c8a6', f = '#b5302c';
+  r(2, 11, 40, 27, m); r(39, 11, 3, 27, o); r(2, 35, 40, 3, '#b8a88c'); r(2, 23, 40, 1, o); r(2, 24, 40, 1, '#fff8e4'); r(4, 7, 36, 1, '#c4664c'); r(1, 8, 42, 3, '#fff8e4'); r(1, 10, 42, 1, '#b8a88c');
+  for (const x of [4, 11, 29, 36]) for (const y of [14, 27]) { r(x, y, 5, 7, o); r(x + 1, y - 1, 3, 1, o); r(x + 1, y, 3, 7, f); r(x + 2, y + 1, 1, 5, '#a8e0ee'); }
+  r(19, 13, 6, 9, f); r(20, 14, 4, 8, '#5a3a3c'); r(16, 21, 12, 1, '#fff8e4'); r(16, 19, 12, 1, K); for (let i = 0; i < 6; i++) r(16 + i * 2, 20, 1, 1, K); r(18, 28, 8, 10, o); r(19, 27, 6, 11, o); r(19, 29, 6, 9, '#4a2c22'); r(20, 28, 4, 1, '#4a2c22');
+  r(17, 12, 1, 8, '#6a5f63'); r(12, 12, 2, 4, '#2f9a4c'); r(14, 12, 1, 4, '#ffffff'); r(15, 12, 2, 4, '#d3302f'); r(26, 12, 1, 8, '#6a5f63'); r(27, 12, 5, 4, '#2a4fae'); r(29, 13, 1, 1, '#ffd23f'); r(28, 14, 3, 1, '#ffd23f'); }));
+const fontana = () => pezzo('fontana', () => tela(22, 20, (r, e) => { e(11, 14, 10, 4.500, '#8f8674'); e(11, 13, 9.500, 4, '#c9bfa6'); e(11, 13, 7.500, 2.800, '#4f9cc8'); e(10, 12.500, 5, 1.500, '#9fdcf0'); r(10, 6, 3, 7, '#a39880'); e(11.500, 5.500, 6, 2, '#a39880'); e(11.500, 5, 5, 1.200, '#9fdcf0'); r(11, 1, 1, 4, '#d8f4fa'); r(6, 6, 1, 6, '#d8f4fa'); r(16, 6, 1, 6, '#d8f4fa'); }));
+const rovina = (k: number) => pezzo('r' + k, () => tela(30, 34, r => { const a = '#cdc2ac', b = '#a39880'; r(3, 8, 5, 24, a); r(6, 8, 2, 24, b); r(21, k ? 8 : 16, 5, k ? 24 : 16, a); r(24, k ? 8 : 16, 2, k ? 24 : 16, b); if (k) { r(2, 3, 25, 5, a); r(2, 7, 25, 1, b); r(9, 8, 3, 2, a); r(18, 8, 3, 2, a); } for (const [x, y] of [[3, 14], [21, 22], [4, 24], [22, 28]]) r(x, y, 3, 1, b); r(4, 5, 2, 2, '#6fae5a'); r(3, 28, 4, 2, '#6fae5a'); r(11, 30, 4, 2, b); }));
+const polla = () => pezzo('polla', () => tela(16, 13, (r, e) => { e(8, 7, 7, 5, '#8a8272'); e(8, 7, 5.600, 3.800, '#4fc0bc'); e(7, 6, 2.800, 1.500, '#c8f2ea'); r(10, 8, 2, 1, '#fff'); }));
+const grano = (k: number) => pezzo('g' + k, () => tela(16, 16, r => { r(0, 0, 16, 16, '#8a5838'); for (let q = 0; q < 4; q++) r(0, q * 4 + 3, 16, 1, '#6f4229'); for (let q = 0; q < 4; q++) for (let h = 0; h < 3; h++) { const a = 1 + q * 4, b = 2 + h * 5; r(a, b, 1, 4, '#5fa53e'); r(a + 1, b, 1, 4, '#8ccf52'); r(a, b - 1, 2, 2, ['#f2cf4a', '#e2583d', '#b98ae0'][k]); } }, false));
+
+export class Mappa {
+  private terra = document.createElement('canvas'); private base = document.createElement('canvas'); private luce = document.createElement('canvas');
+  private chiaveT = ''; private chiaveB = ''; private s = 1; private x = 0; private y = 0; private w = 1; private h = 1; private dpr = 1; private cx: CanvasRenderingContext2D; private attesa = false;
+  g: Partita | null = null; scelto = -1; mete = new Set<number>(); private volo: { da: number; a: number; t: number; p: number } | null = null; private lampo = -1;
+  alTocco: (i: number) => void = () => {};
+  constructor(private cv: HTMLCanvasElement) {
+    this.cx = cv.getContext('2d')!; for (const c of [this.terra, this.base, this.luce]) { c.width = W; c.height = H; }
+    new ResizeObserver(() => this.misura()).observe(cv.parentElement!); this.gesti(); void document.fonts?.load('20px "Jersey 10"').then(() => this.disegna());
+  }
+  private misura() {
+    const r = this.cv.parentElement!.getBoundingClientRect(); if (!r.width || !r.height) return; const prima = this.w === 1, cx = (this.w / 2 - this.x) / this.s, cy = (this.h / 2 - this.y) / this.s;
+    this.dpr = Math.min(3, devicePixelRatio || 1); this.w = r.width; this.h = r.height; this.cv.width = Math.round(r.width * this.dpr); this.cv.height = Math.round(r.height * this.dpr); this.cv.style.width = r.width + 'px'; this.cv.style.height = r.height + 'px';
+    if (prima) this.tutta(); else { this.x = this.w / 2 - cx * this.s; this.y = this.h / 2 - cy * this.s; this.limiti(); } this.disegna();
+  }
+  private min() { return Math.min(this.w / W, this.h / H); }
+  tutta() { this.s = this.min(); this.x = (this.w - W * this.s) / 2; this.y = (this.h - H * this.s) / 2; this.disegna(); }
+  vaiA(i: number, z = 0) { const c = PX[i]; this.s = Math.max(this.s, z ? Math.max(1.25, this.min() * z) : this.s); this.x = this.w / 2 - c[0] * this.s; this.y = this.h / 2 - c[1] * this.s; this.limiti(); this.disegna(); }
+  /** Sposta la vista solo se il territorio è fuori o al margine. */
+  mostra(i: number) { const x = PX[i][0] * this.s + this.x, y = PX[i][1] * this.s + this.y; if (x < 30 || y < 44 || x > this.w - 30 || y > this.h - 30) this.vaiA(i); }
+  private limiti() {
+    this.s = Math.max(this.min(), Math.min(4, this.s)); const f = (v: number, d: number, t: number) => (t <= d ? (d - t) / 2 : Math.min(40, Math.max(d - t - 40, v)));
+    this.x = f(this.x, this.w, W * this.s); this.y = f(this.y, this.h, H * this.s);
+  }
+  sposta(x: number, y: number) { this.x += x; this.y += y; this.limiti(); this.disegna(); }
+  zoom(k: number, x = this.w / 2, y = this.h / 2) { const s0 = this.s; this.s = Math.max(this.min(), Math.min(4, this.s * k)); this.x = x - (x - this.x) * this.s / s0; this.y = y - (y - this.y) * this.s / s0; this.limiti(); this.disegna(); }
+  private gesti() {
+    const P = new Map<number, { x: number; y: number }>(); let mosso = 0, dist = 0; const c = this.cv, pos = (e: PointerEvent) => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); P.set(e.pointerId, pos(e)); if (P.size === 1) mosso = 0; else { mosso = 99; const [a, b] = [...P.values()]; dist = Math.hypot(a.x - b.x, a.y - b.y); } });
+    c.addEventListener('pointermove', e => {
+      const o = P.get(e.pointerId); if (!o) return; const n = pos(e);
+      if (P.size === 1) { mosso += Math.hypot(n.x - o.x, n.y - o.y); if (mosso > 9) { this.x += n.x - o.x; this.y += n.y - o.y; this.limiti(); this.disegna(); } P.set(e.pointerId, n); }
+      else { P.set(e.pointerId, n); const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (dist) this.zoom(d / dist, (a.x + b.x) / 2, (a.y + b.y) / 2); dist = d; }
+    });
+    const su = (e: PointerEvent) => { const n = P.get(e.pointerId); P.delete(e.pointerId); if (n && mosso <= 9 && e.type === 'pointerup') this.alTocco(this.sotto(n.x, n.y)); };
+    c.addEventListener('pointerup', su); c.addEventListener('pointercancel', su); c.addEventListener('wheel', e => { e.preventDefault(); const r = c.getBoundingClientRect(); this.zoom(Math.exp(-e.deltaY / 400), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  }
+  private sotto(x: number, y: number) {
+    // prima le pedine, che sporgono dai territori piccoli
+    let m = 15, k = -1; PX.forEach((c, i) => { const d = Math.hypot(c[0] * this.s + this.x - x, (c[1] - 9) * this.s + this.y - y); if (d < m) { m = d; k = i; } }); if (k >= 0) return k;
+    return at(Math.floor((x - this.x) / this.s / S), Math.floor((y - this.y) / this.s / S));
+  }
+  /** Erba, selciato e sentieri: cambia solo quando si colonizza. */
+  private faiTerra(g: Partita) {
+    const x = this.terra.getContext('2d')!, r = (a: number, b: number, w: number, h: number, c: string) => { x.fillStyle = c; x.fillRect(a, b, w, h); }; x.clearRect(0, 0, W, H);
+    for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
+      const t = C[j][i]; if (t < 0) continue; const T = TERRITORI[t], q = g.terr[t].tipo, X = i * S, Y = j * S, b = T.speciale === 'caldara' ? '#cfc8b4' : T.speciale === 'rovine' ? '#8fb56a' : t === PIAZZA ? '#cfc0a4' : PRATO[q]; r(X, Y, S, S, b);
+      if (q === 'commerciale' || t === PIAZZA) for (let k = 0; k < 4; k++) for (let h = 0; h < 4; h++) { r(X + k * 4, Y + h * 4, 3, 3, tono(b, [-.08, .12, .02, -.02][(rnd(i * 4 + k, j * 4 + h, 2) * 4) | 0])); r(X + k * 4 + 3, Y + h * 4, 1, 4, tono(b, -.2)); r(X + k * 4, Y + h * 4 + 3, 4, 1, tono(b, -.2)); }
+      else { for (let k = 0; k < 6; k++) { const a = X + (rnd(i, j, k) * 14 | 0), h = Y + (rnd(i, j, k + 20) * 13 | 0); r(a, h + 1, 1, 2, tono(b, -.18)); r(a + 1, h, 1, 3, tono(b, .22)); r(a + 2, h + 1, 1, 2, tono(b, -.18)); }
+        if (rnd(i, j, 44) < .13) { const a = X + 5 + (rnd(i, j, 45) * 6 | 0), h = Y + 5 + (rnd(i, j, 46) * 6 | 0), c = ['#ffe27a', '#f59ac0', '#ffffff'][rnd(i, j, 47) * 3 | 0]; r(a - 1, h, 3, 1, c); r(a, h - 1, 1, 3, c); r(a, h, 1, 1, '#d8862f'); } }
+    }
+    const P: number[][] = []; VICINI.forEach((l, a) => l.forEach(b => { if (b < a || (g.terr[a].tipo === 'selvaggio' && g.terr[b].tipo === 'selvaggio')) return; const [i, j] = PX[a], [u, w] = PX[b], n = Math.hypot(u - i, w - j) / 1.5; for (let k = 0; k <= n; k++) { const q = k / n, X = i + (u - i) * q + Math.sin(q * 6.28 + a) * 5, Y = j - 2 + (w - j) * q + Math.sin(q * 9.42 + b) * 3 * Math.sin(q * 3.14); if (at(Math.floor(X / S), Math.floor(Y / S)) >= 0) P.push([X, Y]); } }));
+    const e = (cx: number, cy: number, a: number, b: number) => { for (let q = -Math.ceil(b); q <= b; q++) { const l = a * Math.sqrt(Math.max(0, 1 - (q / b) ** 2)); x.fillRect(Math.round(cx - l), Math.round(cy + q), Math.round(2 * l), 1); } };
+    x.fillStyle = '#a8794a'; for (const p of P) e(p[0], p[1], 4.4, 3.6); x.fillStyle = '#dcb277'; for (const p of P) e(p[0], p[1], 3.4, 2.6); for (const p of P) if (rnd(p[0] | 0, p[1] | 0, 5) < .1) r(p[0] | 0, p[1] | 0, 2, 1, '#c0925a');
+  }
+  /** Tinta di chi possiede, confini marcati, case e boschi. */
+  private faiBase(g: Partita) {
+    const x = this.base.getContext('2d')!, r = (a: number, b: number, w: number, h: number, c: string) => { x.fillStyle = c; x.fillRect(a, b, w, h); }; x.clearRect(0, 0, W, H); x.drawImage(this.terra, 0, 0);
+    const og: [number, () => void][] = [];
+    for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
+      const t = C[j][i]; if (t < 0) continue; const T = g.terr[t], D = TERRITORI[t], X = i * S, Y = j * S, [c0, c1] = coloriDi(T.di), selv = T.tipo === 'selvaggio';
+      if (T.di >= 0) { x.globalAlpha = c0 === '#ffffff' ? .3 : .24; r(X, Y, S, S, c0 === '#23201f' ? '#5a2030' : c0); x.globalAlpha = 1; }
+      // confine: linea scura, fascia piena nel colore di chi possiede, filo interno del secondo colore
+      const libero = T.di < 0, fascia = libero ? (selv && !D.speciale ? '#1f4a2c' : '#7a5a3c') : c0, filo = libero ? (selv && !D.speciale ? '#2f6b3c' : '#a8845c') : c1;
+      const lati: [number, number, number][] = [[0, -1, 0], [0, 1, 1], [-1, 0, 2], [1, 0, 3]];
+      for (const [a, b, k] of lati) {
+        const n = at(i + a, j + b); if (n === t) continue; const amico = n >= 0 && T.di >= 0 && g.terr[n].di === T.di, z = amico ? [1, 2, 0] : libero ? [2, 2, 1] : [2, 4, 1]; let q = 0;
+        for (const [w, c] of [[z[0], K], [z[1], fascia], [z[2], filo]] as [number, string][]) { if (!w) continue; if (k === 0) r(X, Y + q, S, w, c); if (k === 1) r(X, Y + S - q - w, S, w, c); if (k === 2) r(X + q, Y, w, S, c); if (k === 3) r(X + S - q - w, Y, w, S, c); q += w; }
+      }
+    }
+    // gli spigoli: la linea scura gira anche in diagonale
+    for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const t = C[j][i]; if (t < 0) continue; const T = g.terr[t], c0 = T.di < 0 ? (T.tipo === 'selvaggio' && !TERRITORI[t].speciale ? '#1f4a2c' : '#7a5a3c') : coloriDi(T.di)[0]; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const n = at(i + a, j + b); if (n === t || at(i + a, j) !== t || at(i, j + b) !== t) continue; const am = n >= 0 && T.di >= 0 && g.terr[n].di === T.di, w = am ? 3 : T.di < 0 ? 4 : 6, X = i * S + (a > 0 ? S - w : 0), Y = j * S + (b > 0 ? S - w : 0); r(X, Y, w, w, c0); { const k = am ? 1 : 2; r(a > 0 ? i * S + S - k : i * S, b > 0 ? j * S + S - k : j * S, k, k, K); } } }
+    for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
+      const t = C[j][i]; if (t < 0) continue; const T = g.terr[t], D = TERRITORI[t], X = i * S, Y = j * S + 11, R = rnd(i, j, 1), st = (a: number, b: number) => at(i + a, j + b) === t, [cx, cy] = CENTRO[t], vic = Math.abs(cx - i) < 2 && j >= cy - 1 && j <= cy + 1, su = st(0, -1);
+      const metti = (c: HTMLCanvasElement, a: number, b = Y, om = 0) => og.push([b, () => { if (om) ombra(x, a, b, om, 3); x.drawImage(c, Math.round(a - c.width / 2), Math.round(b - c.height + 2)); }]);
+      if (èCasa(g, t) && i === CASE[t][0] && j === CASE[t][1]) { metti(campanile(tettoDi(T.di, 1), coloriDi(T.di)[1]), X + 8, Y, 9); continue; }
+      if (D.speciale && Math.abs(i - cx) < 4 && j > cy - 6 && j < cy + 3) continue; // qui sta la meraviglia
+      if (èCasa(g, t) && Math.abs(i - CASE[t][0]) < 2 && j === CASE[t][1]) continue;
+      if (t === PIAZZA) continue;
+      if (vic) continue;
+      if (D.speciale === 'caldara') { if (R < .3) metti(polla(), X + 8); else if (R > .92) metti(sasso(), X + 8); continue; }
+      if (D.speciale === 'rovine') { if (R < .24 && su && st(1, 0) && st(-1, 0)) metti(rovina(R < .1 ? 1 : 0), X + 8, Y, 11); else if (R > .82 && su) metti(albero(1), X + 8, Y, 7); continue; }
+      if (T.tipo === 'selvaggio') { if (R < .74 && su) metti(albero(rnd(i, j, 4) < .55 ? 0 : 1), X + 8 + (st(1, 0) && st(-1, 0) ? (rnd(i, j, 7) * 7 | 0) - 3 : 0), Y, 7); else if (R > .9) metti(sasso(), X + 8); }
+      else if (T.tipo === 'agricolo') { if (st(1, 0) && st(-1, 0) && su && st(0, 1) && ((i >> 2) + (j >> 2)) % 2 === 0) og.push([Y - 14, () => x.drawImage(grano(((i >> 2) * 7 + (j >> 2) * 3) % 3), X, j * S)]); else if (R > .82 && su) metti(albero(R > .94 ? 2 : 1), X + 8, Y, 7); else if (R < .1 && su && st(1, 0) && st(1, -1)) metti(casa(tettoDi(T.di, 1), 1, true), X + 16, Y, 15); }
+      else if (T.tipo === 'commerciale' && R < .3 && su) metti(banco(T.di < 0 ? '#c0303a' : tettoDi(T.di, 1)), X + 8, Y, 9);
+      else if ((i + j * 2) % 3 === 0 && su && st(1, 0) && st(1, -1) && !(Math.abs(cx - i - 1) < 2 && j >= cy - 1 && j <= cy + 1) && R < .92) metti(casa(tettoDi(T.di, rnd(i, j, 8)), rnd(i, j, 3) * 3 | 0, R < .5), X + 16, Y, 15);
+      else if (R > .84 && (i + j * 2) % 3 === 2 && su) metti(albero(1), X + 8, Y, 7);
+    }
+    for (const [f, [a, b], l] of [[municipio(), MUNICIPIO, 20], [fontana(), FONTANA, 10]] as [HTMLCanvasElement, number[], number][]) og.push([b, () => { ombra(x, a, b, l, 3); x.drawImage(f, Math.round(a - f.width / 2), Math.round(b - f.height + 2)); }]);
+    og.sort((a, b) => a[0] - b[0]).forEach(o => o[1]());
+  }
+  aggiorna() {
+    const g = this.g; if (!g) return; const a = g.terr.map(t => t.tipo[0]).join(''), b = a + g.terr.map(t => t.di).join(); if (a !== this.chiaveT) { this.chiaveT = a; this.faiTerra(g); } if (b !== this.chiaveB) { this.chiaveB = b; this.faiBase(g); } this.disegna();
+  }
+  evidenzia(scelto: number, mete: number[]) {
+    this.scelto = scelto; this.mete = new Set(mete); const x = this.luce.getContext('2d')!; x.clearRect(0, 0, W, H);
+    const zona = (t: number, vel: string, c: string) => { for (const [i, j] of LISTA[t]) { x.fillStyle = vel; x.fillRect(i * S, j * S, S, S); } for (const [i, j] of LISTA[t]) { const X = i * S, Y = j * S; for (const [w, k] of [[5, K], [4, c]] as [number, string][]) { x.fillStyle = k; if (at(i, j - 1) !== t) x.fillRect(X, Y, S, w); if (at(i, j + 1) !== t) x.fillRect(X, Y + S - w, S, w); if (at(i - 1, j) !== t) x.fillRect(X, Y, w, S); if (at(i + 1, j) !== t) x.fillRect(X + S - w, Y, w, S); } } };
+    for (const t of this.mete) zona(t, '#ffe27a48', '#ffd23f'); if (scelto >= 0) zona(scelto, '#ffffff38', '#ffffff'); this.disegna();
+  }
+  async anima(da: number, a: number, p: number, ms = 320) { const t0 = performance.now(); await new Promise<void>(ok => { const f = (t: number) => { const k = Math.max(0, Math.min(1, (t - t0) / ms)); this.volo = { da, a, t: k, p }; this.disegna(); if (k < 1) requestAnimationFrame(f); else { this.volo = null; ok(); } }; requestAnimationFrame(f); }); }
+  lampeggia(i: number) { this.lampo = i; this.disegna(); setTimeout(() => { this.lampo = -1; this.disegna(); }, 260); }
+  disegna = () => { if (this.attesa) return; this.attesa = true; requestAnimationFrame(() => { this.attesa = false; this.ora(); }); };
+  private ora() {
+    const c = this.cx, g = this.g, s = this.s; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.clearRect(0, 0, this.w, this.h); if (!g) return;
+    c.imageSmoothingEnabled = s * this.dpr < 1; c.imageSmoothingQuality = 'high'; const X0 = Math.round(this.x * this.dpr) / this.dpr, Y0 = Math.round(this.y * this.dpr) / this.dpr; c.drawImage(this.base, X0, Y0, W * s, H * s); c.drawImage(this.luce, X0, Y0, W * s, H * s); c.imageSmoothingEnabled = false;
+    if (s < 1.15) { // da lontano: ogni territorio prende il colore di chi lo tiene, con un bordo di spessore fisso
+      c.save(); c.translate(X0, Y0); c.scale(s, s); g.terr.forEach((t, i) => { if (t.di < 0) return; const k = coloriDi(t.di)[0]; c.globalAlpha = .42; c.fillStyle = k === '#23201f' ? '#3a1c2c' : k; c.fill(AREE[i]); }); c.globalAlpha = 1; c.strokeStyle = K; c.lineWidth = 2.6 / s; c.lineCap = 'square'; for (const q of BORDI) c.stroke(q);
+      for (const i of this.mete) { c.strokeStyle = '#ffd23f'; c.lineWidth = 2.6 / s; c.stroke(BORDI[i]); } if (this.scelto >= 0) { c.strokeStyle = '#ffffff'; c.lineWidth = 3.2 / s; c.stroke(BORDI[this.scelto]); } c.restore();
+    }
+    const u = Math.max(1, Math.min(s, 3)), F = Math.round(Math.max(16, Math.min(26, 13 + 5 * s))), usati: number[][] = [], nomi: (() => void)[] = []; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    const testo = (t: string, x: number, y: number, f: number, col = '#ffffff', b = 4) => { c.font = f + 'px "Jersey 10",monospace'; c.lineWidth = b; c.strokeStyle = K; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
+    for (const i of SPECIALI) { // le meraviglie: si vedono anche da lontano
+const im = meraviglia(TERRITORI[i].speciale!, s >= 1.15 && g.terr[i].u.some(v => v.t === 'bernini')), k = Math.max(.75, Math.min(s, 3)), w = im.width * k, h = im.height * k, x = Math.round(PX[i][0] * s + X0 - w / 2), y = Math.round(Math.max(Y0 + 3, PX[i][1] * s + Y0 - (s < 1.150 ? -4 : 8 * k) - h)); // da lontano prende il posto della pedina
+      c.fillStyle = '#ffd23f66'; c.beginPath(); c.ellipse(x + w / 2, y + h - 5 * k, w * .56, 9 * k, 0, 0, 7); c.fill(); c.imageSmoothingEnabled = k * this.dpr < 2; c.drawImage(im, x, y, w, h); c.imageSmoothingEnabled = false;
+    }
+    for (const i of TERRITORI.map((_, i) => i).sort((a, b) => PX[a][1] - PX[b][1])) {
+      const t = g.terr[i], x = Math.round(PX[i][0] * s + X0), y = Math.round(PX[i][1] * s + Y0); if (x < -70 || y < -60 || x > this.w + 70 || y > this.h + 70) continue; const [a, b] = coloriDi(t.di);
+      if (this.lampo === i) { c.fillStyle = '#ffd23f'; c.fillRect(x - 20 * u, y - 26 * u, 40 * u, 32 * u); }
+      if (t.u.length) {
+        const f = [...t.u].sort((p, q) => UNITA[q.t].posti * UNITA[q.t].vita - UNITA[p.t].posti * UNITA[p.t].vita)[0], im = disegno(f.t, a, b), w = im.width * u, h = im.height * u;
+        if (!TERRITORI[i].speciale || s >= 1.15) { c.fillStyle = '#1c102655'; c.beginPath(); c.ellipse(x, y - u, w * .42, 3 * u, 0, 0, 7); c.fill(); c.drawImage(im, Math.round(x - w / 2), Math.round(y - h + u), w, h); }
+        const q = Math.max(7, 5.500 * u), bx = Math.round(x + w / 2 - 1), by = Math.round(y - h * .68); c.fillStyle = K; c.fillRect(bx - q - 2, by - q - 2, 2 * q + 4, 2 * q + 4); c.fillStyle = a; c.fillRect(bx - q, by - q, 2 * q, 2 * q); c.fillStyle = b; c.fillRect(bx - q, by + q - 3, 2 * q, 3); testo(String(posti(t.u)), bx, by - 1, Math.round(q * 2.300), '#ffffff', 3);
+        if (t.di === g.io && t.u.some(v => !v.mossa && v.ferma <= 0 && v.t !== 'castello')) { const z = Math.round(x - w / 2 - 1), k = Math.round(y - h * .72); c.fillStyle = K; c.fillRect(z - 5, k - 5, 10, 10); c.fillStyle = '#7be04a'; c.fillRect(z - 3, k - 3, 6, 6); }
+      } else if (t.di >= 0) { c.fillStyle = K; c.fillRect(x - 1, y - 18, 2, 18); c.fillStyle = K; c.fillRect(x, y - 19, 14, 11); c.fillStyle = a; c.fillRect(x + 1, y - 18, 12, 5); c.fillStyle = b; c.fillRect(x + 1, y - 13, 12, 4); }
+      if (t.sagra) { const v = y - 34 * u; c.fillStyle = K; c.fillRect(x - 25, v - 10, 50, 19); c.fillStyle = '#c0303a'; c.fillRect(x - 23, v - 8, 46, 15); testo('Sagra', x, v - 1, 17, '#ffe38a', 0.01); }
+      if (LISTA[i].length * s * s < 13 && i !== this.scelto) continue; const T = TERRITORI[i], nome = (T.speciale ? '★ ' : '') + (s < 2.2 && i !== this.scelto ? T.nome.replace(' della Repubblica', '').replace(' del Campo', '').replace(' di Monterano', '') : T.nome);
+      c.font = F + 'px "Jersey 10",monospace'; const l = c.measureText(nome).width / 2, ly = y + F * .52; if (i !== this.scelto && usati.some(q => Math.abs(q[0] - x) < q[2] + l && Math.abs(q[1] - ly) < F * .8)) continue; usati.push([x, ly, l]); nomi.push(() => testo(nome, x, ly, F, i === this.scelto ? '#ffe38a' : '#ffffff', 4.5));
+    }
+    nomi.forEach(f => f());
+    if (this.volo) { const { da, a, t, p } = this.volo, A = PX[da], B = PX[a], [k0, k1] = coloriDi(p), x = Math.round((A[0] + (B[0] - A[0]) * t) * s + X0), y = Math.round((A[1] + (B[1] - A[1]) * t) * s + Y0 - Math.abs(Math.sin(t * 12)) * 7); const im = disegno('contadino', k0, k1), w = im.width * u, h = im.height * u; c.drawImage(im, x - w / 2, y - h, w, h); }
+  }
+}
+/** Dove va il campanile (o il palazzo): vicino al centro ma non addosso alle truppe. */
+const CASE = CENTRO.map(([x, y], t) => { const g = TERRITORI[t].speciale === 'altieri', o = g ? [[0, -3], [-3, -2], [3, -2], [-4, 0], [4, 0], [0, 3]] : [[-2, 0], [2, 0], [-2, -1], [2, -1], [-1, -1], [1, -1], [-2, 1], [2, 1], [-1, 1]]; const v = o.find(([a, b]) => at(x + a, y + b) === t && at(x + a, y + b - 1) === t && (!g || (at(x + a + 1, y + b) === t && at(x + a - 1, y + b) === t))) ?? o.find(([a, b]) => at(x + a, y + b) === t) ?? [0, 0]; return [x + v[0], y + v[1]]; });
