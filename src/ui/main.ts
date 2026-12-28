@@ -174,4 +174,4 @@ void avviaAggiornamenti({
 // Se la pagina si aggiorna mentre si gioca, si riparte dallo stesso punto.
 type Caldo = { snapshot?: (f: () => unknown) => void; ready?: (f: (d: { g?: Partita }) => void) => void }; const hot = (window as unknown as { claude?: { hot?: Caldo } }).claude?.hot;
 hot?.snapshot?.(() => (g && !$('#gioco').hidden && !occupato ? { g } : {})); hot?.ready?.(d => { if (d?.g?.v === 1) { g = aggiornaSalvataggio(d.g); entra(); disegna(); } });
-if (location.hostname === 'localhost' || location.protocol === 'file:') Object.assign(window, { prova: { mancanti, lingua: cambiaLingua, get g() { return g; }, mappa: () => mappa, i: T, tocca, disegna } });
+if (location.hostname === 'localhost' || location.protocol === 'file:') Object.assign(window, { prova: { mancanti, lingua: cambiaLingua, get g() { return g; }, mappa: () => mappa, i: T, offerta: (t: UnitaId) => chiediOfferta(g, t), tocca, disegna } });
