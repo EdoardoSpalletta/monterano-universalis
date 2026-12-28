@@ -26,7 +26,8 @@ jobs:
       - name: Prende la chiave dai segreti
         env: { FIRMA_JKS: "${{ secrets.FIRMA_JKS }}", FIRMA_PASSWORD: "${{ secrets.FIRMA_PASSWORD }}" }
         run: |
-          if [ -z "$FIRMA_JKS" ] || [ -z "$FIRMA_PASSWORD" ]; then echo "::error::Mancano i segreti FIRMA_JKS e FIRMA_PASSWORD (Settings > Secrets and variables > Actions)"; exit 1; fi
+          for n in FIRMA_JKS FIRMA_PASSWORD; do if [ -z "${!n}" ]; then echo "::error::Manca il segreto $n (Settings > Secrets and variables > Actions > Repository secrets)"; manca=1; fi; done
+          if [ -n "$manca" ]; then exit 1; fi
           printf %s "$FIRMA_JKS" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/monterano.jks" || { echo "::error::FIRMA_JKS non è un base64 valido: copialo di nuovo"; exit 1; }
           keytool -list -keystore "$RUNNER_TEMP/monterano.jks" -storepass:env FIRMA_PASSWORD -alias monterano > /dev/null || { echo "::error::La password non apre la chiave, oppure il nome della chiave non è monterano"; exit 1; }
       - name: Compila l'APK
