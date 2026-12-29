@@ -144,12 +144,12 @@ function offre(l: Unita[], q: number): boolean {
 }
 /** Il territorio di casa di chi lo possiede ancora: ha il campanile, si difende meglio. */
 export const èCasa = (g: Partita, i: number) => { const p = g.terr[i].di; return p >= 0 && TERRITORI[i].nome === CONTRADE[p].casa; };
-/** Partite senza limite: dopo il turno 20 finisce la pazienza. Niente leva, niente aiuto contro chi è in testa, case sempre meno difese. */
+/** Partite senza limite: dopo il turno 20 finisce la pazienza. Niente leva, case sempre meno difese. */
 export const stanchi = (g: Partita) => g.modo !== 'palio' && g.turno > R.turni;
 export const difesaCasa = (g: Partita) => (stanchi(g) ? Math.max(1, R.difesaCasa - .06 * (g.turno - R.turni)) : R.difesaCasa);
 /** Sempre nelle partite lunghe: chi ha più territori di tutti attacca più forte, un poco di più a ogni turno. */
 export const slancio = (g: Partita, p: number) => (stanchi(g) && p >= 0 && classifica(g)[0] === p ? 1 + Math.min(R.slancioMax, R.slancioPasso * (g.turno - R.turni)) * (g.modo === 'dominio' ? R.slancioDominio : 1) : 1);
-/** La contrada che sta scappando: contro di lei tutti attaccano più forte. -1 se nessuna. */
+/** La contrada nettamente in testa, -1 se nessuna: è il bersaglio preferito del computer. */
 export function primo(g: Partita): number {
   if (stanchi(g)) return -1;
   const n = g.gioc.map((_, p) => miei(g, p).length), m = Math.max(...n), k = n.indexOf(m), sec = Math.max(...n.filter((_, i) => i !== k));
@@ -166,7 +166,7 @@ export function opzioni(g: Partita, p: number, j: number, ordine?: Ordine): Opzi
   const x = g.terr[j], q = x.di, lancia = (k: number) => (k < 0 ? 1 : (CONTRADE[k].id === 'carraiola' ? 1.1 : 1) * (g.gioc[k].carica >= g.turno ? 1.1 : 1));
   const rov = g.terr[T('Rovine di Monterano')].di;
   return {
-    attA: lancia(p) * slancio(g, p) * (q >= 0 && q === primo(g) ? R.controPrimo : 1) * (TERRITORI[j].speciale === 'caldara' ? .8 : 1),
+    attA: lancia(p) * slancio(g, p) * (TERRITORI[j].speciale === 'caldara' ? .8 : 1),
     attD: lancia(q) * (x.tipo === 'urbanizzato' ? 1.15 : 1) * (èCasa(g, j) ? difesaCasa(g) : 1) * (q >= 0 && CONTRADE[q].id === 'casenove' ? 1.1 : 1) * (x.sagra && q >= 0 && CONTRADE[q].id !== 'stigliano' ? .8 : 1),
     ordine, corsa: g.evento === 'corsa', birra: g.evento === 'birra', bosco: x.tipo === 'selvaggio',
     ruggitoA: rov === p && g.turno - g.gioc[p].ruggito >= 4, ruggitoD: q >= 0 && rov === q && g.turno - g.gioc[q].ruggito >= 4,

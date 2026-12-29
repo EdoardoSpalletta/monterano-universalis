@@ -1,6 +1,6 @@
 import { CONTRADE, REGOLE, RENDITA, TERRITORI, TRUPPE, UNITA, type UnitaId } from '../core/dati.ts';
 import { posti } from '../core/battaglia.ts';
-import { aggiornaSalvataggio, bigonzo, chiudiAsta, chiudiTurno, classifica, colonizza, giorno, MODI, serviLuoghi, stanchi, corri, èCasa, faiSagra, incassoSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nota, nuovaPartita, OLMATE, perchéNonColonizzo, perchéNonRecluto, perchéNoSagra, prezzo, primo, protetta, puòMuovere, recluta, rendita, SPECIALI, T, tempoComputer, VICINI, vitto, type Difficolta, type Modo, type Mossa, type Partita, type Tiro } from '../core/gioco.ts';
+import { aggiornaSalvataggio, bigonzo, chiudiAsta, chiudiTurno, classifica, colonizza, giorno, MODI, serviLuoghi, stanchi, corri, èCasa, faiSagra, incassoSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nota, nuovaPartita, OLMATE, perchéNonColonizzo, perchéNonRecluto, perchéNoSagra, prezzo, protetta, puòMuovere, recluta, rendita, SPECIALI, T, tempoComputer, VICINI, vitto, type Difficolta, type Modo, type Mossa, type Partita, type Tiro } from '../core/gioco.ts';
 import { EVENTI } from '../core/eventi.ts'; import { offertaIA, turnoIA } from '../core/ia.ts';
 import { lingua, LINGUE, mancanti, scegliLingua, tr, type Lingua } from '../lingue/testi.ts'; import { VERSIONE } from '../versione.ts'; import { avviaAggiornamenti } from './aggiorna.ts'; import { avviaWeb, tastiera } from './web.ts'; import { scenaTitolo } from './scenari.ts'; import { Mappa } from './mappa.ts'; import { bandiera, svg, stemma } from './sprite.ts'; import { meravigliaSvg } from './figure.ts'; import { cambiaMuto, muto, suona } from './suoni.ts';
 import { giocaInsieme, type Banco, type Insieme } from './insieme.ts'; import { salaQui } from '../rete/filo.ts';
@@ -84,8 +84,6 @@ function consiglio(): string {
   if (g.modo !== 'totale' && SPECIALI.filter(i => m.includes(i)).length === 2) return tr`Ti manca un solo luogo con la stella. Tienili tutti e tre per ${serviLuoghi(g)} turni e hai vinto.`;
   if (stanchi(g) && classifica(g)[0] === g.io) return tr`Sei in testa e hai lo slancio: attacchi più forte di tutti. Approfittane.`;
   if (stanchi(g)) return tr`${CONTRADE[classifica(g)[0]].nome} è in testa e attacca sempre più forte: toglile territori.`;
-  if (primo(g) >= 0 && primo(g) !== g.io) return tr`${CONTRADE[primo(g)].nome} è troppo avanti: chi la attacca fa il 25% di danni in più.`;
-  if (primo(g) === g.io) return tr`Sei troppo avanti: chi ti attacca fa il 25% di danni in più. È l'invidia.`;
   return tr`Prima di attaccare guarda chi hai davanti: il triangolo raddoppia i danni.`;
 }
 function foglio() {
