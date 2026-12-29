@@ -2,7 +2,7 @@ import { CONTRADE, TERRITORI, UNITA } from '../core/dati.ts';
 import { posti, vitaDi } from '../core/battaglia.ts';
 import CASELLE from '../core/caselle.json' with { type: 'json' };
 import { SPECIALI, VICINI, èCasa, type Partita } from '../core/gioco.ts';
-import { disegno, K, tela, tono } from './sprite.ts'; import { meraviglia } from './figure.ts'; import { convento, diosilla, eremo, sanBonaventura, santEgidio } from './luoghi.ts';
+import { disegno, K, passoMappa, tela, tono } from './sprite.ts'; import { meraviglia } from './figure.ts'; import { convento, diosilla, eremo, sanBonaventura, santEgidio } from './luoghi.ts';
 const S = 16, C0 = CASELLE.c as number[][];
 /** Il centro del paese è più fitto del resto: le caselle in questo riquadro si allargano di ALLARGA volte, il resto si sposta senza deformarsi. I confini tra territori non cambiano. */
 const PAESE = { x: [22, 38], y: [28, 48] }, ALLARGA = 1.5;
@@ -229,7 +229,7 @@ const im = meraviglia(TERRITORI[i].speciale!, s >= 1.15 && g.terr[i].u.some(v =>
       const t = g.terr[i], x = Math.round(PX[i][0] * s + X0), y = Math.round(PX[i][1] * s + Y0); if (x < -70 || y < -60 || x > this.w + 70 || y > this.h + 70) continue; const [a, b] = coloriDi(t.di), aria = ARIA[i] * s, u = Math.max(.85, Math.min(U, aria / 36));
       if (this.lampo === i) { c.fillStyle = '#ffd23f'; c.fillRect(x - 20 * u, y - 26 * u, 40 * u, 32 * u); }
       if (t.u.length) {
-        const f = [...t.u].sort((p, q) => UNITA[q.t].posti * vitaDi(q) - UNITA[p.t].posti * vitaDi(p))[0], im = disegno(f.t, a, b, f.liv), w = im.width * u, h = im.height * u;
+        const f = [...t.u].sort((p, q) => UNITA[q.t].posti * vitaDi(q) - UNITA[p.t].posti * vitaDi(p))[0], im = disegno(f.t, a, b, f.liv), z0 = passoMappa(f.t, im), w = im.width * u * z0, h = im.height * u * z0;
         const mer = !!TERRITORI[i].speciale && s < 1.15, figura = !mer && !segni.has(i), segno = segni.get(i), solo = !!segno, pronte = t.di === g.io && t.u.some(v => !v.mossa && v.ferma <= 0 && v.t !== 'castello');
         if (figura) { c.fillStyle = '#1c102655'; c.beginPath(); c.ellipse(x, y - u, w * .42, 3 * u, 0, 0, 7); c.fill(); c.drawImage(im, Math.round(x - w / 2), Math.round(y - h + u), w, h); }
         // se non c'è posto per la figura resta il segnalino con il numero
@@ -247,7 +247,7 @@ const im = meraviglia(TERRITORI[i].speciale!, s >= 1.15 && g.terr[i].u.some(v =>
       if (t < .88) { c.fillStyle = '#1c102640'; c.fillRect(Math.round(x - r), Math.round((A[1] + (B[1] - A[1]) * q) * s + Y0), Math.round(2 * r), 4); c.fillStyle = K; c.fillRect(Math.round(x - r - 2), Math.round(y - r - 2), Math.round(2 * r + 4), Math.round(2 * r + 4)); c.fillStyle = '#a39880'; c.fillRect(Math.round(x - r), Math.round(y - r), Math.round(2 * r), Math.round(2 * r)); c.fillStyle = '#d8cdb8'; c.fillRect(Math.round(x - r), Math.round(y - r), Math.round(r), Math.round(r)); }
       else for (let i = 0; i < 10; i++) { const k = (t - .88) / .12, w = i / 10 * 6.283, d = 8 + k * 26; c.fillStyle = ['#ffe27a', '#ff8a1f', '#fff6da'][i % 3]; c.fillRect(Math.round(x + Math.cos(w) * d - 4), Math.round(y + Math.sin(w) * d * .7 - 4), 8, 8); }
     }
-    if (this.volo) { const { da, a, t, p } = this.volo, A = PX[da], B = PX[a], [k0, k1] = coloriDi(p), x = Math.round((A[0] + (B[0] - A[0]) * t) * s + X0), y = Math.round((A[1] + (B[1] - A[1]) * t) * s + Y0 - Math.abs(Math.sin(t * 12)) * 7); const im = disegno('contadino', k0, k1), w = im.width * U, h = im.height * U; c.drawImage(im, x - w / 2, y - h, w, h); }
+    if (this.volo) { const { da, a, t, p } = this.volo, A = PX[da], B = PX[a], [k0, k1] = coloriDi(p), x = Math.round((A[0] + (B[0] - A[0]) * t) * s + X0), y = Math.round((A[1] + (B[1] - A[1]) * t) * s + Y0 - Math.abs(Math.sin(t * 12)) * 7); const im = disegno('contadino', k0, k1), z = passoMappa('contadino', im), w = im.width * U * z, h = im.height * U * z; c.drawImage(im, x - w / 2, y - h, w, h); }
   }
 }
 /** Dove va il campanile (o il palazzo): vicino al centro ma non addosso alle truppe. */
