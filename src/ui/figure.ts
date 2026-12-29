@@ -1,5 +1,5 @@
 // Le figure più elaborate: leone rampante, bigonzo con i portatori, eroi del paese e le tre "meraviglie" della mappa.
-import { K, tela, tono, type R } from './sprite.ts'; import { scolpisci } from './leone.ts';
+import { K, tela, telaF, tono, type R } from './sprite.ts'; import { scolpisci } from './leone.ts';
 const PELLE = '#f2b98a'; type E = (cx: number, cy: number, rx: number, ry: number, c: string) => void;
 /** Un arto: cerchi in fila lungo una linea spezzata [x, y, raggio]. */
 const arto = (e: E, p: number[][], c: string) => { for (let i = 0; i + 1 < p.length; i++) { const [a, b, r] = p[i], [u, v, s] = p[i + 1], n = Math.max(2, Math.ceil(Math.hypot(u - a, v - b) * 1.5)); for (let k = 0; k <= n; k++) { const q = k / n; e(a + (u - a) * q, b + (v - b) * q, r + (s - r) * q, r + (s - r) * q, c); } } };
@@ -57,40 +57,41 @@ export const bigonzoCorsa = (a: string, b: string, forestieri = false) => tela(6
 /* ---------- le meraviglie ---------- */
 export type Luogo = 'rovine' | 'caldara' | 'altieri';
 const rnd = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
-const muro = (r: R, x: number, y: number, w: number, h: number, c: string, dentro: (a: number, b: number) => boolean) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if (!dentro(x + i, y + j)) continue; const f = (j / 3 | 0), s = (i + f * 3) % 6 === 0 || j % 3 === 2; r(x + i, y + j, 1, 1, s ? tono(c, -.22) : tono(c, (rnd(f * 31 + ((i + f * 3) / 6 | 0) * 7) - .5) * .22)); } };
+const muro = (r: R, x: number, y: number, w: number, h: number, c: string, dentro: (a: number, b: number) => boolean) => { for (let j = 0; j < h * 2; j++) for (let i = 0; i < w * 2; i++) { const X = x + i / 2, Y = y + j / 2; if (!dentro(X, Y)) continue; const f = (j / 6 | 0), a = i + (f % 2) * 5, g = j % 6, t = a % 10, v = (rnd(f * 31 + (a / 10 | 0) * 7) - .5) * .3; r(X, Y, .5, .5, tono(c, !dentro(X, Y - .5) ? .42 : g === 5 || t === 9 ? -.26 : g === 0 || t === 0 ? Math.min(.4, v + .16) : rnd(i * 7 + j * 131) < .06 ? v - .14 : v)); } };
 const D: Record<Luogo, (vuota?: boolean) => HTMLCanvasElement> = {
   // il palazzo diroccato con gli archi, la torre e la fontana del Leone
-  rovine: vuota => tela(84, 72, (r, e) => {
+  rovine: vuota => telaF(84, 72, (r, e, fine) => {
     const c = '#c99c64', archi = [18, 32, 46]; e(42, 64, 40, 6, '#6fa04c');
     muro(r, 6, 8, 74, 56, c, (x, y) => { const cima = x < 12 ? 26 - (x - 6) + (x % 3) : x < 54 ? ((x % 8) < 4 ? 14 : 18) : x < 68 ? 8 + (x > 64 ? (x - 64) * 2 : 0) + (x % 4 > 2 ? 1 : 0) : 30 + (x - 68) * 1.200 + (x % 3); if (y < cima) return false; return !archi.some(q => Math.abs(x - q) < 5 && y > 24 + (1 - Math.sqrt(1 - ((x - q) / 5) ** 2)) * 5 && y < 40) && !(Math.abs(x - 61) < 2.500 && y > 14 && y < 21) && !(Math.abs(x - 73) < 4 && y > 44 && y < 63); });
     for (const q of archi) { for (let j = 25; j < 40; j++) for (let i = -4; i < 5; i++) if (j > 24 + (1 - Math.sqrt(1 - (i / 5) ** 2)) * 5) r(q + i, j, 1, 1, i < -2 ? '#7a5636' : '#3a2824'); r(q - 5, 39, 11, 2, '#e0bd88'); } r(59, 15, 5, 6, '#8fcbe6'); r(70, 45, 7, 18, '#3a2824'); r(54, 9, 1, 50, '#7d5a3c'); r(66, 16, 2, 44, '#9d7450');
     for (const [x, y, u] of [[9, 30, 3], [26, 20, 3], [52, 46, 4], [76, 36, 3], [40, 17, 2.500], [64, 28, 3]]) { e(x, y, u, u * .7, '#4f8a3f'); r(x - 1, y - 1, 2, 1, '#9bd05a'); }
     for (const [x, y, u, v, q] of [[26, 62, 22, 7, '#6d6154'], [20, 60, 9, 5, '#a99a80'], [36, 60, 10, 5, '#94805f'], [28, 56, 11, 4, '#b7a688']] as [number, number, number, number, string][]) e(x, y, u, v, q);
-    e(26, 67, 23, 4, '#b3a489'); e(26, 67, 20, 2.800, '#4f9cc8'); r(14, 66, 8, 1, '#d8f4fa'); r(28, 67, 9, 1, '#d8f4fa'); r(13, 55, 3, 11, '#9fdcf0'); r(14, 57, 1, 8, '#ffffff'); if (!vuota) scolpisci(r, 7, 26, .42);
+    e(26, 67, 23, 4, '#b3a489'); e(26, 67, 20, 2.800, '#4f9cc8'); r(14, 66, 8, 1, '#d8f4fa'); r(28, 67, 9, 1, '#d8f4fa'); r(13, 55, 3, 11, '#9fdcf0'); r(14, 57, 1, 8, '#ffffff'); if (!vuota) scolpisci(fine, 14, 52, .84);
   }),
   // la conca di zolfo che ribolle tra le betulle
-  caldara: () => tela(84, 66, (r, e) => {
+  caldara: () => telaF(84, 66, (r, e) => {
     e(42, 48, 41, 16, '#9a9276'); e(42, 48, 38, 14, '#d8d0b4'); e(42, 48, 33, 11.500, '#8fb8a4'); e(42, 48, 30, 9.500, '#5fc4bc'); e(40, 47, 20, 5.500, '#9fe6d8'); for (let i = 0; i < 26; i++) { const t = i * .7, x = 42 + Math.cos(t) * (35 + rnd(i) * 3), y = 48 + Math.sin(t) * (13 + rnd(i + 9)); r(x | 0, y | 0, 3, 1, i % 2 ? '#f2e24a' : '#fffbe0'); }
     for (const [x, y, q] of [[30, 46, 4], [48, 50, 5], [58, 45, 3], [38, 53, 3], [22, 50, 2.500]]) { e(x, y, q, q * .7, '#e8fff8'); e(x, y + .5, q - 1.300, q * .45, '#7fd8cc'); r(x - 1, y - 2, 2, 1, '#ffffff'); }
     const betulla = (x: number, y: number, h: number) => { r(x, y - h, 3, h, '#f6f4ea'); r(x + 2, y - h, 1, h, '#c9c6b8'); for (let j = 3; j < h; j += 5) r(x + (j % 2), y - j, 2, 1, '#3a2f36'); for (const [a, b, q, c] of [[0, 0, 7, '#5a9a3c'], [-4, 4, 5, '#6fb048'], [5, 4, 5, '#4a8636'], [0, -4, 5, '#8cc858']] as [number, number, number, string][]) e(x + 1.500 + a, y - h + b, q, q * .85, c); for (let i = 0; i < 9; i++) r(x - 5 + (rnd(i + x) * 13 | 0), y - h - 6 + (rnd(i * 3 + x) * 12 | 0), 2, 1, '#c4e878'); };
-    betulla(9, 40, 24); betulla(68, 38, 26); betulla(19, 35, 21); betulla(77, 48, 22); betulla(3, 53, 18);
+    betulla(9, 40, 24); betulla(68, 38, 26); betulla(19, 35, 21); betulla(77, 48, 22); betulla(7, 54, 17);
     for (const [x, y, q] of [[36, 30, 5], [42, 24, 6], [38, 16, 5], [46, 11, 4], [54, 30, 4], [57, 22, 4]]) { e(x, y, q, q * .8, '#f4f6e4'); e(x + 1, y + 1, q * .6, q * .4, '#dfe6c4'); }
-    e(12, 58, 6, 3.500, '#a8a29a'); e(11, 57, 4, 2, '#cfc9c0'); e(70, 60, 5, 3, '#a8a29a');
+    for (const [x, y, q] of [[12, 58, 6], [70, 60, 5], [20, 60, 3]]) { e(x, y, q, q * .6, '#7f7a76'); e(x - .5, y - .5, q * .86, q * .46, '#a8a29a'); e(x - 1, y - 1, q * .56, q * .26, '#cfc9c0'); r(x + 1, y - .5, .5, 1.5, '#7f7a76'); r(x + 1.5, y + 1, 1.5, .5, '#7f7a76'); } for (let i = 0; i < 16; i++) { const x = 18 + rnd(i * 5) * 44, y = 42 + rnd(i * 5 + 1) * 11; r(x, y, 2 + rnd(i) * 3, .5, i % 3 ? '#c8f4ec' : '#4aaea8'); }
   }),
   // la facciata grande, la torre dell'orologio, lo stemma e la scalinata
-  altieri: () => tela(84, 72, (r, e) => {
-    const m = '#f0c98f', o = '#d3a56c', p = '#fff1d0', t = '#b5533f', V = '#8fd8ea'; e(42, 66, 41, 5, '#b9a888');
-    r(4, 24, 76, 42, m); r(72, 24, 8, 42, o); r(2, 20, 80, 5, t); r(2, 24, 80, 1, '#7a3329'); for (let i = 0; i < 20; i++) r(3 + i * 4, 20, 2, 1, '#d8775c'); r(4, 26, 76, 2, p); r(4, 45, 76, 2, p); r(4, 47, 76, 1, o); r(4, 62, 76, 4, '#a8866a');
-    r(31, 6, 22, 60, tono(m, .12)); r(48, 6, 5, 60, o); r(29, 4, 26, 4, t); r(33, 1, 18, 3, t); r(29, 7, 26, 1, '#7a3329'); r(41, 0, 2, 2, '#ffd23f');
-    e(42, 16, 5.500, 5.500, K); e(42, 16, 4.500, 4.500, '#fffaf0'); r(42, 13, 1, 4, K); r(42, 16, 3, 1, K);
+  altieri: () => telaF(84, 72, (r, e) => {
+    const m = '#f0c98f', o = '#d3a56c', p = '#fff1d0', t = '#b5533f', V = '#8fd8ea', f = '#4f7a5a';
+    const coppi = (x: number, y: number, w: number, h: number) => { for (let j = 0; j < h * 2; j++) for (let i = 0; i < w * 2; i++) { const g = (i + ((j / 5) | 0) % 2 * 2) % 5; r(x + i / 2, y + j / 2, .5, .5, tono(t, j % 5 === 4 ? -.34 : g === 4 ? -.3 : g === 1 ? .3 : 0)); } r(x, y, w, .5, tono(t, .45)); r(x, y + h - .5, w, .5, '#7a3329'); }, macchie = (x: number, y: number, w: number, h: number, c: string) => { for (let i = 0; i < w * h / 12; i++) r(x + rnd(i * 3 + x) * (w - 2), y + rnd(i * 7 + y) * h, 1.5, .5, tono(c, i % 2 ? -.1 : .3)); }; e(42, 66, 41, 5, '#b9a888');
+    r(4, 24, 76, 42, m); r(72, 24, 8, 42, o); macchie(5, 28, 66, 33, m); coppi(2, 20, 80, 5); r(4, 26, 76, 2, p); r(4, 45, 76, 2, p); r(4, 47, 76, 1, o); r(4, 26, 76, .5, '#ffffff'); r(4, 28, 76, .5, o); r(4, 62, 76, 4, '#a8866a'); r(4, 62, 76, .5, '#cdaa8a'); for (let i = 0; i < 15; i++) r(6 + i * 5, 62.5, .5, 3.5, '#84664e');
+    r(31, 6, 22, 60, tono(m, .12)); r(48, 6, 5, 60, o); macchie(32, 9, 15, 30, tono(m, .12)); coppi(33, 1, 18, 3); coppi(29, 4, 26, 4); r(31, 8, 22, 1, p); for (let y = 10; y < 44; y += 4) { r(31, y, y % 8 ? 2 : 3, 2, p); r(51, y, 2, 2, tono(o, .3)); } r(41, 0, 2, 2, '#ffd23f');
+    e(42, 16, 6, 6, p); e(42, 16, 5.200, 5.200, '#8a5a3c'); e(42, 16, 4.500, 4.500, '#fffaf0'); for (const [x, y] of [[0, -4], [4, 0], [0, 4], [-4, 0]]) r(42 + x, 16 + y, .5, .5, K); r(42, 13, .5, 3.5, K); r(42, 16, 2.5, .5, K); r(41.5, 16, 1, 1, '#a3242f');
     r(37, 25, 10, 9, '#fffaf0'); r(38, 26, 8, 6, '#2a4fae'); r(39, 32, 6, 1, '#2a4fae'); for (const [x, y] of [[39, 27], [42, 27], [44, 27], [40, 29], [43, 29], [41, 31]]) r(x, y, 1, 1, '#ffffff'); r(39, 23, 6, 2, '#ffd23f'); r(41, 22, 2, 1, '#ffd23f');
-    for (const x of [8, 16, 24, 56, 64, 73]) for (const y of [31, 50]) { r(x - 1, y - 1, 6, 10, p); r(x, y, 4, 8, K); r(x + 1, y + 1, 2, 6, V); r(x - 1, y - 2, 6, 1, o); }
-    r(35, 46, 14, 20, p); r(37, 49, 10, 17, K); e(42, 49, 5, 3, K); r(38, 50, 8, 16, '#8a5232'); r(41, 49, 2, 17, '#5a3324'); r(33, 43, 18, 2, p); r(33, 40, 18, 1, K); for (let i = 0; i < 9; i++) r(33 + i * 2, 41, 1, 2, '#8a7a68');
-    r(33, 66, 18, 2, '#e6d8b6'); r(30, 68, 24, 2, '#cdbb98'); r(9, 60, 6, 5, '#4f9a48'); r(66, 60, 6, 5, '#4f9a48'); r(10, 59, 4, 1, '#8ccf52'); r(67, 59, 4, 1, '#8ccf52'); r(20, 13, 1, 8, '#6a5f63'); r(21, 13, 7, 2, '#fffaf0'); r(21, 15, 7, 2, '#ffd23f');
+    for (const x of [8, 16, 24, 56, 64, 73]) for (const y of [31, 50]) { r(x - .5, y - 1, 5, 10, p); r(x, y, 4, 8, '#3a5a78'); r(x + .5, y + .5, 3, 3.5, V); r(x + .5, y + .5, 1, 2, '#e4fbff'); r(x + .5, y + 4.5, 3, 3, '#6fb4d2'); r(x + 1.75, y, .5, 8, p); r(x, y + 4, 4, .5, p); r(x - 1.5, y, 1.5, 8, f); r(x + 4, y, 1.5, 8, f); for (let j = .5; j < 8; j++) { r(x - 1.5, y + j, 1.5, .5, tono(f, -.3)); r(x + 4, y + j, 1.5, .5, tono(f, -.3)); } r(x - 1.5, y - 2, 7, 1, p); r(x - 1.5, y - 1, 7, .5, o); r(x - 1.5, y + 8, 7, 1, p); r(x - 1.5, y + 9, 7, .5, '#a8866a'); }
+    r(35, 46, 14, 20, p); r(37, 49, 10, 17, K); e(42, 49, 5, 3, K); r(38, 50, 8, 16, '#8a5232'); r(41.5, 49, 1, 17, '#5a3324'); for (const x of [39, 43.5]) for (const y of [51, 56, 61]) { r(x, y, 2, 4, '#6f3f24'); r(x, y, 2, .5, '#a8683c'); } r(43, 57, .5, 1, '#ffe38a'); r(33, 43, 18, 2, p); r(33, 40, 18, .5, K); for (let i = 0; i < 18; i++) r(33 + i, 40.5, .5, 2.5, '#4a3f4c'); r(37, 35, 10, 5, '#5a3a3c'); r(38, 35, 3.500, 5, V); r(42.500, 35, 3.500, 5, V);
+    r(33, 66, 18, 2, '#e6d8b6'); r(30, 68, 24, 2, '#cdbb98'); for (const x of [12, 71]) { r(x - 2, 63, 5, 4, '#b5603a'); r(x - 2, 63, 5, .5, '#e0906a'); e(x, 60, 3.500, 3.500, '#3a8a3f'); e(x - .5, 59, 2.500, 2.200, '#6fb048'); } r(20, 13, 1, 8, '#6a5f63'); r(21, 13, 7, 2, '#fffaf0'); r(21, 15, 7, 2, '#ffd23f');
   }),
 };
 const memo = new Map<string, HTMLCanvasElement>();
 /** vuota: le Rovine senza il Leone sulla fontana, quando è sceso a fare la guardia. */
 export const meraviglia = (l: Luogo, vuota = false) => { const k = l + vuota; let c = memo.get(k); if (!c) memo.set(k, (c = D[l](vuota))); return c; };
 const url = new Map<Luogo, string>();
-export function meravigliaSvg(l: Luogo, dim = 84): string { const c = meraviglia(l); let u = url.get(l); if (!u) url.set(l, (u = c.toDataURL())); return `<svg viewBox="0 0 84 72" width="${dim}" height="${Math.round(dim * 72 / 84)}" aria-hidden="true"><image href="${u}" x="0" y="${72 - c.height}" width="${c.width}" height="${c.height}" style="image-rendering:pixelated"/></svg>`; }
+export function meravigliaSvg(l: Luogo, dim = 84): string { const c = meraviglia(l); let u = url.get(l); if (!u) url.set(l, (u = c.toDataURL())); return `<svg viewBox="0 0 84 72" width="${dim}" height="${Math.round(dim * 72 / 84)}" aria-hidden="true"><image href="${u}" x="0" y="${72 - c.height / 2}" width="${c.width / 2}" height="${c.height / 2}" style="image-rendering:pixelated"/></svg>`; }

@@ -182,7 +182,7 @@ export class Mappa {
     // il viale delle Olmate passa sopra i confini: è una strada sola
     const strada = (a: number, c: string) => { x.fillStyle = c; for (const p of VIALE) for (let q = -4; q <= 4; q++) { const l = a * Math.sqrt(1 - (q / 5) ** 2); x.fillRect(Math.round(p[0] - l), Math.round(p[1] + q), Math.round(2 * l), 1); } };
     strada(9, '#a8794a'); strada(7.6, '#e6c78f'); VIALE.forEach((p, k) => { if (k % 5 === 0) { r(Math.round(p[0]) - 4, Math.round(p[1]), 2, 1, '#c79b62'); r(Math.round(p[0]) + 3, Math.round(p[1]) + 2, 2, 1, '#f3dcae'); } });
-    for (const p of POSTI_VERI) og.push([p.y - 4, () => { ombra(x, p.x, p.y - 3, p.w * .46, 4); const c = p.f(p.t === MVIRGINIO && èCasa(g, p.t) ? coloriDi(g.terr[p.t].di) : undefined); x.drawImage(c, Math.round(p.x - c.width / 2), Math.round(p.y - c.height)); }]);
+    for (const p of POSTI_VERI) og.push([p.y - 4, () => { ombra(x, p.x, p.y - 3, p.w * .46, 4); const c = p.f(p.t === MVIRGINIO && èCasa(g, p.t) ? coloriDi(g.terr[p.t].di) : undefined); x.drawImage(c, Math.round(p.x - L(c) / 2), Math.round(p.y - A(c)), L(c), A(c)); }]);
     // gli olmi del viale, in due file
     for (let k = 4; k < VIALE.length - 4; k += 9) { const p = VIALE[k], q = VIALE[k + 3], n = Math.hypot(q[0] - p[0], q[1] - p[1]); for (const v of [-1, 1]) { const a = p[0] - v * (q[1] - p[1]) / n * 17, b = p[1] + v * (q[0] - p[0]) / n * 17; og.push([b, () => { ombra(x, a, b, 6, 2); x.drawImage(olmo(), Math.round(a - 8), Math.round(b - 28), 16, 30); }]); } }
     og.sort((a, b) => a[0] - b[0]).forEach(o => o[1]()); const y = this.base.getContext('2d')!; y.clearRect(0, 0, W * Q, H * Q); y.drawImage(this.lavoro, 0, 0);
@@ -211,8 +211,8 @@ export class Mappa {
     const U = Math.max(1, Math.min(s, 3)), scatole: number[][] = [], F = Math.round(Math.max(16, Math.min(26, 13 + 5 * s))), usati: number[][] = [], nomi: (() => void)[] = []; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     const testo = (t: string, x: number, y: number, f: number, col = '#ffffff', b = 4) => { c.font = f + 'px "Jersey 10",monospace'; c.lineWidth = b; c.strokeStyle = K; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
     for (const i of SPECIALI) { // le meraviglie: si vedono anche da lontano
-const im = meraviglia(TERRITORI[i].speciale!, s >= 1.15 && g.terr[i].u.some(v => v.t === 'bernini')), k = Math.max(.75, Math.min(s, 3)), w = im.width * k, h = im.height * k, x = Math.round(PX[i][0] * s + X0 - w / 2), y = Math.round(Math.max(Y0 + 3, PX[i][1] * s + Y0 - (s < 1.150 ? -4 : 8 * k) - h)); // da lontano prende il posto della pedina
-      c.fillStyle = '#ffd23f66'; c.beginPath(); c.ellipse(x + w / 2, y + h - 5 * k, w * .56, 9 * k, 0, 0, 7); c.fill(); c.imageSmoothingEnabled = k * this.dpr < 2; c.drawImage(im, x, y, w, h); c.imageSmoothingEnabled = false;
+const im = meraviglia(TERRITORI[i].speciale!, s >= 1.15 && g.terr[i].u.some(v => v.t === 'bernini')), k = Math.max(.75, Math.min(s, 3)), w = im.width / 2 * k, h = im.height / 2 * k, x = Math.round(PX[i][0] * s + X0 - w / 2), y = Math.round(Math.max(Y0 + 3, PX[i][1] * s + Y0 - (s < 1.150 ? -4 : 8 * k) - h)); // da lontano prende il posto della pedina
+      c.fillStyle = '#ffd23f66'; c.beginPath(); c.ellipse(x + w / 2, y + h - 5 * k, w * .56, 9 * k, 0, 0, 7); c.fill(); c.imageSmoothingEnabled = k * this.dpr < 4; c.drawImage(im, x, y, w, h); c.imageSmoothingEnabled = false;
     }
     // i segnalini troppo vicini si scostano finché si leggono tutti
     const segni = this.segni = new Map(); g.terr.forEach((t, i) => { if (t.u.length && ARIA[i] * s < 34 && i !== this.scelto && !(TERRITORI[i].speciale && s < 1.15)) segni.set(i, [Math.round(PX[i][0] * s + X0), Math.round(PX[i][1] * s + Y0) - 11]); });

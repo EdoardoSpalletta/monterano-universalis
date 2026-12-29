@@ -15,6 +15,12 @@ export function tela(w: number, h: number, f: (r: R, e: E, x: CanvasRenderingCon
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!A(i, j) && (A(i - 1, j) || A(i + 1, j) || A(i, j - 1) || A(i, j + 1))) d.data.set([...k, 255], (j * w + i) * 4);
   x.putImageData(d, 0, 0); return c;
 }
+const VERDE = /^#(4f8a3f|2f6b3c|4f9a48|3a8a3f|3a7a3a|62a848|3f7a38|8cc858|5a9a3c|6fb048|4a8636)$/, sparso = (n: number) => { const v = Math.sin(n * 91.7 + 1.3) * 43758.5453; return v - Math.floor(v); };
+/** Come tela, ma con il doppio dei pixel: le misure restano quelle di prima e si può andare di mezzo in mezzo. Le macchie verdi mettono le foglie da sole. */
+export const telaF = (w: number, h: number, f: (r: R, e: E, fine: R) => void) => tela(w * 2, h * 2, (r0, e0) => {
+  const r: R = (a, b, l, t, c) => r0(Math.round(a * 2), Math.round(b * 2), Math.max(1, Math.round(l * 2)), Math.max(1, Math.round(t * 2)), c);
+  f(r, (x, y, a, b, c) => { e0(x * 2 + 1, y * 2 + 1, a * 2, b * 2, c); if (VERDE.test(c)) for (let i = 0; i < a * b * 1.6; i++) { const t = sparso(i + x) * 6.283, d = Math.sqrt(sparso(i * 3 + y)) * .88, su = Math.cos(t) + Math.sin(t) < .2; r(x + Math.cos(t) * a * d, y + Math.sin(t) * b * d, su ? 1 : .5, .5, tono(c, su ? .3 : -.3)); } }, r0);
+});
 /** Eroi, Bigonzo e Leoni stanno in figure.ts, tutti gli altri in truppe.ts. x = esperto, o coi portatori forestieri. */
 const D = (t: UnitaId): (a: string, b: string, x?: boolean) => HTMLCanvasElement => TRUPPE[t] ?? ({ bigonzo: bigonzoCorsa, leone: leoneRampante, bernini: leoneBernini } as Record<string, (a: string, b: string, x?: boolean) => HTMLCanvasElement>)[t];
 /** Toglie il vuoto attorno al disegno, così tutti poggiano a terra allo stesso modo. */
