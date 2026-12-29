@@ -182,7 +182,7 @@ export function opzioni(g: Partita, p: number, j: number, ordine?: Ordine): Opzi
   const rov = g.terr[T('Rovine di Monterano')].di;
   return {
     attA: lancia(p) * slancio(g, p) * (TERRITORI[j].speciale === 'caldara' ? .8 : 1),
-    attD: lancia(q) * (x.tipo === 'urbanizzato' ? 1.15 : 1) * (èCasa(g, j) ? difesaCasa(g) : 1) * (q >= 0 && CONTRADE[q].id === 'casenove' ? 1.1 : 1) * (x.sagra && q >= 0 && CONTRADE[q].id !== 'stigliano' ? .8 : 1),
+    attD: lancia(q) * (x.tipo === 'urbanizzato' ? 1.15 : 1) * (èCasa(g, j) ? difesaCasa(g) : 1) * (q >= 0 && CONTRADE[q].id === 'casenove' ? 1.1 : 1) * (x.sagra && q >= 0 && CONTRADE[q].id !== 'stigliano' ? R.sagraDifesa : 1),
     ordine, corsa: g.evento === 'corsa', birra: g.evento === 'birra', bosco: x.tipo === 'selvaggio',
     ruggitoA: rov === p && g.turno - g.gioc[p].ruggito >= 4, ruggitoD: q >= 0 && rov === q && g.turno - g.gioc[q].ruggito >= 4,
   };
