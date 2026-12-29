@@ -1,6 +1,6 @@
 // Regole e stato. Nessun riferimento a schermo o suoni: si può far girare anche da riga di comando.
 import { BASE, CONTRADE, EROI, REGOLE as R, RENDITA, TERRITORI, UNITA, type Tipo, type UnitaId } from './dati.ts';
-import { battaglia, posti, tira, probabilita, type Esito, type Opzioni, type Ordine, type Unita } from './battaglia.ts';
+import { battaglia, posti, tira, vitaDi, probabilita, type Esito, type Opzioni, type Ordine, type Unita } from './battaglia.ts';
 import CASELLE from './caselle.json' with { type: 'json' };
 import { tr } from '../lingue/testi.ts';
 import { EVENTI, eventiCasuali, rispondi, type EventoId } from './eventi.ts';
@@ -147,7 +147,7 @@ export function colonizza(g: Partita, p: number, i: number): boolean {
 /** L'Oste rimette in sesto i compagni: non gli altri Osti, e più di uno non serve. Dice se ce n'era uno. */
 function offre(g: Partita, l: Unita[], q: number): boolean {
   const max = g.evento === 'cantine' ? 999 : R.osteMax;
-  if (l.length < 2 || !l.some(u => u.t === 'oste')) return false; for (const u of l) if (u.t !== 'oste') u.h = Math.min(UNITA[u.t].vita, u.h + Math.min(max, UNITA[u.t].vita * q)); return l.some(u => u.t !== 'oste');
+  if (l.length < 2 || !l.some(u => u.t === 'oste')) return false; for (const u of l) if (u.t !== 'oste') u.h = Math.min(vitaDi(u), u.h + Math.min(max, vitaDi(u) * q)); return l.some(u => u.t !== 'oste');
 }
 /** Il territorio di casa di chi lo possiede ancora: ha il campanile, si difende meglio. */
 export const èCasa = (g: Partita, i: number) => { const p = g.terr[i].di; return p >= 0 && TERRITORI[i].nome === CONTRADE[p].casa; };
@@ -167,7 +167,7 @@ export function mete(g: Partita, da: number, u: Unita[]): number[] {
   if (!u.length) return []; const v = new Set(VICINI[da]);
   if (u.every(x => x.t === 'aquila')) for (const a of VICINI[da]) for (const b of VICINI[a]) if (b !== da) v.add(b);
   const p = g.terr[da].di;
-  return [...v].filter(j => !contromano(g, da, j) && (g.terr[j].di === p ? posti(g.terr[j].u) + posti(u) <= R.postiMax : !protetta(g, j) && !(!g.terr[j].u.length && u.every(tira)) && !(g.evento === 'corsa' && !u.every(x => x.t === 'bigonzo'))));
+  return [...v].filter(j => !contromano(g, da, j) && (g.terr[j].di === p ? posti(g.terr[j].u) + posti(u) <= R.postiMax : !protetta(g, j) && !(g.evento === 'corsa' && !u.every(x => x.t === 'bigonzo'))));
 }
 export function opzioni(g: Partita, p: number, j: number, ordine?: Ordine): Opzioni {
   const x = g.terr[j], q = x.di, lancia = (k: number) => (k < 0 ? 1 : (CONTRADE[k].id === 'carraiola' ? 1.1 : 1) * (g.gioc[k].carica >= g.turno ? 1.1 : 1));
@@ -199,7 +199,7 @@ export function muovi(g: Partita, da: number, a: number, ids: number[], ordine?:
     if (!u.every(tira)) m.giro = { a: offre(g, e.a, R.osteGiro), d: offre(g, e.d, R.osteGiro) }; // niente giro per chi viene solo bersagliato da lontano
     if (!e.vinta) { D.u = e.d; S.u.push(...e.a); if (!e.d.length && D.di < 0) D.vuoto = 0; return m; }
     D.u = []; S.u.push(...e.a.filter(tira)); entra(e.a.filter(x => !tira(x)));
-  } else { S.u.push(...u.filter(tira)); entra(u.filter(x => !tira(x))); }
+  } else entra(u); // non c'è nessuno: entra anche chi di solito tira da casa
   const q = D.di; m.presa = true; if (g.evento === 'cacciarella' && q < 0 && D.tipo === 'selvaggio') { m.taglia = R.cacciarella; g.gioc[p].euro += m.taglia; } D.di = p; D.vuoto = 0; D.riposo = Math.max(D.riposo, 1);
   if (D.sagra) { D.sagra = false; m.rubata = true; g.gioc[p].euro += R.sagraRubata; }
   if (q >= 0 && !miei(g, q).length) { g.gioc[q].fuori = true; nota(g, tr`${CONTRADE[q].nome} è fuori dal Palio.`, q); }
@@ -233,7 +233,7 @@ export function iniziaTurno(g: Partita): { aste: UnitaId[] } {
   for (const [k, p] of g.gioc.entries()) if (!p.fuori && !miei(g, k).length) p.fuori = true;
   return { aste: g.asteAl.filter(a => a[0] === g.turno).map(a => a[1]) };
 }
-export interface Tiro { da: number; a: number; morto: boolean }
+export interface Tiro { da: number; a: number; morto: boolean; /** Chi è stato colpito, e quanto. */ t: UnitaId; danno: number }
 export function iniziaGiocatore(g: Partita, p: number): { incasso: number; sagra: number; tiro: Tiro | null } {
   const G = g.gioc[p]; let sagra = 0; if (G.incasso === undefined) incassa(g, p); /* salvataggi di prima della 0.3 */ const incasso = G.incasso!, id = CONTRADE[p].id;
   for (const i of miei(g, p)) {
@@ -242,13 +242,13 @@ export function iniziaGiocatore(g: Partita, p: number): { incasso: number; sagra
       t.sagra = false; t.riposo = R.sagraRiposo - (id === 'centro' ? 1 : 0); sagra += incassoSagra(g, p, i);
       if (g.evento === 'gita') sagra += 30;
       if (id === 'carraiola' && posti(t.u) < R.postiMax) t.u.push(nuova(g, 'contadino'));
-      if (id === 'castagno') for (const u of t.u) u.h = UNITA[u.t].vita;
+      if (id === 'castagno') for (const u of t.u) u.h = vitaDi(u);
       if (id === 'montevirginio') G.carica = g.turno;
     } else if (t.riposo > 0) t.riposo--;
     t.u = t.u.filter(u => { if (u.scade !== undefined && --u.scade < 0) { nota(g, tr`${UNITA[u.t].nome} torna al bar.`, p); return false; } return true; });
     offre(g, t.u, R.osteTurno);
     for (const u of t.u) {
-      const V = UNITA[u.t].vita, q = id === 'stigliano' ? R.cura * 2 : R.cura; u.h = Math.min(V, u.h + V * q);
+      const V = vitaDi(u), q = id === 'stigliano' ? R.cura * 2 : R.cura; u.h = Math.min(V, u.h + V * q);
       if (!u.mossa) u.trincea = Math.min(R.trinceaMax, (u.trincea ?? 0) + 1); // ferma da un turno intero: si trincera
       u.mossa = u.ferma > 0; if (u.ferma > 0) u.ferma--;
     }
@@ -259,7 +259,7 @@ export function iniziaGiocatore(g: Partita, p: number): { incasso: number; sagra
   let tiro: Tiro | null = null;
   for (const i of miei(g, p)) if (g.terr[i].u.some(u => u.t === 'castello')) {
     const b = VICINI[i].filter(j => g.terr[j].di !== p && g.terr[j].u.length).sort((x, y) => (g.terr[y].di >= 0 ? 20 : 0) + posti(g.terr[y].u) - (g.terr[x].di >= 0 ? 20 : 0) - posti(g.terr[x].u))[0];
-    if (b !== undefined) { const l = g.terr[b].u, u = scegli(g, l); u.h -= R.tiroCastello * (u.t === 'bigonzo' ? 1 - R.scudoBigonzo : u.t === 'aquila' ? 1 - R.scudoAquila : u.t === 'bernini' ? R.pietra : 1); tiro = { da: i, a: b, morto: u.h <= 0 }; g.terr[b].u = l.filter(x => x.h > 0); }
+    if (b !== undefined) { const l = g.terr[b].u, u = scegli(g, l), danno = R.tiroCastello * (u.t === 'bigonzo' ? 1 - R.scudoBigonzo : u.t === 'aquila' ? 1 - R.scudoAquila : u.t === 'bernini' ? R.pietra : 1); u.h -= danno; tiro = { da: i, a: b, morto: u.h <= 0, t: u.t, danno }; g.terr[b].u = l.filter(x => x.h > 0); }
   }
   return { incasso, sagra, tiro };
 }
@@ -287,7 +287,7 @@ export function postoPer(g: Partita, p: number, t: UnitaId): number {
   const casa = T(CONTRADE[p].casa), l = [casa, ...miei(g, p)]; return l.find(i => g.terr[i].di === p && posti(g.terr[i].u) + UNITA[t].posti <= R.postiMax) ?? -1;
 }
 export const bigonzo = (g: Partita, p: number) => g.terr.flatMap(t => (t.di === p ? t.u : [])).find(u => u.t === 'bigonzo');
-export function tempoComputer(g: Partita, p: number): number { const b = bigonzo(g, p); return b ? +(10.6 - 2 * (b.h / UNITA.bigonzo.vita) + caso(g) * 2.2 - { facile: -.8, normale: 0, difficile: .7 }[g.diff]).toFixed(2) : 0; }
+export function tempoComputer(g: Partita, p: number): number { const b = bigonzo(g, p); return b ? +(10.6 - 2 * (b.h / vitaDi(b)) + caso(g) * 2.2 - { facile: -.8, normale: 0, difficile: .7 }[g.diff]).toFixed(2) : 0; }
 function accoppia(g: Partita) {
   const l = g.gioc.map((x, p) => ({ p, t: bigonzo(g, p) && !x.fuori ? x.tempo || tempoComputer(g, p) : 0 })).filter(x => x.t > 0).sort((a, b) => a.t - b.t);
   for (const x of l) g.gioc[x.p].tempo = x.t; g.coppie = []; for (let i = 0; i < l.length; i += 2) g.coppie.push(l.slice(i, i + 2).map(x => x.p));

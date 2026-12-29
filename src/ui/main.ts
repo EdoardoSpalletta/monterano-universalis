@@ -1,5 +1,5 @@
 import { CONTRADE, REGOLE, RENDITA, TERRITORI, TRUPPE, UNITA, type UnitaId } from '../core/dati.ts';
-import { posti } from '../core/battaglia.ts';
+import { posti, tira, vitaDi, type Unita } from '../core/battaglia.ts';
 import { aggiornaSalvataggio, bigonzo, chiudiAsta, chiudiTurno, classifica, contromano, colonizza, giorno, MODI, serviLuoghi, stanchi, corri, èCasa, faiSagra, incassoSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nota, nuovaPartita, OLMATE, perchéNonColonizzo, perchéNonRecluto, perchéNoSagra, prezzo, protetta, puòMuovere, recluta, rendita, SPECIALI, T, tempoComputer, VICINI, vitto, type Difficolta, type Modo, type Mossa, type Partita, type Tiro } from '../core/gioco.ts';
 import { EVENTI, rispondi } from '../core/eventi.ts'; import { offertaIA, turnoIA } from '../core/ia.ts';
 import { lingua, LINGUE, mancanti, scegliLingua, tr, type Lingua } from '../lingue/testi.ts'; import { VERSIONE } from '../versione.ts'; import { avviaAggiornamenti } from './aggiorna.ts'; import { avviaWeb, tastiera, tastoIndietro } from './web.ts'; import { scenaTitolo } from './scenari.ts'; import { Mappa } from './mappa.ts'; import { bandiera, svg, stemma } from './sprite.ts'; import { meravigliaSvg } from './figure.ts'; import { cambiaMuto, muto, suona } from './suoni.ts';
@@ -74,8 +74,8 @@ function disegna() {
 const scelte = () => (scelto >= 0 && g.terr[scelto].di === g.io ? g.terr[scelto].u.filter(u => presi.has(u.id)) : []);
 const bersagli = () => (occupato ? [] : mete(g, scelto, scelte()));
 function chip(u: Partita['terr'][0]['u'][0], p: number, mia: boolean) {
-  const k = u.h / UNITA[u.t].vita, f = mia && !puòMuovere(u), c: [string, string] = p < 0 ? ['#cbb892', '#fff6da'] : CONTRADE[p].colori;
-  return `<button data-u="${u.id}" class="${f ? 'ferma' : ''}" aria-pressed="${mia && presi.has(u.id)}" aria-label="${tr`${UNITA[u.t].nome}, vita ${Math.ceil(u.h)}`}${u.trincea ? ', ' + tr`trincea ${u.trincea}` : ''}">${svg(u.t, ...c)}${u.trincea ? `<em class="scudo" title="${tr`Trincea`}">${u.trincea}</em>` : ''}<div class="vita"><i class="${k < .4 ? 'b' : ''}" style="width:${k * 100}%"></i></div></button>`;
+  const k = u.h / vitaDi(u), f = mia && !puòMuovere(u), c: [string, string] = p < 0 ? ['#cbb892', '#fff6da'] : CONTRADE[p].colori;
+  return `<button data-u="${u.id}" class="${f ? 'ferma' : ''}" aria-pressed="${mia && presi.has(u.id)}" aria-label="${tr`${UNITA[u.t].nome}, vita ${Math.ceil(u.h)}`}${u.liv ? ', ' + tr`potenziato` : ''}${u.trincea ? ', ' + tr`trincea ${u.trincea}` : ''}">${svg(u.t, ...c)}${u.liv ? '<em class="grado">★</em>' : ''}${u.trincea ? `<em class="scudo" title="${tr`Trincea`}">${u.trincea}</em>` : ''}<div class="vita"><i class="${k < .4 ? 'b' : ''}" style="width:${k * 100}%"></i></div></button>`;
 }
 function consiglio(): string {
   const t = g.turno, d = giorno(g), m = miei(g, g.io), b = bigonzo(g, g.io);
@@ -89,6 +89,12 @@ function consiglio(): string {
   if (stanchi(g) && classifica(g)[0] === g.io) return tr`Sei in testa e hai lo slancio: attacchi più forte di tutti. Approfittane.`;
   if (stanchi(g)) return tr`${CONTRADE[classifica(g)[0]].nome} è in testa e attacca sempre più forte: toglile territori.`;
   return tr`Prima di attaccare guarda chi hai davanti: il triangolo raddoppia i danni.`;
+}
+/** Scelta veloce: solo quando ci sono sia truppe che tirano sia truppe da mischia pronte a partire. */
+const GRUPPI = { tutte: () => true, tiro: tira, mischia: (u: Unita) => !tira(u) } as Record<string, (u: Unita) => boolean>;
+function filtri(l: Unita[]): string {
+  const p = l.filter(puòMuovere), n = p.filter(tira).length; if (aspetto || !n || n === p.length) return ''; const s = scelte().length, st = scelte().filter(tira).length;
+  return `<div class="filtri">${([['tutte', tr`Tutte`, s === p.length], ['tiro', tr`Chi tira (${n})`, s === n && st === n], ['mischia', tr`Mischia (${p.length - n})`, s === p.length - n && !st]] as [string, string, boolean][]).map(([k, x, su]) => `<button data-f="${k}" aria-pressed="${su}">${x}</button>`).join('')}</div>`;
 }
 function foglio() {
   const f = $('#foglio'), io = g.io; f.scrollTop = 0;
@@ -106,11 +112,12 @@ function foglio() {
   } else {
     const L: UnitaId[] = [...TRUPPE, CONTRADE[io].speciale, 'bigonzo'], ns = perchéNoSagra(g, io, i), nc = perchéNonColonizzo(g, io, i), sel = t.tipo === 'selvaggio';
     const N = arrivo?.ids.length ?? 0, A = arrivo ? TERRITORI[arrivo.da].nome : '';
-    f.innerHTML = testa + (arrivo ? `<button id="sposta" class="si">${N === 1 ? tr`Porta qui 1 truppa da ${A}` : tr`Porta qui ${N} truppe da ${A}`}</button>` : '') + (t.u.length ? `<div class="truppe">${t.u.map(u => chip(u, io, true)).join('')}</div><p class="nota">${aspetto ? tr`Aspetta il tuo turno.` : scelte().length ? tr`Partono ${scelte().length} su ${t.u.length}: tocca una zona gialla per attaccare, una verde per spostarle.` : t.u.some(puòMuovere) ? tr`Tocca le truppe che vuoi far partire.` : tr`Qui per questo turno non si muove nessuno.`} ${tr`Posti ${posti(t.u)}/${REGOLE.postiMax}.`}</p>` : `<p class="nota">${tr`Vuoto: chiunque passi se lo prende.`}</p>`)
+    f.innerHTML = testa + (arrivo ? `<button id="sposta" class="si">${N === 1 ? tr`Porta qui 1 truppa da ${A}` : tr`Porta qui ${N} truppe da ${A}`}</button>` : '') + (t.u.length ? `<div class="truppe">${t.u.map(u => chip(u, io, true)).join('')}</div>${filtri(t.u)}<p class="nota">${aspetto ? tr`Aspetta il tuo turno.` : scelte().length ? tr`Partono ${scelte().length} su ${t.u.length}: tocca una zona gialla per attaccare, una verde per spostarle.` : t.u.some(puòMuovere) ? tr`Tocca le truppe che vuoi far partire.` : tr`Qui per questo turno non si muove nessuno.`} ${tr`Posti ${posti(t.u)}/${REGOLE.postiMax}.`}</p>` : `<p class="nota">${tr`Vuoto: chiunque passi se lo prende.`}</p>`)
       + (sel ? (D.speciale === 'rovine' ? (() => { const no = perchéNonRecluto(g, io, i, 'bernini'); return `<div class="leva"><button data-l="bernini" aria-disabled="${!!no}">${svg('bernini', ...CONTRADE[io].colori)}<span>${tr`Leone`}</span><b>${prezzo(g, io, 'bernini')} €</b></button></div>${no ? `<p class="nota">${no}.</p>` : ''}`; })() : D.speciale ? '' : `<button id="col" class="si" aria-disabled="${!!nc}">${tr`Colonizza, ${REGOLE.colonizza} €`}</button>${nc ? `<p class="nota">${nc}.</p>` : ''}`)
         : `<div class="leva">${L.map(x => { const no = perchéNonRecluto(g, io, i, x), pr = prezzo(g, io, x); return `<button data-l="${x}" aria-disabled="${!!no}">${svg(x, ...CONTRADE[io].colori)}<span>${BREVE[x] ? tr(BREVE[x]) : UNITA[x].nome}</span><b>${pr < UNITA[x].costo ? `<s>${UNITA[x].costo}</s>` : ''}${pr} €</b></button>`; }).join('')}</div>
            <button id="sag" aria-disabled="${!!ns}">${t.sagra ? tr`Sagra in corso` : tr`${CONTRADE[io].sagra}: spendi ${REGOLE.sagraCosto}, incassi ${incassoSagra(g, io, i)} €`}</button>${ns ? `<p class="nota">${ns}.</p>` : ''}`);
     f.querySelectorAll<HTMLElement>('[data-u]').forEach(b => (b.onclick = () => { const id = +b.dataset.u!, u = t.u.find(x => x.id === id)!; suona('tocco'); if (!puòMuovere(u)) { avviso(u.t === 'castello' ? tr`Il Castello non si muove mai.` : tr`${UNITA[u.t].nome} riparte al prossimo turno.`); return; } if (presi.has(id)) presi.delete(id); else presi.add(id); const x = $('.truppe').scrollLeft; disegna(); $('.truppe').scrollLeft = x; }));
+    f.querySelectorAll<HTMLElement>('[data-f]').forEach(b => (b.onclick = () => { suona('tocco'); presi = new Set(t.u.filter(u => puòMuovere(u) && GRUPPI[b.dataset.f!](u)).map(u => u.id)); disegna(); }));
     f.querySelectorAll<HTMLElement>('[data-l]').forEach(b => (b.onclick = () => { const x = b.dataset.l as UnitaId; if (occupato) return; if (recluta(g, io, i, x)) { suona('soldi'); salva(); disegna(); } else { suona('no'); avviso(perchéNonRecluto(g, io, i, x) + '. ' + UNITA[x].nota); } }));
     const sp = $('#sposta'); if (sp) sp.onclick = () => { const a = arrivo; if (occupato || !a) return; arrivo = null; void parti(a.da, i, g.terr[a.da].u.filter(u => a.ids.includes(u.id) && puòMuovere(u))); };
     const sg = $('#sag'); if (sg) sg.onclick = () => { if (!occupato && faiSagra(g, io, i)) { suona('banda'); avviso(tr`Accesi i fornelli a ${D.nome}.`); salva(); disegna(); } else suona('no'); };
@@ -159,11 +166,11 @@ async function nuovoTurno() {
     } else corri(g, c);
   }
   if (g.gioc[g.io].fuori) { await fine(); return; }
-  parte(iniziaGiocatore(g, g.io));
+  await parte(iniziaGiocatore(g, g.io));
 }
 /** Tocca a chi sta davanti allo schermo. */
-function parte(r: { incasso: number; sagra: number; tiro: Tiro | null } | null) {
-  if (r) { avviso(tr`Turno ${g.turno}: ${(r.incasso >= 0 ? '+' : '') + r.incasso} €` + (r.sagra ? tr`, sagra +${r.sagra} €` : '')); if (r.sagra) suona('soldi'); if (r.tiro) { mappa.lampeggia(r.tiro.a); avviso(r.tiro.morto ? tr`Il Castello tira su ${TERRITORI[r.tiro.a].nome}: una truppa in meno.` : tr`Il Castello tira su ${TERRITORI[r.tiro.a].nome}: ${REGOLE.tiroCastello} danni.`); } }
+async function parte(r: { incasso: number; sagra: number; tiro: Tiro | null } | null) {
+  if (r) { if (r.tiro) { occupato = true; disegna(); await mostraTiro(r.tiro); } avviso(tr`Turno ${g.turno}: ${(r.incasso >= 0 ? '+' : '') + r.incasso} €` + (r.sagra ? tr`, sagra +${r.sagra} €` : '')); if (r.sagra) suona('soldi'); }
   occupato = false; salva(); disegna();
 }
 /** Fa vedere la mossa di un altro. Falso se non c'era niente da vedere. */
@@ -173,9 +180,14 @@ async function mossaAltrui(m: Mossa, p: number): Promise<boolean> {
   if (me && m.esito) await mostraBattaglia(m, g.io); else if (me) { suona('persa'); avviso(tr`${CONTRADE[p].nome} si prende ${TERRITORI[m.a].nome}, che era vuoto.`, 4000); }
   if (m.presa && !me) avviso(tr`${CONTRADE[p].nome} prende ${TERRITORI[m.a].nome}.`, 1900); return true;
 }
-const tiroAltrui = (r: { tiro: Tiro | null } | null) => { if (r?.tiro && g.terr[r.tiro.a].di === g.io) { mappa.lampeggia(r.tiro.a); avviso(tr`Il Castello di Casenove tira su ${TERRITORI[r.tiro.a].nome}.`); } };
+/** Il Castello tira: si vede partire la pietra e chi la prende. */
+async function mostraTiro(t: Tiro) {
+  $('#avviso').replaceChildren(); const torna = mappa.inquadra(t.da, t.a); await new Promise(r => setTimeout(r, 250)); suona('passo'); await mappa.tiro(t.da, t.a); suona('botta'); const X = TERRITORI[t.a].nome, chi = UNITA[t.t].nome;
+  avviso(t.morto ? tr`Il Castello tira su ${X}: fuori un ${chi}.` : tr`Il Castello tira su ${X}: ${Math.round(t.danno)} danni a un ${chi}.`, 3600); mappa.lampeggia(t.a); await new Promise(r => setTimeout(r, 700)); torna();
+}
+const tiroAltrui = async (r: { tiro: Tiro | null } | null) => { if (r?.tiro) await mostraTiro(r.tiro); };
 async function tempiProvaccia() {
-  if (g.coppie.length) await finestra(`<h2>${tr`I tempi della Provaccia`}</h2><div class="notizie">${g.coppie.map((c, i) => `<div><span>${tr`Sfida ${i + 1}`}</span><p>${c.length < 2 ? tr`${CONTRADE[c[0]].nome} ${numero(g.gioc[c[0]].tempo)}, corre da sola` : tr`${CONTRADE[c[0]].nome} ${numero(g.gioc[c[0]].tempo)} contro ${CONTRADE[c[1]].nome} ${numero(g.gioc[c[1]].tempo)}`}</p></div>`).join('')}</div><p class="nota">${tr`Si corre al turno ${g.turno + REGOLE.corsa - REGOLE.provaccia}. Chi perde il Bigonzo prima, perde la sfida.`}</p><button class="si" data-r="ok">${tr`Avanti`}</button>`);
+  if (g.coppie.length) await finestra(`<h2>${tr`I tempi della Provaccia`}</h2><div class="notizie">${g.coppie.map((c, i) => `<div><span>${tr`Sfida ${i + 1}`}</span><p>${c.length < 2 ? tr`${CONTRADE[c[0]].nome} ${numero(g.gioc[c[0]].tempo)}, corre da sola` : tr`${CONTRADE[c[0]].nome} ${numero(g.gioc[c[0]].tempo)} contro ${CONTRADE[c[1]].nome} ${numero(g.gioc[c[1]].tempo)}`}</p></div>`).join('')}</div><p class="nota">${tr`Si corre al turno ${g.turno + REGOLE.corsa - REGOLE.provaccia}. Chi perde il Bigonzo prima, perde la sfida.`}${bigonzo(g, g.io) ? '' : ' ' + tr`Tu non corri: non avevi un Bigonzo.`}</p><button class="si" data-r="ok">${tr`Avanti`}</button>`);
 }
 
 /* ---------- insieme ---------- */
@@ -188,7 +200,7 @@ let eroFuori = false;
 const banco: Banco = {
   entra: (x, n) => { insieme = n; g = x; eroFuori = g.gioc[g.io].fuori; entra(); aspettaAltri(''); }, prendi: x => { g = x; const t = $('#foglio').scrollTop; disegna(); $('#foglio').scrollTop = t; if (g.gioc[g.io].fuori && !eroFuori) { eroFuori = true; suona('persa'); avviso(tr`La tua contrada è fuori. Puoi restare a guardare.`, 7000); } },
   annunci, scelta: raccontaScelta, esitoAsta, provaccia: tempiProvaccia, titolo: () => { insieme = null; titolo(); }, avviso, aspetta: aspettaAltri, mossa: async (m, p) => { await mossaAltrui(m, p); }, tiro: r => tiroAltrui(r),
-  parte: r => { aspetto = ''; $('#fine').textContent = tr`Fine turno`; if (r) suona('banda'); else avviso(tr`Tocca a te.`); scelto = -1; parte(r); },
+  parte: r => { aspetto = ''; $('#fine').textContent = tr`Fine turno`; if (r) suona('banda'); else avviso(tr`Tocca a te.`); scelto = -1; void parte(r); },
   esitoCorsa: async l => { for (const { c, tempi, v } of l) { if (!c.includes(g.io)) { if (v >= 0) avviso(tr`${CONTRADE[v].nome} vince la sfida della Corsa.`, 3500); continue; } const r = c.find(p => p !== g.io); await esitoCorsa(v, r, tempi[c.indexOf(g.io)] ?? 0, r === undefined ? 0 : tempi[c.indexOf(r)]); } },
   fine: async () => { await fine(); },
 };
@@ -198,12 +210,13 @@ async function esitoCorsa(v: number, r: number | undefined, mio: number, tl: num
 async function fineTurno() {
   if (occupato) { if (insieme?.ospito && aspetto) await alComputer(); return; } const pronte = miei(g, g.io).filter(i => g.terr[i].u.some(puòMuovere)).length;
   if (g.turno <= 3 && pronte) { const r = await finestra(`<h2>${tr`Finisci il turno?`}</h2><p>${pronte === 1 ? tr`Hai ancora truppe ferme in un territorio, quello con il quadratino verde.` : tr`Hai ancora truppe ferme in ${pronte} territori, quelli con il quadratino verde.`}</p><div class="fila"><button data-r="no">${tr`Torno indietro`}</button><button class="si" data-r="si">${tr`Finisci`}</button></div>`); if (r === 'no') return; }
+  if (giorno(g) === REGOLE.provaccia && !bigonzo(g, g.io)) { const r = await finestra(`<h2>${tr`Niente Provaccia?`}</h2><p>${tr`Per correre serve un Bigonzo entro la fine di questo turno, e oggi costa ${prezzo(g, g.io, 'bigonzo')} €. Senza, resti fuori anche dalla Corsa.`}</p><div class="fila"><button data-r="no">${tr`Torno indietro`}</button><button class="si" data-r="si">${tr`Finisci`}</button></div>`); if (r === 'no') return; }
   occupato = true; scelto = -1; disegna(); $('#fine').textContent = tr`Tocca agli altri…`;
   if (giorno(g) === REGOLE.provaccia && bigonzo(g, g.io)) { g.gioc[g.io].tempo = await corsa(g, null); }
   if (insieme) { aspettaAltri('…'); insieme.manda({ k: 'passo', g }); return; }
   const ordine = CONTRADE.map((_, p) => p).filter(p => p !== g.io).sort(() => Math.random() - .5);
   for (const p of ordine) {
-    if (g.gioc[p].fuori) continue; const r = iniziaGiocatore(g, p); tiroAltrui(r);
+    if (g.gioc[p].fuori) continue; const r = iniziaGiocatore(g, p); await tiroAltrui(r);
     for (const m of turnoIA(g, p, true)) {
       if (!await mossaAltrui(m, p)) continue; const me = m.contro === g.io;
       if (m.presa) nota(g, m.contro >= 0 ? tr`${CONTRADE[p].nome} prende ${TERRITORI[m.a].nome} a ${CONTRADE[m.contro].nome}.` : tr`${CONTRADE[p].nome} prende ${TERRITORI[m.a].nome}.`, p); else if (me) nota(g, tr`${TERRITORI[m.a].nome} ha resistito a ${CONTRADE[p].nome}.`, g.io);

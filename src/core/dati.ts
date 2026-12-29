@@ -13,11 +13,11 @@ export const UNITA: Record<UnitaId, DatiUnita> = {
   contadino: { nome: 'Contadino', vita: 9, attacco: 3, posti: 1, costo: 45, batte: 'buttero', nota: 'Col forcone fa danno doppio ai Butteri.' },
   buttero: { nome: 'Buttero', vita: 10, attacco: 4, posti: 1, costo: 50, batte: 'festaiolo', nota: 'A cavallo fa danno doppio ai Festaioli.' },
   festaiolo: { nome: 'Festaiolo', vita: 9, attacco: 3, posti: 1, costo: 70, batte: 'contadino', distanza: true, nota: 'Bottiglie di birra: danno doppio ai Contadini.' },
-  oste: { nome: 'Oste', vita: 10, attacco: 1.5, posti: 1, costo: 60, nota: 'Ai compagni nel suo territorio dà il 25% di vita in più a inizio turno. Dopo una mischia offre un giro: altro 25% a chi è rimasto in piedi. Al massimo 5 punti vita per volta. Non cura gli Osti, e due non si sommano.' },
+  oste: { nome: 'Oste', vita: 10, attacco: 1.5, posti: 1, costo: 60, nota: 'Ai compagni nel suo territorio dà il 25% di vita in più a inizio turno. Dopo una mischia offre un giro: altro 25% a chi è rimasto in piedi. In battaglia sta in seconda fila e viene colpito la metà delle volte. Al massimo 5 punti vita per volta. Non cura gli Osti, e due non si sommano.' },
   cinghiale: { nome: 'Cinghiale', vita: 10, attacco: 4, posti: 1, costo: 0, nota: 'Difende le terre selvagge.' },
   bigonzo: { nome: 'Bigonzo', vita: 80, attacco: 16, posti: 4, costo: 360, nota: 'Quattro portatori lanciati di corsa. I colpi da lontano gli fanno il 25% in meno. Uno solo per contrada.' },
   leone: { nome: 'Leone rampante', vita: 24, attacco: 5, posti: 2, costo: 120, nota: 'Ruggito: al primo round il nemico non colpisce.' },
-  castello: { nome: 'Il Castello', vita: 65, attacco: 7, posti: 4, costo: 120, nota: 'Non si muove. Ogni turno fa 7 danni a un territorio vicino.' },
+  castello: { nome: 'Il Castello', vita: 65, attacco: 7, posti: 4, costo: 120, nota: 'Non si muove. A inizio turno tira a un territorio confinante: 7 danni a una truppa a caso. Sceglie il rivale con più truppe; se non ce ne sono, i neutrali.' },
   supercastagnaro: { nome: 'Caldarrostaro', vita: 20, attacco: 2.5, posti: 2, costo: 140, distanza: true, nota: 'Castagne roventi: due tiri a round.' },
   orso: { nome: "L'Orso", vita: 36, attacco: 5, posti: 2, costo: 120, nota: 'Sotto metà vita attacca il 60% più forte.' },
   aquila: { nome: "L'Aquila", vita: 26, attacco: 5, posti: 2, costo: 120, nota: 'Vola oltre un territorio. Primi 2 round: attacco +50%. Contro chi tira da lontano: danni +50%, e ne subisce il 25% in meno.' },
@@ -49,12 +49,12 @@ export interface Contrada {
   euro: number; truppe: number; truppeAltri: number;
 }
 export const CONTRADE: Contrada[] = [
-  { id: 'carraiola', nome: 'Carraiola', di: 'della Carraiola', colori: ['#1f8a4c', '#111111'], speciale: 'leone', sagra: 'Sagra del cinghiale', bonus: 'Attacco +10%', effettoSagra: 'un Contadino gratis', casa: 'Carraiola', altri: ['Crete', 'Giglio'], cassa: 108, lunga: { totale: 104, dominio: 117 }, euro: 150, truppe: 5, truppeAltri: 2 },
-  { id: 'casenove', nome: 'Casenove', di: 'delle Casenove', colori: ['#6fc3ea', '#ffffff'], speciale: 'castello', sagra: 'Sagra delle fettuccine', bonus: 'Difesa +10%', effettoSagra: '+20 € di incasso', casa: 'Marioni', altri: ['Ghetto', 'Campo Sportivo', 'Fornaci'], cassa: 132, lunga: { totale: 94, dominio: 94 }, euro: 150, truppe: 5, truppeAltri: 2 },
-  { id: 'castagno', nome: 'Castagno', di: 'del Castagno', colori: ['#ffc61a', '#c8202c'], speciale: 'supercastagnaro', sagra: 'Sagra degli gnocchi', bonus: 'Festaioli a -10 €', effettoSagra: 'le truppe del posto tornano a vita piena', casa: 'Castagno', altri: ['Frantoio Comunale'], cassa: 185, lunga: { totale: 155, dominio: 161 }, euro: 150, truppe: 5, truppeAltri: 2 },
-  { id: 'centro', nome: 'Centro', di: 'del Centro', colori: ['#23201f', '#d3202c'], speciale: 'aquila', sagra: 'Sagra delle pappardelle', bonus: '+5 € a turno', effettoSagra: 'la cucina riapre un turno prima', casa: 'Corso della Repubblica', altri: ['Piazza del Campo', 'I Bravi'], cassa: 130, lunga: { totale: 97, dominio: 80 }, euro: 150, truppe: 5, truppeAltri: 2 },
-  { id: 'montevirginio', nome: 'Montevirginio', di: 'del Montevirginio', colori: ['#ffffff', '#d3202c'], speciale: 'orso', sagra: 'Sagra della ciccia', bonus: 'Contadini a -10 €', effettoSagra: 'attacco +10% nel turno in cui incassi', casa: 'Montevirginio', altri: ['La Piana'], cassa: 16, lunga: { totale: 9, dominio: 22 }, euro: 60, truppe: 4, truppeAltri: 2 },
-  { id: 'stigliano', nome: 'Stigliano', di: 'di Stigliano', colori: ['#c8202c', '#1f8a4c'], speciale: 'spruzzatore', sagra: 'Sagra dei lombrichelli', bonus: 'Alle terme si guarisce il doppio', effettoSagra: 'mentre si cucina la difesa non cala', casa: 'Stigliano', altri: ['Prati Lunghi'], cassa: 54, lunga: { totale: 88, dominio: 106 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'carraiola', nome: 'Carraiola', di: 'della Carraiola', colori: ['#1f8a4c', '#111111'], speciale: 'leone', sagra: 'Sagra del cinghiale', bonus: 'Attacco +10%', effettoSagra: 'un Contadino gratis', casa: 'Carraiola', altri: ['Crete', 'Giglio'], cassa: 108, lunga: { totale: 99, dominio: 120 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'casenove', nome: 'Casenove', di: 'delle Casenove', colori: ['#6fc3ea', '#ffffff'], speciale: 'castello', sagra: 'Sagra delle fettuccine', bonus: 'Difesa +10%', effettoSagra: '+20 € di incasso', casa: 'Marioni', altri: ['Ghetto', 'Campo Sportivo', 'Fornaci'], cassa: 132, lunga: { totale: 87, dominio: 101 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'castagno', nome: 'Castagno', di: 'del Castagno', colori: ['#ffc61a', '#c8202c'], speciale: 'supercastagnaro', sagra: 'Sagra degli gnocchi', bonus: 'Festaioli a -10 €', effettoSagra: 'le truppe del posto tornano a vita piena', casa: 'Castagno', altri: ['Frantoio Comunale'], cassa: 172, lunga: { totale: 160, dominio: 156 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'centro', nome: 'Centro', di: 'del Centro', colori: ['#23201f', '#d3202c'], speciale: 'aquila', sagra: 'Sagra delle pappardelle', bonus: '+5 € a turno', effettoSagra: 'la cucina riapre un turno prima', casa: 'Corso della Repubblica', altri: ['Piazza del Campo', 'I Bravi'], cassa: 136, lunga: { totale: 104, dominio: 82 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'montevirginio', nome: 'Montevirginio', di: 'del Montevirginio', colori: ['#ffffff', '#d3202c'], speciale: 'orso', sagra: 'Sagra della ciccia', bonus: 'Contadini a -10 €', effettoSagra: 'attacco +10% nel turno in cui incassi', casa: 'Montevirginio', altri: ['La Piana'], cassa: 16, lunga: { totale: 12, dominio: 20 }, euro: 60, truppe: 4, truppeAltri: 2 },
+  { id: 'stigliano', nome: 'Stigliano', di: 'di Stigliano', colori: ['#c8202c', '#1f8a4c'], speciale: 'spruzzatore', sagra: 'Sagra dei lombrichelli', bonus: 'Alle terme si guarisce il doppio', effettoSagra: 'mentre si cucina la difesa non cala', casa: 'Stigliano', altri: ['Prati Lunghi'], cassa: 54, lunga: { totale: 83, dominio: 104 }, euro: 150, truppe: 5, truppeAltri: 2 },
 ];
 
 export interface Territorio {
@@ -105,11 +105,15 @@ export const REGOLE = {
   cura: .25,
   /** Quanto aggiunge l'Oste: a inizio turno e, col giro, dopo una mischia. */
   osteTurno: .25, osteGiro: .25, /** Punti vita al massimo per ogni cura: senza, un Bigonzo con l'Oste al sicuro dietro non cade più. */ osteMax: 5, osteCantine: 30, cacciarella: 40,
+  /** Mira: quante volte più spesso si colpisce chi si batte meglio. retrovia: quanto spesso si colpisce l'Oste finché ha qualcuno davanti. */
+  mira: 3, retrovia: .5,
+  /** Un grado in più vale tanto, su vita e attacco. Prezzi dei portatori forestieri, col Bigonzo o senza. */
+  grado: .25, forestieri: 150, forestieriNuovo: 500,
   /** Il computer lo mette solo dove ci sono almeno osteEsercito truppe, o un'unità speciale con osteScorta compagni. osteIA: quanto spesso. */
   osteEsercito: 5, osteScorta: 2, osteIA: .6,
   turni: 20, postiMax: 10, colonizza: 60, sagraCosto: 40, sagraIncasso: 100, sagraRiposo: 4,
   sagraRubata: 50, turniRitornoCinghiali: 3, provaccia: 8, corsa: 10, turniEroe: 5, offertaMin: 100, premioCorsa: 100, difesaCasa: 1.6, leva: 5, vittoGratis: 12, vittoPosto: 6, finePatto: 3, pedaggio: 10,
-  /** Tiro: quante scariche spara da casa sua chi combatte a distanza. Non conquista: entra solo la mischia. */
+  /** Tiro: quante scariche spara da casa sua chi combatte a distanza. Entra solo la mischia, a meno che il territorio non sia già vuoto. */
   scariche: 1, scudoBigonzo: .25, colpoLillo: 1.5, aquilaTiro: 1.5, scudoAquila: .25, pietra: .5, canto: 1.25, boscoVerolano: 2, turniDominio: 2, bottino: 60, slancioPasso: .05, slancioMax: 1, slancioDominio: .25,
   /** Trincea: chi resta fermo subisce meno danni in difesa, un gradino in più a ogni turno. */
   trinceaPasso: .2, trinceaMax: 3, tiroCastello: 7, bigonzoProvaccia: 220, sogliaIA: .65, attesaLeone: 5, sogliaStanca: .4, guardieIA: .5, guardieCasa: 4, tuttiIA: .1,

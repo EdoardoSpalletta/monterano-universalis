@@ -40,9 +40,9 @@ export const bigonzoCorsa = (a: string, b: string) => tela(68, 50, (r0, e0) => {
   // tinozza a doghe
   const D = ['#c98a4a', '#b9763a', '#a5642f', '#c17f41']; for (let i = 0; i < 22; i++) { const g = Math.round(i * .13); for (let x = 18 + g; x < 42 - g; x++) r(x, 18 + i, 1, 1, i < 2 ? '#e0a860' : tono(D[(x >> 2) % 4], x > 36 ? -.28 : x < 21 ? .12 : 0)); }
   for (const y of [22, 34]) { const g = Math.round((y - 18) * .13); r(18 + g, y, 24 - 2 * g, 2, '#6f6872'); r(20 + g, y, 6, 1, '#b8b2c0'); } r(19, 18, 22, 2, '#5a3520');
-  // bambino: maglietta di contrada, caschetto, lancia
+  // bambino: maglietta di contrada, caschetto dello stesso colore, lancia
   r(25, 11, 9, 8, a); r(32, 11, 2, 8, tono(a, -.3)); r(26, 14, 7, 1, b); r(25, 4, 9, 8, PELLE); r(25, 10, 9, 1, tono(PELLE, -.18)); r(29, 6, 1, 2, K); r(32, 6, 1, 2, K); r(30, 9, 3, 1, K); r(27, 8, 1, 1, '#e88878');
-  e(29, 3.500, 6, 3.500, '#2f9fd8'); r(23, 4, 12, 1, '#1d6f9c'); r(34, 4, 2, 1, '#1d6f9c'); for (const x of [26, 29, 32]) r(x, 1, 1, 3, '#143c58'); r(25, 1, 3, 1, '#a8e4ff'); r(26, 5, 1, 6, '#143c58'); r(26, 11, 3, 1, '#143c58');
+  e(29, 3.500, 6, 3.500, a); r(23, 4, 12, 1, tono(a, -.4)); r(34, 4, 2, 1, tono(a, -.4)); for (const x of [26, 29, 32]) r(x, 1, 1, 3, b); r(24, 2, 1, 1, tono(a, .5)); r(27, 0, 2, 1, tono(a, .5)); r(26, 5, 1, 6, tono(b, -.35)); r(26, 11, 3, 1, tono(b, -.35));
   for (let i = 0; i < 38; i++) { const x = 17 + i, y = 17 - Math.round(i * .2); r(x, y, 1, 2, '#e0b878'); r(x, y + 1, 1, 1, '#94632f'); } r(55, 8, 3, 3, '#dfe5ee'); r(58, 8, 1, 2, '#ffffff'); r(47, 12, 2, 5, a); r(49, 12, 3, 4, b); r(52, 12, 2, 2, a);
   r(33, 13, 4, 3, PELLE); r(22, 14, 3, 3, PELLE);
   om(0, 23, false, 1); om(49, 23, false, 0); r(0, 31, 60, 2, '#e0ae66'); r(0, 33, 60, 1, '#94632f'); for (const x of [7, 56]) r(x, 30, 3, 3, PELLE);

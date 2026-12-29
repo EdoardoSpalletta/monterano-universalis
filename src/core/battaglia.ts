@@ -1,5 +1,8 @@
 import { REGOLE, UNITA, type UnitaId } from './dati.ts';
-export interface Unita { id: number; t: UnitaId; h: number; ferma: number; mossa: boolean; scade?: number; /** gradini di trincea, 0-3 */ trincea?: number }
+export interface Unita { id: number; t: UnitaId; h: number; ferma: number; mossa: boolean; scade?: number; /** gradini di trincea, 0-3 */ trincea?: number; /** Gradi in più: ognuno vale REGOLE.grado di vita e attacco. Per ora solo il Bigonzo coi portatori forestieri. */ liv?: number }
+export const grado = (u: { liv?: number }) => 1 + (u.liv ?? 0) * REGOLE.grado;
+/** Vita massima di questa truppa, gradi compresi. */
+export const vitaDi = (u: { t: UnitaId; liv?: number }) => UNITA[u.t].vita * grado(u);
 export type Ordine = 'carica' | 'tieni' | 'ritirata';
 export interface Opzioni {
   attA?: number; attD?: number; ordine?: Ordine; ruggitoA?: boolean; ruggitoD?: boolean; corsa?: boolean; birra?: boolean; /** Si combatte in una terra selvaggia. */ bosco?: boolean;
@@ -12,6 +15,11 @@ export const tira = (u: { t: UnitaId }) => !!UNITA[u.t].distanza;
 export type Caso = () => number;
 export const posti = (l: { t: UnitaId }[]) => l.reduce((n, u) => n + UNITA[u.t].posti, 0);
 
+/** A chi tira u: a caso, ma più volentieri a chi soffre di più i suoi colpi. L'Oste sta in seconda fila finché c'è qualcun altro in piedi. */
+function bersaglio(u: Unita, Q: Unita[], rnd: Caso): Unita {
+  const U = UNITA[u.t], altri = Q.some(q => q.t !== 'oste'), w = Q.map(q => (U.batte === q.t || (u.t === 'supercastagnaro' && q.t === 'contadino') || ((u.t === 'spruzzatore' || u.t === 'aquila') && UNITA[q.t].distanza) ? REGOLE.mira : 1) * (q.t === 'oste' && altri ? REGOLE.retrovia : 1));
+  let k = rnd() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < Q.length; i++) if ((k -= w[i]) < 0) return Q[i]; return Q[Q.length - 1];
+}
 function colpisci(P: Unita[], Q: Unita[], m: number, r: number, dan: Map<number, number>, rnd: Caso, o: Opzioni, out: Colpo[] | null, difende = false) {
   if (!Q.length) return;
   const spore = Q.some(u => u.t === 'porcino'), canto = P.some(u => u.t === 'zampa');
@@ -19,14 +27,15 @@ function colpisci(P: Unita[], Q: Unita[], m: number, r: number, dan: Map<number,
     const U = UNITA[u.t], tiri = u.t === 'supercastagnaro' || u.t === 'bernini' || (u.t === 'bigonzo' && o.corsa) ? 2 : 1;
     for (let k = 0; k < tiri; k++) {
       const amici = o.birra && u.t === 'festaiolo' && P.length > 1 && rnd() < .1;
-      const L = amici ? P.filter(x => x !== u) : Q, q = L[rnd() * L.length | 0], V = UNITA[q.t];
+      const L = P.filter(x => x !== u), q = amici ? L[rnd() * L.length | 0] : bersaglio(u, Q, rnd), V = UNITA[q.t];
       let x = U.attacco * m * (.8 + .4 * rnd());
       if (U.dado) x = (U.dado[0] + (U.dado[1] - U.dado[0]) * rnd()) * m;
+      x *= grado(u);
       if (canto && u.t !== 'zampa') x *= REGOLE.canto;
       if (u.t === 'verolano' && o.bosco) x *= REGOLE.boscoVerolano;
       if (U.batte === q.t || (u.t === 'supercastagnaro' && q.t === 'contadino')) x *= 2;
       if (u.t === 'carro' && r === 0) x *= 2.5;
-      if (u.t === 'orso' && u.h < U.vita / 2) x *= 1.6;
+      if (u.t === 'orso' && u.h < vitaDi(u) / 2) x *= 1.6;
       if (u.t === 'aquila' && r < 2) x *= 1.5;
       if (u.t === 'spruzzatore' && V.distanza) x *= 2;
       if (u.t === 'aquila' && V.distanza) x *= REGOLE.aquilaTiro;

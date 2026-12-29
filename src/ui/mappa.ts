@@ -5,7 +5,7 @@ import { SPECIALI, VICINI, èCasa, type Partita } from '../core/gioco.ts';
 import { disegno, K, tela, tono } from './sprite.ts'; import { meraviglia } from './figure.ts'; import { convento, diosilla, eremo, sanBonaventura, santEgidio } from './luoghi.ts';
 const S = 16, C0 = CASELLE.c as number[][];
 /** Il centro del paese è più fitto del resto: le caselle in questo riquadro si allargano di ALLARGA volte, il resto si sposta senza deformarsi. I confini tra territori non cambiano. */
-const PAESE = { x: [22, 38], y: [28, 48] }, ALLARGA = Number((window as { muCentro?: number }).muCentro ?? 1);
+const PAESE = { x: [22, 38], y: [28, 48] }, ALLARGA = 1.5;
 const stira = ([a, b]: number[]) => (v: number) => (v <= a ? v : v <= b ? a + (v - a) * ALLARGA : v + (b - a) * (ALLARGA - 1)), fx = stira(PAESE.x), fy = stira(PAESE.y), N = fx(CASELLE.N), M = fy(CASELLE.M), W = N * S, H = M * S;
 const daDove = (f: (v: number) => number, n: number, m: number) => Array.from({ length: n }, (_, i) => { let k = 0; while (k < m - 1 && f(k + 1) <= i + .5) k++; return k; }), daX = daDove(fx, N, CASELLE.N), daY = daDove(fy, M, CASELLE.M), C = daY.map(y => daX.map(x => C0[y][x]));
 /** Dalle caselle della mappa di partenza a quelle allargate: tutti i punti scritti a mano passano di qui. */
@@ -95,6 +95,12 @@ export class Mappa {
   vaiA(i: number, z = 0) { const c = PX[i]; this.s = Math.max(this.s, z ? Math.max(1.25, this.min() * z) : this.s); this.x = this.w / 2 - c[0] * this.s; this.y = this.h / 2 - c[1] * this.s; this.limiti(); this.disegna(); }
   /** Sposta la vista solo se il territorio è fuori o al margine. */
   mostra(i: number) { const x = PX[i][0] * this.s + this.x, y = PX[i][1] * this.s + this.y; if (x < 30 || y < 44 || x > this.w - 30 || y > this.h - 30) this.vaiA(i); }
+  /** Inquadra due territori insieme e dice come tornare alla vista di prima. */
+  inquadra(a: number, b: number): () => void {
+    const [x0, y0, s0] = [this.x, this.y, this.s], [p, q] = [PX[a], PX[b]]; this.s = Math.min(s0, (this.w - 150) / (Math.abs(p[0] - q[0]) + 1), (this.h - 130) / (Math.abs(p[1] - q[1]) + 1));
+    this.s = Math.max(this.min(), Math.min(4, this.s)); this.x = this.w / 2 - (p[0] + q[0]) / 2 * this.s; this.y = this.h / 2 + 14 - (p[1] + q[1]) / 2 * this.s; this.limiti(); this.disegna();
+    return () => { this.x = x0; this.y = y0; this.s = s0; this.limiti(); this.disegna(); };
+  }
   private limiti() {
     this.s = Math.max(this.min(), Math.min(4, this.s)); const f = (v: number, d: number, t: number) => (t <= d ? (d - t) / 2 : Math.min(40, Math.max(d - t - 40, v)));
     this.x = f(this.x, this.w, W * this.s); this.y = f(this.y, this.h, H * this.s);
@@ -133,7 +139,13 @@ export class Mappa {
     nastro(FIUME, 14, '#8fbf5a'); nastro(FIUME, 11.5, '#c9b184'); nastro(FIUME, 9.5, '#2f6f9c'); nastro(FIUME, 8, '#4a9ccb'); FIUME.forEach((p, k) => { const v = rnd(k, 3, 9); if (v < .16) r(p[0] + (rnd(k, 4) - .5) * 10, p[1] + (rnd(k, 5) - .5) * 7, 4, 1, v < .1 ? '#9fdcf0' : '#3a86b6'); else if (v > .985) { r(p[0] - 1, p[1], 5, 3, '#8a8494'); r(p[0], p[1], 3, 1, '#c4bfcc'); } });
     // il fiume che esce dalla mappa si cancella: niente ritagli, che sui telefoni costano carissimo
     for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) if (C[j][i] < 0) x.clearRect(i * S, j * S, S, S);
-    x.fillStyle = '#a8794a'; for (const p of P) e(p[0], p[1], 4.4, 3.6); x.fillStyle = '#dcb277'; for (const p of P) e(p[0], p[1], 3.4, 2.6); for (const p of P) if (rnd(p[0] | 0, p[1] | 0, 5) < .1) r(p[0] | 0, p[1] | 0, 2, 1, '#c0925a');
+    // in campagna sentieri di terra, in paese strade di sampietrini col cordolo
+    const paese = (p: number[]) => { const t = at(Math.floor(p[0] / S), Math.floor(p[1] / S)); return t >= 0 && (g.terr[t].tipo === 'urbanizzato' || g.terr[t].tipo === 'commerciale'); }, F = P.filter(p => !paese(p)), V = P.filter(paese);
+    x.fillStyle = '#a8794a'; for (const p of F) e(p[0], p[1], 4.4, 3.6); x.fillStyle = '#dcb277'; for (const p of F) e(p[0], p[1], 3.4, 2.6);
+    const mask = new Uint8Array(W * H), segna = (l: number[][], a: number, b: number, v: number) => { for (const p of l) for (let q = -Math.ceil(b); q <= b; q++) { const h = a * Math.sqrt(Math.max(0, 1 - (q / b) ** 2)), Y = Math.round(p[1] + q); if (Y >= 0 && Y < H) mask.fill(v, Y * W + Math.max(0, Math.round(p[0] - h)), Y * W + Math.min(W, Math.round(p[0] + h))); } };
+    segna(V, 9, 7.6, 1); segna(V, 7.6, 6.2, 2); segna(V, 6.4, 5.2, 3); const SASSI = ['#a9a4ae', '#9a959f', '#b8b3bb', '#8f8a95'];
+    if (V.length) for (let Y = 0; Y < H; Y++) for (let X = 0; X < W;) { const v = mask[Y * W + X]; if (!v) { X++; continue; } const riga = Y >> 2, dx = riga % 2 ? 3 : 0, col = (v: number, X: number) => (v === 1 ? '#5d5560' : v === 2 ? '#d8d0c2' : Y % 4 === 3 || (X + dx) % 6 === 5 ? '#76717d' : SASSI[(rnd((X + dx) / 6 | 0, riga, 71) * 4) | 0]), c = col(v, X); let k = 1; while (X + k < W && mask[Y * W + X + k] && col(mask[Y * W + X + k], X + k) === c) k++; r(X, Y, k, 1, c); X += k; }
+    for (const p of F) if (rnd(p[0] | 0, p[1] | 0, 5) < .1) r(p[0] | 0, p[1] | 0, 2, 1, '#c0925a');
     // dove un sentiero incontra il fiume c'è un ponticello di legno
     let ponte = [-99, -99]; for (const p of P) { if (!dentro(p) || Math.hypot(p[0] - ponte[0], p[1] - ponte[1]) < 70 || RIVA[Math.floor(p[1] / S)][Math.floor(p[0] / S)] > 1.2 || !FIUME.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2)) continue; ponte = p; const X = Math.round(p[0]), Y = Math.round(p[1]); r(X - 7, Y - 13, 14, 26, K); for (let k = 0; k < 6; k++) r(X - 6, Y - 12 + k * 4, 12, 3, k % 2 ? '#b98a55' : '#c99c64'); r(X - 7, Y - 13, 2, 26, '#7a4a2c'); r(X + 5, Y - 13, 2, 26, '#7a4a2c'); }
   }
@@ -190,6 +202,9 @@ export class Mappa {
     for (const t of this.mete) if (this.g?.terr[t].di === this.g?.io) zona(t, '#7be04a30', '#7be04a'); else zona(t, '#ffe27a48', '#ffd23f'); if (scelto >= 0) zona(scelto, '#ffffff38', '#ffffff'); this.disegna();
   }
   async anima(da: number, a: number, p: number, ms = 320) { const t0 = performance.now(); await new Promise<void>(ok => { const f = (t: number) => { const k = Math.max(0, Math.min(1, (t - t0) / ms)); this.volo = { da, a, t: k, p }; this.disegna(); if (k < 1) requestAnimationFrame(f); else { this.volo = null; ok(); } }; requestAnimationFrame(f); }); }
+  private pietra: { da: number; a: number; t: number } | null = null;
+  /** La pietra del Castello: parte dall'alto, fa l'arco e scoppia. */
+  async tiro(da: number, a: number, ms = 900) { const t0 = performance.now(); await new Promise<void>(ok => { const f = (t: number) => { const k = Math.max(0, Math.min(1, (t - t0) / ms)); this.pietra = { da, a, t: k }; this.disegna(); if (k < 1) requestAnimationFrame(f); else { this.pietra = null; ok(); } }; requestAnimationFrame(f); }); }
   lampeggia(i: number) { this.lampo = i; this.disegna(); setTimeout(() => { this.lampo = -1; this.disegna(); }, 260); }
   disegna = () => { if (this.attesa) return; this.attesa = true; requestAnimationFrame(() => { this.attesa = false; this.ora(); }); };
   private ora() {
@@ -225,6 +240,11 @@ const im = meraviglia(TERRITORI[i].speciale!, s >= 1.15 && g.terr[i].u.some(v =>
       c.font = F + 'px "Jersey 10",monospace'; const l = c.measureText(nome).width / 2, ly = y + F * .52; if (i !== this.scelto && usati.some(q => Math.abs(q[0] - x) < q[2] + l && Math.abs(q[1] - ly) < F * .8)) continue; usati.push([x, ly, l]); nomi.push(() => (i === this.scelto || !scatole.some(q => q[0] !== i && q[1] < x + l - 3 && q[3] > x - l + 3 && q[2] < ly + F * .3 && q[4] > ly - F * .3)) && testo(nome, x, ly, F, i === this.scelto ? '#ffe38a' : '#ffffff', 4.5));
     }
     nomi.forEach(f => f());
+    if (this.pietra) {
+      const { da, a, t } = this.pietra, A = PX[da], B = PX[a], q = Math.min(1, t / .88), x = (A[0] + (B[0] - A[0]) * q) * s + X0, y = (A[1] - 26 + (B[1] - 8 - A[1] + 26) * q) * s + Y0 - Math.sin(q * Math.PI) * 60, r = Math.max(8, 7 * U);
+      if (t < .88) { c.fillStyle = '#1c102640'; c.fillRect(Math.round(x - r), Math.round((A[1] + (B[1] - A[1]) * q) * s + Y0), Math.round(2 * r), 4); c.fillStyle = K; c.fillRect(Math.round(x - r - 2), Math.round(y - r - 2), Math.round(2 * r + 4), Math.round(2 * r + 4)); c.fillStyle = '#a39880'; c.fillRect(Math.round(x - r), Math.round(y - r), Math.round(2 * r), Math.round(2 * r)); c.fillStyle = '#d8cdb8'; c.fillRect(Math.round(x - r), Math.round(y - r), Math.round(r), Math.round(r)); }
+      else for (let i = 0; i < 10; i++) { const k = (t - .88) / .12, w = i / 10 * 6.283, d = 8 + k * 26; c.fillStyle = ['#ffe27a', '#ff8a1f', '#fff6da'][i % 3]; c.fillRect(Math.round(x + Math.cos(w) * d - 4), Math.round(y + Math.sin(w) * d * .7 - 4), 8, 8); }
+    }
     if (this.volo) { const { da, a, t, p } = this.volo, A = PX[da], B = PX[a], [k0, k1] = coloriDi(p), x = Math.round((A[0] + (B[0] - A[0]) * t) * s + X0), y = Math.round((A[1] + (B[1] - A[1]) * t) * s + Y0 - Math.abs(Math.sin(t * 12)) * 7); const im = disegno('contadino', k0, k1), w = im.width * U, h = im.height * U; c.drawImage(im, x - w / 2, y - h, w, h); }
   }
 }

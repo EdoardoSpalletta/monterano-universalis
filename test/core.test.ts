@@ -47,10 +47,10 @@ test('trincea: un gradino a turno da ferma, si azzera muovendo, riduce i danni s
   const tr = (n: number) => L('contadino', 'buttero', 'festaiolo').map(x => ({ ...x, trincea: n })), a = () => L('contadino', 'buttero', 'festaiolo', 'contadino');
   assert.ok(probabilita(a(), tr(0), r, {}, 500) > probabilita(a(), tr(3), r, {}, 500) + .15); assert.ok(Math.abs(probabilita(tr(3), a(), r, {}, 500) - probabilita(tr(0), a(), r, {}, 500)) < .1);
 });
-test('tiro: da casa, senza danni dalla mischia, senza conquista', () => {
+test('tiro: da casa, senza danni dalla mischia, conquista solo il vuoto', () => {
   const g = avvio(), i = T('Carraiola'), v = T('Monte Calvario'); g.terr[i].u = [nuova(g, 'festaiolo'), nuova(g, 'festaiolo'), nuova(g, 'contadino')]; g.terr[v].u = [nuova(g, 'cinghiale')]; g.terr[v].u[0].h = 1; const [a, b, c] = g.terr[i].u; a.trincea = 2;
   const m = muovi(g, i, v, [a.id, b.id])!; assert.equal(m.presa, false); assert.equal(g.terr[v].u.length, 0); assert.equal(g.terr[i].u.length, 3); assert.equal(a.h, UNITA.festaiolo.vita); assert.equal(g.terr[i].u.find(u => u.id === a.id)!.trincea, 0);
-  assert.ok(!mete(g, i, [nuova(g, 'festaiolo')]).includes(v)); assert.ok(muovi(g, i, v, [c.id])!.presa); assert.deepEqual(g.terr[v].u.map(u => u.t), ['contadino']);
+  for (const u of g.terr[i].u) u.mossa = false; assert.ok(muovi(g, i, v, [a.id])!.presa, 'nel vuoto entra anche chi tira'); assert.deepEqual(g.terr[v].u.map(u => u.t), ['festaiolo']); void c;
   const e = battaglia(L('festaiolo', 'festaiolo'), L('festaiolo', 'festaiolo', 'festaiolo'), r); assert.ok(e.a.length < 2 || e.a.some(u => u.h < UNITA.festaiolo.vita)); assert.equal(e.vinta, false);
 });
 test('Lillo tira prima, poi entra e conquista', () => { const e = battaglia(L('lillo'), L('contadino'), r, {}, true); assert.ok(e.round[0].prima && e.round[0].colpi.length === 1); assert.ok(e.vinta && e.a[0].t === 'lillo'); });
@@ -109,4 +109,19 @@ test('Eventi nuovi: senso unico, Cacciarella, pizzeria, cantine e scelte', () =>
   g = con('cantine'); iniziaTurno(g); assert.equal(prezzo(g, 0, 'oste'), 30); g.terr[c].u = ['bigonzo', 'oste'].map(x => nuova(g, x as UnitaId)); g.terr[c].u[0].h = 1; iniziaGiocatore(g, 0); assert.equal(g.terr[c].u[0].h, 41);
   g = con('autovelox', 0); g.gioc[0].euro = 500; iniziaTurno(g); const s = g.gioc[0].euro; assert.ok(rispondi(g, 0, 0)); assert.equal(g.gioc[0].euro, s - 40);
   g = con('comitato', 0); g.gioc[0].euro = 0; iniziaTurno(g); g.gioc[0].euro = 10; const n = g.terr[c].u.length; rispondi(g, 0, 0); assert.equal(g.terr[c].u.length, n, 'senza soldi vale l\'altra risposta'); assert.equal(g.gioc[0].euro, 10); g.gioc[0].euro = 60; rispondi(g, 0, 0); assert.equal(g.terr[c].u.length, n + 2); assert.equal(g.gioc[0].euro, 10);
+});
+
+test('Mira: si cerca chi si batte meglio, e l\'Oste sta in seconda fila', () => {
+  const q = (d: UnitaId[], u: UnitaId, t: UnitaId) => { let n = 0; for (let i = 0; i < 6000; i++) { const D = L(...d), c = battaglia(L(u), D, r, {}, true).round[0].colpi.find(c => D.some(x => x.id === c.a))!; if (D.find(x => x.id === c.a)!.t === t) n++; } return n / 6000; };
+  assert.ok(Math.abs(q(['buttero', 'contadino'], 'contadino', 'buttero') - .75) < .03); assert.ok(Math.abs(q(['oste', 'contadino', 'contadino'], 'contadino', 'oste') - .2) < .03); assert.equal(q(['oste'], 'contadino', 'oste'), 1);
+});
+test('Castello: tira al rivale confinante più affollato, i neutrali solo se non ce ne sono', () => {
+  const g = avvio(), p = CONTRADE.findIndex(c => c.id === 'casenove'), i = T('Marioni'), [a, b, ...altri] = VICINI[i]; g.terr[i].di = p; g.terr[i].u = [nuova(g, 'castello')]; for (const j of altri) { g.terr[j].di = -1; g.terr[j].u = Array.from({ length: 6 }, () => nuova(g, 'contadino')); }
+  for (const [j, n] of [[a, 2], [b, 3]]) { g.terr[j].di = (p + 1) % 6; g.terr[j].u = Array.from({ length: n }, () => nuova(g, 'buttero')); }
+  const t = iniziaGiocatore(g, p).tiro!; assert.equal(t.a, b); assert.equal(t.danno, 7); assert.equal(t.t, 'buttero'); for (const j of [a, b]) g.terr[j].di = p; assert.ok(altri.includes(iniziaGiocatore(g, p).tiro!.a));
+});
+test('Forestieri: col Bigonzo lo curano e lo potenziano, senza ne arriva uno già forte', () => {
+  const g = nuovaPartita(0, 'normale', 9), c = T(CONTRADE[0].casa); g.turno = 5; g.prossimo = 'forestieri'; iniziaTurno(g); g.gioc[0].euro = 1000; g.terr[c].u = [nuova(g, 'contadino')];
+  rispondi(g, 0, 0); const b = g.terr[c].u.find(u => u.t === 'bigonzo')!; assert.equal(b.h, 100); assert.equal(g.gioc[0].euro, 500); rispondi(g, 0, 0); assert.equal(g.gioc[0].euro, 500, 'una volta sola');
+  b.liv = 0; b.h = 10; rispondi(g, 0, 0); assert.equal(b.h, 100); assert.equal(g.gioc[0].euro, 350); let d = 0; for (let k = 0; k < 500; k++) d += battaglia([b], L('bernini'), r, {}, true).round[0].colpi[0].danno; assert.ok(Math.abs(d / 500 - 20) < .6);
 });

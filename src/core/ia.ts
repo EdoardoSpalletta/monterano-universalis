@@ -1,6 +1,6 @@
 // Avversari. Un solo cervello, tre caratteri che pesano diversamente le scelte.
 import { BASE, CONTRADE, REGOLE as R, RENDITA, TERRITORI, UNITA, type UnitaId } from './dati.ts';
-import { posti, tira, type Unita } from './battaglia.ts';
+import { posti, tira, vitaDi, type Unita } from './battaglia.ts';
 import { stanchi, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, previsione, puòMuovere, recluta, rendita, scegli, T, VICINI, vitto, type Mossa, type Partita } from './gioco.ts';
 
 /** Vale la pena portarsi dietro un Oste: esercito grosso, oppure un'unità di quelle care con un po' di scorta. */
@@ -29,7 +29,7 @@ function spese(g: Partita, p: number) {
   const daParte = !pericolo && !haUnita(g, p, 'bigonzo') && giorno(g) < R.provaccia ? Math.max(0, R.bigonzoProvaccia - 45 * (R.provaccia - giorno(g))) : 0; // qualcosa da parte per la Provaccia
   // l'Oste: uno a turno, a chi ha più ferite da curare. Non con un nemico grosso alla porta, e non a partita quasi finita
   if (!risparmia && !pericolo && (g.modo !== 'palio' || g.turno < R.turni - 3) && G.euro - UNITA.oste.costo >= daParte && caso(g) < R.osteIA) {
-    const ferite = (i: number) => g.terr[i].u.reduce((s, u) => s + UNITA[u.t].vita - u.h, 0), l = L().filter(i => daOste(g.terr[i].u) && !g.terr[i].u.some(u => u.t === 'oste')).sort((a, b) => ferite(b) - ferite(a));
+    const ferite = (i: number) => g.terr[i].u.reduce((s, u) => s + vitaDi(u) - u.h, 0), l = L().filter(i => daOste(g.terr[i].u) && !g.terr[i].u.some(u => u.t === 'oste')).sort((a, b) => ferite(b) - ferite(a));
     if (l.length) recluta(g, p, l[0], 'oste');
   }
   for (let z = 0; z < 20 && !risparmia && G.euro - UNITA.contadino.costo >= daParte; z++) {
