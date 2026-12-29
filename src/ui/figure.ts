@@ -54,21 +54,6 @@ export const bigonzoCorsa = (a: string, b: string, forestieri = false) => tela(6
   om(0, 23, false, 1, 0); om(49, 23, false, 0, 1); r(0, 31, 60, 2, '#e0ae66'); r(0, 33, 60, 1, '#94632f'); r(7, 30, 3, 3, forestieri ? '#7a4a2e' : PELLE); r(56, 30, 3, 3, forestieri ? '#b87a4c' : PELLE);
 });
 
-/** Lello: canottiera, muscoli e una balestra grande che si riconosce. */
-export const lello = (a: string, b: string) => tela(46, 38, (r, e) => {
-  r(11, 27, 4, 7, '#2f3d55'); r(18, 27, 4, 7, '#2f3d55'); r(9, 34, 6, 2, '#3a2430'); r(18, 34, 6, 2, '#3a2430');
-  r(10, 16, 13, 12, '#ffffff'); r(20, 16, 3, 12, '#d4d4e2'); r(10, 25, 13, 3, a); r(10, 27, 13, 1, b); r(11, 14, 2, 3, '#ffffff'); r(19, 14, 2, 3, '#ffffff'); r(13, 14, 6, 3, PELLE);
-  e(8.500, 18, 3.500, 3.500, PELLE); r(6, 19, 4, 5, PELLE); r(7, 23, 5, 3, PELLE); r(6, 17, 2, 1, '#ffdcb8');
-  r(11, 4, 11, 10, PELLE); r(11, 12, 11, 2, tono(PELLE, -.18)); r(15, 7, 2, 2, K); r(20, 7, 2, 2, K); r(14, 5, 3, 1, '#5a3a2a'); r(19, 5, 3, 1, '#5a3a2a'); r(16, 11, 5, 1, '#a85a4a'); r(12, 5, 2, 1, '#ffe2c4'); r(10, 8, 1, 3, PELLE);
-  // balestra di profilo, puntata a destra: calcio largo, fusto, arco corto e grosso, corda tirata, dardo, staffa e grilletto
-  const L = '#a8622e', S = '#6b3a1e', M = '#dfe5ee'; r(8, 20, 5, 9, L); r(8, 20, 1, 9, S); r(12, 21, 4, 6, L); r(8, 28, 5, 1, S); r(15, 21, 22, 4, L); r(15, 21, 22, 1, '#d0925a'); r(15, 24, 22, 1, S);
-  r(22, 25, 1, 4, '#4a4d5c'); r(20, 28, 2, 1, '#4a4d5c'); r(18, 25, 1, 3, '#4a4d5c'); r(26, 18, 3, 3, '#4a4d5c'); r(27, 17, 1, 1, '#4a4d5c');
-  arto(e, [[37, 23, 2.200], [36, 17, 1.800], [32, 13, 1.300]], '#8a93a6'); arto(e, [[37, 23, 2.200], [36, 29, 1.800], [32, 33, 1.300]], '#69718a'); r(36, 16, 1, 6, '#eef2fa'); r(35, 21, 5, 5, '#4a4d5c'); r(36, 22, 3, 1, '#8a93a6');
-  for (let i = 0; i <= 7; i++) { r(31 - Math.round(i * .5), 13 + i, 1, 1, '#fff6da'); r(31 - Math.round(i * .5), 33 - i, 1, 1, '#fff6da'); }
-  r(28, 19, 12, 2, '#f0cf8a'); r(40, 18, 2, 4, M); r(42, 19, 1, 2, '#ffffff'); r(28, 18, 3, 1, a); r(28, 21, 3, 1, a); r(40, 24, 3, 1, '#4a4d5c'); r(43, 21, 1, 4, '#4a4d5c');
-  r(17, 23, 4, 4, PELLE); r(22, 17, 3, 4, PELLE); r(29, 22, 4, 4, PELLE); // mani
-});
-
 /* ---------- le meraviglie ---------- */
 export type Luogo = 'rovine' | 'caldara' | 'altieri';
 const rnd = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
