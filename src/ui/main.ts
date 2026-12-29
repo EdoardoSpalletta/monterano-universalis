@@ -2,7 +2,7 @@ import { CONTRADE, REGOLE, RENDITA, TERRITORI, TRUPPE, UNITA, type UnitaId } fro
 import { posti } from '../core/battaglia.ts';
 import { aggiornaSalvataggio, bigonzo, chiudiAsta, chiudiTurno, classifica, colonizza, giorno, MODI, serviLuoghi, stanchi, corri, èCasa, faiSagra, incassoSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nota, nuovaPartita, OLMATE, perchéNonColonizzo, perchéNonRecluto, perchéNoSagra, prezzo, protetta, puòMuovere, recluta, rendita, SPECIALI, T, tempoComputer, VICINI, vitto, type Difficolta, type Modo, type Mossa, type Partita, type Tiro } from '../core/gioco.ts';
 import { EVENTI } from '../core/eventi.ts'; import { offertaIA, turnoIA } from '../core/ia.ts';
-import { lingua, LINGUE, mancanti, scegliLingua, tr, type Lingua } from '../lingue/testi.ts'; import { VERSIONE } from '../versione.ts'; import { avviaAggiornamenti } from './aggiorna.ts'; import { avviaWeb, tastiera } from './web.ts'; import { scenaTitolo } from './scenari.ts'; import { Mappa } from './mappa.ts'; import { bandiera, svg, stemma } from './sprite.ts'; import { meravigliaSvg } from './figure.ts'; import { cambiaMuto, muto, suona } from './suoni.ts';
+import { lingua, LINGUE, mancanti, scegliLingua, tr, type Lingua } from '../lingue/testi.ts'; import { VERSIONE } from '../versione.ts'; import { avviaAggiornamenti } from './aggiorna.ts'; import { avviaWeb, tastiera, tastoIndietro } from './web.ts'; import { scenaTitolo } from './scenari.ts'; import { Mappa } from './mappa.ts'; import { bandiera, svg, stemma } from './sprite.ts'; import { meravigliaSvg } from './figure.ts'; import { cambiaMuto, muto, suona } from './suoni.ts';
 import { giocaInsieme, type Banco, type Insieme } from './insieme.ts'; import { salaQui } from '../rete/filo.ts';
 import { $, chiediAttacco, chiediOfferta, corsa, finestra, mostraBattaglia, numero, pausa, manuale } from './finestre.ts';
 
@@ -222,7 +222,7 @@ $('#notizie').onclick = async () => {
   if (r === 'suoni') cambiaMuto(); if (r === 'esci' && insieme) { const q = await finestra(`<h2>${tr`Lasci la partita?`}</h2><p>${insieme.ospito ? tr`Sei tu che ospiti: si ferma per tutti. Potrai riprenderla da Gioca insieme.` : tr`Al tuo posto giocherà il computer. Puoi rientrare quando vuoi con lo stesso nome.`}</p><div class="fila"><button data-r="no">${tr`Resto`}</button><button class="si" data-r="si">${tr`Esci`}</button></div>`); if (q === 'si') { insieme?.esci(); insieme = null; aspetto = ''; titolo(); } } else if (r === 'esci' && !occupato) titolo();
 };
 cambiaLingua(linguaSalvata()); titolo(); const invito = new URLSearchParams(location.search).get('stanza'); if (invito) { history.replaceState(null, '', location.pathname); void apriInsieme(undefined, invito); } else void salaQui().then(q => { if (q?.nome) void apriInsieme(q); });
-const nelMenu = () => !$('#titolo').hidden && !!$('#velo').hidden; avviaWeb(nelMenu); tastiera(() => mappa);
+const nelMenu = () => !$('#titolo').hidden && !!$('#velo').hidden; avviaWeb(nelMenu); tastiera(() => mappa); tastoIndietro();
 void avviaAggiornamenti({
   libero: nelMenu, stato: t => { statoVersione = t; scriviVersione(); }, apk: (v, url) => { nuovoApk = { v, url }; mostraApk(); },
 });

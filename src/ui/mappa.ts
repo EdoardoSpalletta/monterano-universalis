@@ -23,8 +23,8 @@ const FIUME = curva([[35, 4], [35.5, 6.5], [34, 9], [35.5, 11.5], [33.5, 14], [2
 /** Le Olmate: il viale da Montevirginio al Convento, due file di olmi e un po' di pianura verso il Poggiaccio. */
 const POGGIACCIO = TERRITORI.findIndex(t => t.nome === 'Poggiaccio');
 const VIALE = curva([[61.3, 23.8], [61.6, 21.4], [62, 18.6], [62.2, 16], [62.2, 13.4]]);
-/** Il Bicione: nasce sopra la Diosilla, fa il salto e gira sotto Monterano fino al Mignone. */
-const BICIONE = [curva([[19.6, 34], [18.4, 35], [18.6, 36.4], [17.9, 38]]), curva([[17.9, 40.4], [19.4, 41.6], [20.6, 43.6], [20, 46], [18, 47.9], [15, 48.9], [11.4, 48.8], [8.8, 48.2], [7.4, 46.2], [6.6, 44.2], [5, 42.4], [4.2, 41.6]])];
+/** Il Bicione: scende lungo le case di Canale, fa il salto della Diosilla in basso a destra della Solfatara e gira sotto Monterano fino al Mignone. */
+const BICIONE = [curva([[19.6, 34], [18.4, 35], [18, 37], [18.8, 39.4], [20, 41.6], [20, 44], [21, 46], [22.8, 47.2], [23.6, 48.6]]), curva([[23.4, 50.9], [21.4, 51.3], [18.8, 50.6], [16, 49.5], [13.6, 49], [11.4, 48.8], [8.8, 48.2], [7.4, 46.2], [6.6, 44.2], [5, 42.4], [4.2, 41.6]])];
 /** I posti veri disegnati sulla mappa: centro e base in pixel, misure dello sprite. */
 type Posto = { t: number; x: number; y: number; w: number; h: number; f: (casa?: [string, string]) => HTMLCanvasElement };
 const POSTI_VERI: Posto[] = [
@@ -32,7 +32,7 @@ const POSTI_VERI: Posto[] = [
   { t: MVIRGINIO, x: 56.3 * S, y: 22 * S, w: 48, h: 60, f: c => pezzo('egidio' + (c ?? ''), () => santEgidio(c)) },
   { t: ROVINE, x: 11.9 * S, y: 47.4 * S, w: 66, h: 56, f: () => pezzo('bonaventura', sanBonaventura) },
   { t: CONVENTO, x: 62.6 * S, y: 13.4 * S, w: 74, h: 54, f: () => pezzo('convento', convento) },
-  { t: SOLFATARA, x: 17.9 * S, y: 40.6 * S, w: 62, h: 52, f: () => pezzo('diosilla', diosilla) }];
+  { t: SOLFATARA, x: 23.6 * S, y: 51.2 * S, w: 62, h: 52, f: () => pezzo('diosilla', diosilla) }];
 /** Vero se un oggetto con la base in questa casella finirebbe sopra o sotto uno dei posti veri. */
 const occupata = (i: number, j: number, m = 8) => { const X = i * S + 8, Y = j * S + 11; return POSTI_VERI.some(p => Math.abs(X - p.x) < p.w / 2 + m && Y > p.y - p.h + 6 && Y < p.y + 26); };
 const vicino = (l: [number, number][], i: number, j: number) => { const X = (i + .5) * S, Y = (j + .5) * S; let m = 1e9; for (let k = 0; k < l.length; k += 3) { const a = l[k][0] - X, b = l[k][1] - Y, d = a * a + b * b; if (d < m) m = d; } return Math.sqrt(m) / S; };

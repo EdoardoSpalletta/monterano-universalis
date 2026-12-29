@@ -7,6 +7,14 @@ export function avviaWeb(libero: () => boolean) {
   c.addEventListener('controllerchange', () => { if (prima) { nuova = true; applica(); } prima = true; });
   c.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (document.hidden) return; applica(); void r.update().catch(() => {}); })).catch(() => { /* dove non è permesso si gioca lo stesso */ });
 }
+/** Il tasto indietro del telefono, chiamato da MainActivity. Chiude quello che è aperto; falso se non c'è niente da chiudere, e allora l'app va in secondo piano senza perdere la partita. */
+export function tastoIndietro() {
+  (window as { indietro?: () => boolean }).indietro = () => {
+    const $ = (q: string) => document.querySelector<HTMLElement>(q);
+    if (!$('#velo')!.hidden) { $('#modale [data-r="no"], #modale [data-r="0"], #modale.manuale [data-r="ok"]')?.click(); return true; } // le finestre senza uscita, come una battaglia, restano lì
+    const c = $('#gioco')!.hidden ? null : $('#chiudi'); c?.click(); return !!c;
+  };
+}
 /** Da tastiera: Invio conferma, Esc torna indietro, frecce spostano la mappa, + e - ingrandiscono, F finisce il turno, C va a casa, M apre il manuale. */
 export function tastiera(mappa: () => { sposta: (x: number, y: number) => void } | undefined) {
   const $ = (q: string) => document.querySelector<HTMLElement>(q), premi = (q: string) => $(q)?.click();

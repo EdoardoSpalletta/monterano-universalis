@@ -1,7 +1,7 @@
 import { attaccoDi, CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../core/dati.ts';
 import { dopoRound, posti, tira, type Ordine, type Unita } from '../core/battaglia.ts';
 import { bigonzo, opzioni, previsione, type Mossa, type Partita } from '../core/gioco.ts';
-import { lingua, tr } from '../lingue/testi.ts'; import { svg, stemma } from './sprite.ts'; import { campoBattaglia, corso } from './scenari.ts'; import { suona } from './suoni.ts'; import { CAPITOLI, copertina, SCHEDE } from './manuale.ts';
+import { lingua, tr } from '../lingue/testi.ts'; import { svg, stemma } from './sprite.ts'; import { campoBattaglia, corso } from './scenari.ts'; import { suona } from './suoni.ts'; import { nellApp } from '../rete/filo.ts'; import { CAPITOLI, copertina, SCHEDE } from './manuale.ts';
 export const $ = <T extends HTMLElement = HTMLElement>(q: string, r: ParentNode = document) => r.querySelector(q) as T;
 export const pausa = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 /** Due decimali, con la virgola o il punto secondo la lingua. */
@@ -82,9 +82,12 @@ export async function corsa(g: Partita, rivale: [number, number] | null): Promis
   return +tempo.toFixed(2);
 }
 export function manuale(cap = 'regole') {
-  return finestra(`${copertina()}<nav class="capitoli">${CAPITOLI.map(c => `<button data-cap="${c.id}">${tr(c.nome)}</button>`).join('')}</nav><div id="pagina"></div><button class="si" data-r="ok">${tr`Chiudi il manuale`}</button>`, 'manuale', m => {
+  // nel browser il tasto indietro chiude il manuale invece di uscire dal gioco; nell'app ci pensa window.indietro
+  let mio = false; const via = () => { mio = false; document.querySelector<HTMLElement>('#modale.manuale [data-r=ok]')?.click(); };
+  if (!nellApp()) try { history.pushState({ manuale: true }, ''); mio = true; addEventListener('popstate', via, { once: true }); } catch { /* dentro certe pagine non si può */ }
+  return finestra(`${copertina()}<nav class="capitoli">${CAPITOLI.map(c => `<button data-cap="${c.id}">${tr(c.nome)}</button>`).join('')}<button class="chiudi" data-r="ok" aria-label="${tr`Chiudi il manuale`}">✕ ${tr`Chiudi`}</button></nav><div id="pagina"></div><button class="si" data-r="ok">${tr`Chiudi il manuale`}</button>`, 'manuale', m => {
     const apri = (id: string) => { $('#pagina', m).innerHTML = CAPITOLI.find(c => c.id === id)!.html(); m.querySelectorAll<HTMLElement>('[data-cap]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cap === id))); m.scrollTop = 0; };
     m.querySelectorAll<HTMLElement>('[data-cap]').forEach(b => (b.onclick = () => { suona('tocco'); apri(b.dataset.cap!); })); apri(cap);
-  });
+  }).then(r => { removeEventListener('popstate', via); if (mio) history.back(); return r; });
 }
 export { stemma };
