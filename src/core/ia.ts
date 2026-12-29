@@ -3,6 +3,8 @@ import { BASE, CONTRADE, REGOLE as R, RENDITA, TERRITORI, UNITA, type UnitaId } 
 import { posti, tira, type Unita } from './battaglia.ts';
 import { stanchi, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, previsione, puòMuovere, recluta, rendita, scegli, T, VICINI, vitto, type Mossa, type Partita } from './gioco.ts';
 
+/** Vale la pena portarsi dietro un Oste: esercito grosso, oppure un'unità di quelle care con un po' di scorta. */
+const daOste = (l: Unita[]) => { const c = l.filter(u => u.t !== 'oste'); return c.length >= R.osteEsercito || (c.length > R.osteScorta && c.some(u => !BASE.includes(u.t))); };
 const nemici = (g: Partita, p: number, i: number) => VICINI[i].filter(j => g.terr[j].di !== p);
 const minaccia = (g: Partita, p: number, i: number) => Math.max(0, ...VICINI[i].filter(j => g.terr[j].di >= 0 && g.terr[j].di !== p).map(j => posti(g.terr[j].u)));
 export function offertaIA(g: Partita, p: number): number {
@@ -25,9 +27,14 @@ function spese(g: Partita, p: number) {
   if (!haUnita(g, p, c.speciale) && g.turno > 1 && !perLeone) metti(c.speciale);
   const risparmia = perLeone || vuoleB && !haUnita(g, p, 'bigonzo') && !pericolo && G.euro + 160 >= prezzo(g, p, 'bigonzo');
   const daParte = !pericolo && !haUnita(g, p, 'bigonzo') && giorno(g) < R.provaccia ? Math.max(0, R.bigonzoProvaccia - 45 * (R.provaccia - giorno(g))) : 0; // qualcosa da parte per la Provaccia
+  // l'Oste: uno a turno, a chi ha più ferite da curare. Non con un nemico grosso alla porta, e non a partita quasi finita
+  if (!risparmia && !pericolo && (g.modo !== 'palio' || g.turno < R.turni - 3) && G.euro - UNITA.oste.costo >= daParte && caso(g) < R.osteIA) {
+    const ferite = (i: number) => g.terr[i].u.reduce((s, u) => s + UNITA[u.t].vita - u.h, 0), l = L().filter(i => daOste(g.terr[i].u) && !g.terr[i].u.some(u => u.t === 'oste')).sort((a, b) => ferite(b) - ferite(a));
+    if (l.length) recluta(g, p, l[0], 'oste');
+  }
   for (let z = 0; z < 20 && !risparmia && G.euro - UNITA.contadino.costo >= daParte; z++) {
     const f = fronte().filter(i => posti(g.terr[i].u) < R.postiMax); if (!f.length) break;
-    const i = f[0], v = VICINI[i].filter(j => g.terr[j].di !== p).flatMap(j => g.terr[j].u.map(u => u.t)), k = v.length ? scegli(g, v) : null;
+    const i = f[0];  const v = VICINI[i].filter(j => g.terr[j].di !== p).flatMap(j => g.terr[j].u.map(u => u.t)), k = v.length ? scegli(g, v) : null;
     const contro = BASE.find(b => UNITA[b].batte === k), sconto = (b: UnitaId) => UNITA[b].costo - prezzo(g, p, b), eco = [...BASE].sort((a, b) => sconto(b) - sconto(a))[0];
     const t = sconto(eco) > 0 && caso(g) < .6 ? eco : contro && caso(g) < .6 ? contro : scegli(g, BASE);
     if (!recluta(g, p, i, t)) break;
@@ -62,6 +69,7 @@ export function* turnoIA(g: Partita, p: number, registra = false): Generator<Mos
     const base = liberi.filter(u => BASE.includes(u.t)).sort((a, b) => (b.trincea ?? 0) - (a.trincea ?? 0)); let l = liberi;
     const tieni = luogo(i) ? 5 : 0, guardie = tieni || minaccia(g, p, i) > 0 ? Math.max(tieni, èCasa(g, i) ? R.guardieCasa : 1, Math.round(minaccia(g, p, i) * R.guardieIA)) : 0, restano = t.u.length - liberi.length;
     if (guardie > restano && liberi.length > 1) { const via = base.slice(0, guardie - restano); l = liberi.filter(u => !via.includes(u)); }
+    if (!daOste(l) && l.some(u => u.t !== 'oste')) l = l.filter(u => u.t !== 'oste'); // con un drappello non va: resta al bancone
     if (g.evento === 'corsa') l = liberi.filter(u => u.t === 'bigonzo');
     let s = l.length ? scelta(l) : undefined; if (!s && l !== liberi && g.evento !== 'corsa' && !tieni && (stanchi(g) || caso(g) < R.tuttiIA)) { l = liberi; s = scelta(l); }
     if (s) { const m = muovi(g, i, s.j, l.map(u => u.id), s.w < .85 ? 'tieni' : 'carica', registra); if (m) yield m; continue; }

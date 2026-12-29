@@ -138,6 +138,10 @@ export function colonizza(g: Partita, p: number, i: number): boolean {
 }
 
 /* ---------- movimento e battaglia ---------- */
+/** L'Oste rimette in sesto i compagni: non gli altri Osti, e più di uno non serve. Dice se ce n'era uno. */
+function offre(l: Unita[], q: number): boolean {
+  if (l.length < 2 || !l.some(u => u.t === 'oste')) return false; for (const u of l) if (u.t !== 'oste') u.h = Math.min(UNITA[u.t].vita, u.h + UNITA[u.t].vita * q); return l.some(u => u.t !== 'oste');
+}
 /** Il territorio di casa di chi lo possiede ancora: ha il campanile, si difende meglio. */
 export const èCasa = (g: Partita, i: number) => { const p = g.terr[i].di; return p >= 0 && TERRITORI[i].nome === CONTRADE[p].casa; };
 /** Partite senza limite: dopo il turno 20 finisce la pazienza. Niente leva, niente aiuto contro chi è in testa, case sempre meno difese. */
@@ -170,7 +174,7 @@ export function opzioni(g: Partita, p: number, j: number, ordine?: Ordine): Opzi
 }
 export const previsione = (g: Partita, p: number, u: Unita[], j: number, ordine?: Ordine, n = 200) => probabilita(u, g.terr[j].u, () => Math.random(), opzioni(g, p, j, ordine), n);
 
-export interface Mossa { p: number; da: number; a: number; contro: number; esito: Esito | null; presa: boolean; rubata: boolean; prima: { a: Unita[]; d: Unita[] }; sagra: boolean; pedaggio?: number }
+export interface Mossa { p: number; da: number; a: number; contro: number; esito: Esito | null; presa: boolean; rubata: boolean; prima: { a: Unita[]; d: Unita[] }; sagra: boolean; pedaggio?: number; /** Chi ha offerto il giro dopo la mischia. */ giro?: { a: boolean; d: boolean } }
 export function muovi(g: Partita, da: number, a: number, ids: number[], ordine?: Ordine, registra = false): Mossa | null {
   const S = g.terr[da], D = g.terr[a], p = S.di, u = S.u.filter(x => ids.includes(x.id) && puòMuovere(x));
   if (p < 0 || !u.length || !mete(g, da, u).includes(a)) return null;
@@ -185,6 +189,7 @@ export function muovi(g: Partita, da: number, a: number, ids: number[], ordine?:
     if (o.ruggitoA) g.gioc[p].ruggito = g.turno; if (o.ruggitoD) g.gioc[D.di].ruggito = g.turno;
     const postumi = (l: Unita[], nemici: Unita[]) => { for (const x of l) { if (x.t === 'umbertino') x.ferma = 1; if (nemici.some(n => n.t === 'porcino')) x.ferma = Math.max(x.ferma, 1); } };
     postumi(e.a, m.prima.d); postumi(e.d, m.prima.a);
+    if (!u.every(tira)) m.giro = { a: offre(e.a, R.osteGiro), d: offre(e.d, R.osteGiro) }; // niente giro per chi viene solo bersagliato da lontano
     if (!e.vinta) { D.u = e.d; S.u.push(...e.a); if (!e.d.length && D.di < 0) D.vuoto = 0; return m; }
     D.u = []; S.u.push(...e.a.filter(tira)); entra(e.a.filter(x => !tira(x)));
   } else { S.u.push(...u.filter(tira)); entra(u.filter(x => !tira(x))); }
@@ -225,6 +230,7 @@ export function iniziaGiocatore(g: Partita, p: number): { incasso: number; sagra
       if (id === 'montevirginio') G.carica = g.turno;
     } else if (t.riposo > 0) t.riposo--;
     t.u = t.u.filter(u => { if (u.scade !== undefined && --u.scade < 0) { nota(g, tr`${UNITA[u.t].nome} torna al bar.`, p); return false; } return true; });
+    offre(t.u, R.osteTurno);
     for (const u of t.u) {
       const V = UNITA[u.t].vita, q = id === 'stigliano' ? R.cura * 2 : R.cura; u.h = Math.min(V, u.h + V * q);
       if (!u.mossa) u.trincea = Math.min(R.trinceaMax, (u.trincea ?? 0) + 1); // ferma da un turno intero: si trincera

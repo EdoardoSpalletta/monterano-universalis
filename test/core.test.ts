@@ -87,3 +87,12 @@ test('Guarigione: un quarto della vita a turno per tutti, metà a Stigliano, nie
   for (const [p, q] of [[CONTRADE.findIndex(c => c.id === 'carraiola'), .25], [CONTRADE.findIndex(c => c.id === 'stigliano'), .5]]) { const g = avvio(), t = g.terr[T(CONTRADE[p].casa)], l = (['contadino', 'festaiolo', 'bigonzo'] as const).map(x => nuova(g, x)); t.u = l; for (const u of l) u.h = 1; iniziaGiocatore(g, p); for (const u of l) assert.ok(Math.abs(u.h - 1 - UNITA[u.t].vita * q) < 1e-9); }
   const g = avvio(), n = g.terr.find(t => t.di < 0 && t.u.length)!; n.u[0].h = 1; iniziaTurno(g); for (let p = 0; p < 6; p++) iniziaGiocatore(g, p); assert.equal(n.u[0].h, 1);
 });
+
+test('Oste: cura i compagni, non gli Osti, due non si sommano, e offre il giro solo dopo una mischia', () => {
+  const p = CONTRADE.findIndex(c => c.id === 'carraiola'), i = T(CONTRADE[p].casa), h = (...l: UnitaId[]) => { const g = avvio(), u = l.map(x => nuova(g, x)); g.terr[i].u = u; for (const x of u) x.h = 1; iniziaGiocatore(g, p); return u.map(x => (x.h - 1) / UNITA[x.t].vita); };
+  for (const [l, v] of [[['buttero', 'oste'], [.5, .25]], [['buttero', 'oste', 'oste'], [.5, .25, .25]], [['bigonzo', 'oste'], [.5, .25]], [['oste'], [.25]]] as [UnitaId[], number[]][]) h(...l).forEach((x, k) => assert.ok(Math.abs(x - v[k]) < 1e-9, l.join()));
+  const g = avvio(), j = VICINI[i].find(k => g.terr[k].di !== p && !g.terr[k].u.some(u => u.t === 'bernini'))!; g.turno = 9; g.evento = null;
+  const prova = (a: UnitaId[]) => { g.terr[i].di = p; g.terr[i].u = a.map(x => nuova(g, x)); g.terr[j].di = (p + 1) % 6; const D = ['bigonzo', 'oste'].map(x => nuova(g, x as UnitaId)); D[0].h = 40; g.terr[j].u = D; const m = muovi(g, i, j, g.terr[i].u.map(u => u.id), 'tieni', true)!; const colpi = m.esito!.round.flatMap(r => r.colpi).filter(c => c.a === D[0].id).reduce((s, c) => s + c.danno, 0); return { m, cura: (m.esito!.d.find(u => u.id === D[0].id)?.h ?? 0) - 40 + colpi, vivo: m.esito!.d.length === 2 }; };
+  const t = prova(['festaiolo']); assert.equal(t.m.giro, undefined); assert.ok(Math.abs(t.cura) < 1e-9);
+  let visti = 0; for (let k = 0; k < 40; k++) { const c = prova(['contadino']); if (c.vivo) { visti++; assert.ok(c.m.giro!.d && Math.abs(c.cura - 20) < 1e-9); } } assert.ok(visti > 5);
+});

@@ -1,4 +1,4 @@
-import { BASE, CONTRADE, REGOLE, RENDITA, TERRITORI, UNITA, type UnitaId } from '../core/dati.ts';
+import { CONTRADE, REGOLE, RENDITA, TERRITORI, TRUPPE, UNITA, type UnitaId } from '../core/dati.ts';
 import { posti } from '../core/battaglia.ts';
 import { aggiornaSalvataggio, bigonzo, chiudiAsta, chiudiTurno, classifica, colonizza, giorno, MODI, serviLuoghi, stanchi, corri, èCasa, faiSagra, incassoSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nota, nuovaPartita, OLMATE, perchéNonColonizzo, perchéNonRecluto, perchéNoSagra, prezzo, primo, protetta, puòMuovere, recluta, rendita, SPECIALI, T, tempoComputer, VICINI, vitto, type Difficolta, type Modo, type Mossa, type Partita, type Tiro } from '../core/gioco.ts';
 import { EVENTI } from '../core/eventi.ts'; import { offertaIA, turnoIA } from '../core/ia.ts';
@@ -102,7 +102,7 @@ function foglio() {
     const s = protetta(g, i) ? tr`Protetta dal patto del Palio fino al turno ${REGOLE.finePatto}.` : VICINI[i].some(j => g.terr[j].di === io) ? tr`Confina con te: tocca un tuo territorio e poi questo per attaccare.` : tr`Non confina con te.`;
     f.innerHTML = testa + (t.u.length ? `<div class="truppe">${t.u.map(u => chip(u, t.di, false)).join('')}</div>` : `<p>${tr`Non c'è nessuno a difenderlo.`}</p>`) + `<p class="nota">${s}</p>`;
   } else {
-    const L: UnitaId[] = [...BASE, CONTRADE[io].speciale, 'bigonzo'], ns = perchéNoSagra(g, io, i), nc = perchéNonColonizzo(g, io, i), sel = t.tipo === 'selvaggio';
+    const L: UnitaId[] = [...TRUPPE, CONTRADE[io].speciale, 'bigonzo'], ns = perchéNoSagra(g, io, i), nc = perchéNonColonizzo(g, io, i), sel = t.tipo === 'selvaggio';
     const N = arrivo?.ids.length ?? 0, A = arrivo ? TERRITORI[arrivo.da].nome : '';
     f.innerHTML = testa + (arrivo ? `<button id="sposta" class="si">${N === 1 ? tr`Porta qui 1 truppa da ${A}` : tr`Porta qui ${N} truppe da ${A}`}</button>` : '') + (t.u.length ? `<div class="truppe">${t.u.map(u => chip(u, io, true)).join('')}</div><p class="nota">${aspetto ? tr`Aspetta il tuo turno.` : scelte().length ? tr`Partono ${scelte().length} su ${t.u.length}: tocca una zona gialla per attaccare, una verde per spostarle.` : t.u.some(puòMuovere) ? tr`Tocca le truppe che vuoi far partire.` : tr`Qui per questo turno non si muove nessuno.`} ${tr`Posti ${posti(t.u)}/${REGOLE.postiMax}.`}</p>` : `<p class="nota">${tr`Vuoto: chiunque passi se lo prende.`}</p>`)
       + (sel ? (D.speciale === 'rovine' ? (() => { const no = perchéNonRecluto(g, io, i, 'bernini'); return `<div class="leva"><button data-l="bernini" aria-disabled="${!!no}">${svg('bernini', ...CONTRADE[io].colori)}<span>${tr`Leone`}</span><b>${prezzo(g, io, 'bernini')} €</b></button></div>${no ? `<p class="nota">${no}.</p>` : ''}`; })() : D.speciale ? '' : `<button id="col" class="si" aria-disabled="${!!nc}">${tr`Colonizza, ${REGOLE.colonizza} €`}</button>${nc ? `<p class="nota">${nc}.</p>` : ''}`)
