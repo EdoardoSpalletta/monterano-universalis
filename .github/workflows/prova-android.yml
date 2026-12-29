@@ -18,6 +18,7 @@ jobs:
         if: always()
   telefono:
     runs-on: ubuntu-latest
+    env: { BUILD: 99999 } # così l'app non scarica la versione pubblicata al posto di questa
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7

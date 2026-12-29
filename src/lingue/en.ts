@@ -26,7 +26,7 @@ export const EN: Record<string, string> = {
   "{0} vince la sfida della Corsa e prende {1} €.": "{0} wins its heat of the Race and takes {1} €.",
   "{0} corre da sola e prende {1} €.": "{0} runs alone and takes {1} €.",
   "Scarico la {0}…": "Downloading {0}…",
-  "La {0} parte alla prossima apertura": "{0} starts the next time you open the game",
+  "La {0} parte quando torni al menu": "{0} starts when you go back to the menu",
   "Cinghiali": "Boars",
   "Guarnigione": "Garrison",
   "Carica": "Charge",
