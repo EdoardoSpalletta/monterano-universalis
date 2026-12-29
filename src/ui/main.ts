@@ -54,7 +54,7 @@ function titolo() {
   $('#lingua').onclick = () => { suona('tocco'); cambiaLingua(altra); titolo(); };
   $('#reg').onclick = () => void manuale(); $('#insieme').onclick = () => { suona('tocco'); void apriInsieme(); }; if (s) $('#continua').onclick = () => { suona('tocco'); g = s; entra(); disegna(); };
 }
-async function apriInsieme(qui?: Parameters<typeof giocaInsieme>[1]) { if (insieme) return; const x = await giocaInsieme(banco, qui); if (!x) insieme = null; }
+async function apriInsieme(qui?: Parameters<typeof giocaInsieme>[1], invito?: string) { if (insieme) return; const x = await giocaInsieme(banco, qui, invito); if (!x) insieme = null; }
 function entra() {
   $('#titolo').hidden = true; $('#gioco').hidden = false; scelto = -1; occupato = false;
   if (!mappa) { mappa = new Mappa($<HTMLCanvasElement>('#cv')); mappa.alTocco = tocca; $('#piu').onclick = () => mappa.zoom(1.5); $('#meno').onclick = () => mappa.zoom(1 / 1.5); }
@@ -223,7 +223,7 @@ $('#notizie').onclick = async () => {
   const r = await finestra(`<h2>${tr`Notizie dal paese`}</h2><div class="notizie">${[...g.cronaca].reverse().slice(0, 40).map(c => `<div><span>${tr`Turno ${c.t}`}</span><p></p></div>`).join('') || `<p>${tr`Ancora niente. Strano.`}</p>`}</div><div class="fila"><button data-r="suoni">${muto ? tr`Suoni: spenti` : tr`Suoni: accesi`}</button><button data-r="esci">Menu</button><button class="si" data-r="ok">${tr`Chiudi`}</button></div>`, '', m => { const l = [...g.cronaca].reverse(); m.querySelectorAll('.notizie p').forEach((x, i) => { if (l[i]) x.textContent = l[i].x; }); });
   if (r === 'suoni') cambiaMuto(); if (r === 'esci' && insieme) { const q = await finestra(`<h2>${tr`Lasci la partita?`}</h2><p>${insieme.ospito ? tr`Sei tu che ospiti: si ferma per tutti. Potrai riprenderla da Gioca insieme.` : tr`Al tuo posto giocherà il computer. Puoi rientrare quando vuoi con lo stesso nome.`}</p><div class="fila"><button data-r="no">${tr`Resto`}</button><button class="si" data-r="si">${tr`Esci`}</button></div>`); if (q === 'si') { insieme?.esci(); insieme = null; aspetto = ''; titolo(); } } else if (r === 'esci' && !occupato) titolo();
 };
-cambiaLingua(linguaSalvata()); titolo(); void salaQui().then(q => { if (q?.nome) void apriInsieme(q); });
+cambiaLingua(linguaSalvata()); titolo(); const invito = new URLSearchParams(location.search).get('stanza'); if (invito) { history.replaceState(null, '', location.pathname); void apriInsieme(undefined, invito); } else void salaQui().then(q => { if (q?.nome) void apriInsieme(q); });
 const nelMenu = () => !$('#titolo').hidden && !!$('#velo').hidden; avviaWeb(nelMenu); tastiera(() => mappa);
 void avviaAggiornamenti({
   libero: nelMenu, stato: t => { statoVersione = t; scriviVersione(); }, apk: (v, url) => { nuovoApk = { v, url }; mostraApk(); },

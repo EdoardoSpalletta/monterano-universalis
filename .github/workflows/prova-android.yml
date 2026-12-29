@@ -5,6 +5,17 @@ on:
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
+  rete:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci && npm i --no-save playwright-core && npx playwright-core install --with-deps chromium webkit && npm run build
+      - run: node scripts/prova-rete.mjs prova > esito.txt 2>&1; echo $? > codice.txt; cat esito.txt
+      - run: echo "::notice::$(tr '\n' '|' < esito.txt | tail -c 3500 | sed 's/|/%0A/g')"; exit $(cat codice.txt)
+        if: always()
   telefono:
     runs-on: ubuntu-latest
     timeout-minutes: 40

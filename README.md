@@ -15,10 +15,14 @@ npm run modi -- totale 60 # quanto durano Controllo totale e Dominio (secondo va
 
 ## Giocare insieme
 
-Stesso wifi, niente server esterni. Chi crea la stanza (app Android, o PC con `npm run insieme`) ospita la partita; gli altri entrano dall'app o da un browser qualsiasi, all'indirizzo che compare nella stanza. Fino a sei persone, le contrade libere le gioca il computer.
+Chi crea la stanza ospita la partita e riceve un codice di cinque caratteri; gli altri entrano con il codice o con il link, dall'app o da un browser (PC, iPhone). Fino a sei persone, le contrade libere le gioca il computer. Chi cade ha un minuto per tornare, poi il suo turno lo gioca il computer.
+
+- **Internet**: i dispositivi si collegano direttamente tra loro (WebRTC, libreria PeerJS). Il servizio pubblico di PeerJS serve solo a farli incontrare e, quando le reti non si lasciano collegare, a fare da ponte. È gratuito e senza garanzie: per averne uno proprio si cambia `opzioni` in `src/rete/incontro.ts`.
+- **Wifi senza internet**: l'app, o un PC con `npm run insieme`, fa anche da server sulla rete locale. Gli altri la cercano dall'app o aprono l'indirizzo scritto nella stanza.
+
 
 - `src/rete/regia.ts`: la partita vista da chi ospita (turni, aste, chi cade). Senza schermo, provata in `test/insieme.test.ts`.
-- `src/rete/filo.ts`: i collegamenti. `Sala.java` è il server dentro l'app, `scripts/sala.mjs` quello per il PC: stessi messaggi.
+- `src/rete/incontro.ts`: il collegamento via internet. `src/rete/filo.ts`: mette insieme internet e wifi. `Sala.java` è il server dentro l'app, `scripts/sala.mjs` quello per il PC: stessi messaggi.
 - `src/ui/insieme.ts`: stanza d'attesa e messaggi per chi gioca.
 - I rami che cominciano con `prova` fanno partire una prova su un telefono Android emulato. `scripts/prova-grafica.py` misura quanto ci mette la mappa ad apparire con il disegno accelerato.
 

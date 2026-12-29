@@ -2,6 +2,7 @@
 import { _android, chromium } from 'playwright-core'; import { execSync } from 'node:child_process';
 const PKG = 'it.monterano.universalis', sh = c => execSync('adb ' + c, { encoding: 'utf8', maxBuffer: 5e7 }), dorme = ms => new Promise(r => setTimeout(r, ms));
 const viva = () => { try { return sh(`shell pidof ${PKG}`).trim(); } catch { return ''; } };
+const { avvia } = await import('./scripts/prova-rete.mjs'); avvia(4180);
 const [d] = await _android.devices(); d.setDefaultTimeout(180000); console.log('telefono', d.model());
 sh('logcat -c'); sh(`shell am start -n ${PKG}/.MainActivity`); let rotto = '';
 try {
@@ -22,7 +23,11 @@ try {
   await z.close(); await dorme(500); await g.evaluate(() => { document.querySelector('#velo:not([hidden]) [data-r]')?.click(); }); await g.click('#notizie'); await g.click('[data-r=esci]'); await g.click('[data-r=si]'); await g.waitForSelector('#titolo:not([hidden])'); sh('forward --remove tcp:4173');
   // poi ospita il computer ed entra il telefono dall'app
   const { spawn } = await import('node:child_process'), srv = spawn('node', ['scripts/sala.mjs'], { stdio: 'inherit' }); await dorme(1500); z = await b.newPage(); await z.goto('http://localhost:4173'); await z.click('#insieme'); await z.fill('#nome', 'Computer'); await z.click('[data-r=crea]'); await z.waitForSelector('#via');
-  await g.click('#insieme'); await g.click('[data-r=cerca]'); await dorme(9000); console.log('ricerca:', (await g.innerText('#stanze')).replace(/\n/g, ' ')); await g.click('[data-r=s0]'); await g.waitForSelector('#sa .contrade'); await dorme(500); await z.click('#via'); await insieme(g, z); await d.screenshot({ path: 'prova-insieme.png' }); srv.kill(); await b.close();
+  await g.click('#insieme'); await g.click('[data-r=cerca]'); await dorme(9000); console.log('ricerca:', (await g.innerText('#stanze')).replace(/\n/g, ' ')); await g.click('[data-r=s0]'); await g.waitForSelector('#sa .contrade'); await dorme(500); await z.click('#via'); await insieme(g, z); await d.screenshot({ path: 'prova-insieme.png' }); srv.kill(); await z.close();
+  // infine da internet, con il codice e il servizio d'incontro vero
+  const menu = async () => { await dorme(500); for (let i = 0; i < 5 && await g.$('#velo:not([hidden]) [data-r]'); i++) { await g.click('#velo [data-r]'); await dorme(300); } if (await g.$('#gioco:not([hidden])')) { await g.click('#notizie'); await g.click('[data-r=esci]'); await g.click('[data-r=si]'); } await g.waitForSelector('#titolo:not([hidden])'); };
+  await menu(); await g.click('#insieme'); await g.fill('#nome', 'Telefono'); await g.click('[data-r=crea]'); await g.waitForSelector('.codice'); const cod = await g.innerText('.codice'); console.log('codice del telefono', cod); await d.screenshot({ path: 'prova-codice.png' });
+  z = await b.newPage(); await z.goto(`http://localhost:4180/?stanza=${cod}`); await z.fill('#nome', 'Lontano'); let t0 = Date.now(); await z.click('[data-r=codice]'); await z.waitForSelector('#sa .contrade'); console.log(`entrato in ${Date.now() - t0} ms`); await dorme(500); await g.click('#via'); await insieme(g, z); await z.close(); await menu(); await b.close();
   if (viva() !== pid) rotto = 'il processo è ripartito';
 } catch (e) { rotto = String(e).slice(0, 600); try { await d.screenshot({ path: 'prova-rotta.png' }); } catch { /* niente */ } }
 const log = sh('logcat -d').split('\n').filter(l => /FATAL|ANR in|Fatal signal|chromium.*FATAL|Capacitor.*(Exception|Error)/i.test(l)); console.log(log.slice(-12).join('\n'));

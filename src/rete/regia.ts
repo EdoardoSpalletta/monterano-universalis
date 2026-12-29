@@ -43,7 +43,7 @@ export class Regia {
     const x = this.di(id); if (!x) return; x.qui = false;
     if (!this.avviata && !this.ripresa) this.stanza.posti = this.stanza.posti.filter(y => y !== x);
     for (const d of [...this.domande.values()]) if (d.p === x.p) d.fatta(null);
-    if (this.turno?.p === x.p) { clearTimeout(this.orologio); this.orologio = setTimeout(() => this.turno?.p === x.p && this.turno.fine(true), this.w.attesa ?? 45e3); }
+    if (this.turno?.p === x.p) { clearTimeout(this.orologio); this.orologio = setTimeout(() => this.turno?.p === x.p && this.turno.fine(true), this.w.attesa ?? 60e3); }
     this.sala();
   }
   ricevi(id: string, m: Risposta) {
@@ -107,7 +107,7 @@ export class Regia {
       if (this.finita) return; const p = this.ordine[this.i]; if (this.g!.gioc[p].fuori) continue;
       this.w.salva({ v: 1, g: JSON.parse(JSON.stringify(this.g)), ordine: this.ordine, i: this.i, posti: this.stanza.posti }); const r = iniziaGiocatore(this.g!, p); let computer = !this.chi(p);
       this.tutti({ k: 'tocca', p, r, g: this.g! });
-      if (!computer) { const x = this.chi(p)!; computer = await new Promise<boolean>(ok => { this.turno = { p, r, fine: ok }; if (!x.qui) this.orologio = setTimeout(() => ok(true), this.w.attesa ?? 45e3); }); clearTimeout(this.orologio); this.turno = null; if (this.finita) return; if (computer) this.tutti({ k: 'tocca', p, r: null, computer: true, g: this.g! }); }
+      if (!computer) { const x = this.chi(p)!; computer = await new Promise<boolean>(ok => { this.turno = { p, r, fine: ok }; if (!x.qui) this.orologio = setTimeout(() => ok(true), this.w.attesa ?? 60e3); }); clearTimeout(this.orologio); this.turno = null; if (this.finita) return; if (computer) this.tutti({ k: 'tocca', p, r: null, computer: true, g: this.g! }); }
       if (computer) { const g = this.g!; for (const m of turnoIA(g, p, true)) { if (!m.esito && !m.presa) continue; if (m.presa) nota(g, m.contro >= 0 ? tr`${CONTRADE[p].nome} prende ${TERRITORI[m.a].nome} a ${CONTRADE[m.contro].nome}.` : tr`${CONTRADE[p].nome} prende ${TERRITORI[m.a].nome}.`, p); this.tutti({ k: 'mossa', p, m, g }); } this.tutti({ k: 'stato', g }); }
       if (this.vivi().length < 2 || !this.umani().length) break;
     }
