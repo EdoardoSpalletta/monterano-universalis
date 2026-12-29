@@ -140,7 +140,7 @@ export function colonizza(g: Partita, p: number, i: number): boolean {
 /* ---------- movimento e battaglia ---------- */
 /** L'Oste rimette in sesto i compagni: non gli altri Osti, e più di uno non serve. Dice se ce n'era uno. */
 function offre(l: Unita[], q: number): boolean {
-  if (l.length < 2 || !l.some(u => u.t === 'oste')) return false; for (const u of l) if (u.t !== 'oste') u.h = Math.min(UNITA[u.t].vita, u.h + UNITA[u.t].vita * q); return l.some(u => u.t !== 'oste');
+  if (l.length < 2 || !l.some(u => u.t === 'oste')) return false; for (const u of l) if (u.t !== 'oste') u.h = Math.min(UNITA[u.t].vita, u.h + Math.min(R.osteMax, UNITA[u.t].vita * q)); return l.some(u => u.t !== 'oste');
 }
 /** Il territorio di casa di chi lo possiede ancora: ha il campanile, si difende meglio. */
 export const èCasa = (g: Partita, i: number) => { const p = g.terr[i].di; return p >= 0 && TERRITORI[i].nome === CONTRADE[p].casa; };

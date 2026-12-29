@@ -2,4 +2,4 @@
 declare const __VERSIONE__: string, __BUILD__: number, __REPO__: string;
 export const VERSIONE = __VERSIONE__, BUILD = __BUILD__, REPO = __REPO__;
 /** Da aumentare solo se cambia la cartella android/ o un plugin: i telefoni chiederanno di installare il nuovo APK. */
-export const NATIVA = 3;
+export const NATIVA = 4;
