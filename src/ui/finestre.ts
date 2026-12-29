@@ -20,7 +20,7 @@ const nome = (p: number, i: number) => (p < 0 ? (TERRITORI[i].tipo === 'selvaggi
 export const mucchio = (u: { t: UnitaId }[], p: number) => `<div class="mucchio">${u.map(x => svg(x.t, ...col(p))).join('')}</div>`;
 
 export async function chiediAttacco(g: Partita, da: number, a: number, u: Unita[]): Promise<Ordine | null> {
-  const p = g.terr[da].di, q = g.terr[a].di, d = g.terr[a].u, O: [Ordine, string, string][] = [['carica', tr`Carica`, tr`Primo round +50%`], ['tieni', tr`Tieni botta`, tr`Danni subiti -12%`], ['ritirata', tr`Prudenza`, tr`A metà truppe si scappa`]];
+  const p = g.terr[da].di, q = g.terr[a].di, d = g.terr[a].u, O: [Ordine, string, string][] = [['carica', tr`Carica`, tr`Primo round +50%`], ['tieni', tr`Tieni botta`, tr`Danni subiti -12%`], ['ritirata', tr`Prudenza`, tr`Persa metà, ci si ritira`]];
   let o: Ordine = previsione(g, p, u, a, 'carica') >= previsione(g, p, u, a, 'tieni') ? 'carica' : 'tieni'; const op = opzioni(g, p, a), n: string[] = [];
   if ((op.attD ?? 1) > 1) n.push(tr`Il nemico difende con +${Math.round(((op.attD ?? 1) - 1) * 100)}%.`); if ((op.attD ?? 1) < 1) n.push(tr`Sono tutti in cucina: difendono peggio.`);
   const ntr = d.filter(x => x.trincea).length; if (ntr) n.push(ntr === 1 ? tr`Una truppa nemica è trincerata: subisce meno danni.` : tr`${ntr} truppe nemiche sono trincerate: subiscono meno danni.`);
