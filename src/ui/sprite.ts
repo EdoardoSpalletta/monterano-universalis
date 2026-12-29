@@ -7,7 +7,7 @@ export const mescola = (a: string, b: string, k: number) => { const A = hex(a), 
 export const tono = (a: string, k: number) => (k < 0 ? mescola(a, '#1c1026', -k) : mescola(a, '#fff4c8', k));
 export type R = (x: number, y: number, w: number, h: number, c: string) => void; type E = (cx: number, cy: number, rx: number, ry: number, c: string) => void;
 export function tela(w: number, h: number, f: (r: R, e: E, x: CanvasRenderingContext2D) => void, contorno = true): HTMLCanvasElement {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: contorno })!;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true })!;
   const r: R = (a, b, l, t, col) => { x.fillStyle = col; x.fillRect(a, b, l, t); };
   const e: E = (cx, cy, rx, ry, col) => { x.fillStyle = col; for (let j = Math.floor(cy - ry); j <= cy + ry; j++) for (let i = Math.floor(cx - rx); i <= cx + rx; i++) if (((i + .5 - cx) / rx) ** 2 + ((j + .5 - cy) / ry) ** 2 <= 1) x.fillRect(i, j, 1, 1); };
   f(r, e, x); if (!contorno) return c;

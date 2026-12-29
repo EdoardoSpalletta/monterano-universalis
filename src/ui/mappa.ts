@@ -35,8 +35,8 @@ const POSTI_VERI: Posto[] = [
   { t: SOLFATARA, x: 17.9 * S, y: 40.6 * S, w: 62, h: 52, f: () => pezzo('diosilla', diosilla) }];
 /** Vero se un oggetto con la base in questa casella finirebbe sopra o sotto uno dei posti veri. */
 const occupata = (i: number, j: number, m = 8) => { const X = i * S + 8, Y = j * S + 11; return POSTI_VERI.some(p => Math.abs(X - p.x) < p.w / 2 + m && Y > p.y - p.h + 6 && Y < p.y + 26); };
-const vicino = (l: [number, number][], i: number, j: number) => Math.min(...l.map(p => Math.hypot(p[0] - (i + .5) * S, p[1] - (j + .5) * S))) / S;
-const RIVA = C.map((r, j) => r.map((_, i) => vicino(FIUME, i, j))), TORR = C.map((r, j) => r.map((_, i) => vicino(BICIONE.flat(), i, j))), LARGO = C.map((r, j) => r.map((_, i) => vicino(VIALE, i, j)));
+const vicino = (l: [number, number][], i: number, j: number) => { const X = (i + .5) * S, Y = (j + .5) * S; let m = 1e9; for (let k = 0; k < l.length; k += 3) { const a = l[k][0] - X, b = l[k][1] - Y, d = a * a + b * b; if (d < m) m = d; } return Math.sqrt(m) / S; };
+const RIVA = C.map((r, j) => r.map((_, i) => vicino(FIUME, i, j))), TUTTO_BICIONE = BICIONE.flat(), TORR = C.map((r, j) => r.map((_, i) => vicino(TUTTO_BICIONE, i, j))), LARGO = C.map((r, j) => r.map((_, i) => vicino(VIALE, i, j)));
 const piana = (i: number, j: number) => (at(i, j) === POGGIACCIO && LARGO[j][i] < 4.7 + rnd(i, j, 70) * .9) || (at(i, j) === VALLE && LARGO[j][i] < 6 + rnd(i, j, 70) * 1.6 && j > 12);
 /** Dove stanno le case: poche, distanziate e mai addosso alle truppe. */
 const POSTI = LISTA.map((l, t) => { const [cx, cy] = CENTRO[t], o: [number, number][] = [], fitto = TERRITORI[t].tipo !== 'agricolo'; for (const [i, j] of [...l].sort((a, b) => rnd(a[0], a[1], 60) - rnd(b[0], b[1], 60))) { if (at(i + 1, j) !== t || at(i, j - 1) !== t || at(i + 1, j - 1) !== t) continue; if (Math.abs(i + .5 - cx) < 3 && j > cy - 2 && j < cy + 4) continue; if (occupata(i, j, 20) || occupata(i + 1, j, 20) || RIVA[j][i] < 2.2 || LARGO[j][i] < 2.2 || LARGO[j][i + 1] < 2.2) continue; if (o.some(q => Math.abs(q[0] - i) < (fitto ? 4 : 7) && Math.abs(q[1] - j) < (fitto ? 3 : 4))) continue; o.push([i, j]); } return new Set(o.map(q => q[1] * N + q[0])); });
@@ -70,12 +70,13 @@ const polla = () => pezzo('polla', () => tela(16, 13, (r, e) => { e(8, 7, 7, 5, 
 const grano = (k: number) => pezzo('g' + k, () => tela(16, 16, r => { r(0, 0, 16, 16, '#8a5838'); for (let q = 0; q < 4; q++) r(0, q * 4 + 3, 16, 1, '#6f4229'); for (let q = 0; q < 4; q++) for (let h = 0; h < 3; h++) { const a = 1 + q * 4, b = 2 + h * 5; r(a, b, 1, 4, '#5fa53e'); r(a + 1, b, 1, 4, '#8ccf52'); r(a, b - 1, 2, 2, ['#f2cf4a', '#e2583d', '#b98ae0'][k]); } }, false));
 
 export class Mappa {
-  private terra = document.createElement('canvas'); private base = document.createElement('canvas'); private luce = document.createElement('canvas');
+  /** I livelli fissi sono decine di migliaia di rettangolini: li disegna il processore, perché la scheda grafica di un telefono ci si blocca. Alla scheda arriva solo l'immagine finita. */
+  private terra = document.createElement('canvas'); private lavoro = document.createElement('canvas'); private base = document.createElement('canvas'); private luce = document.createElement('canvas');
   private chiaveT = ''; private chiaveB = ''; private s = 1; private x = 0; private y = 0; private w = 1; private h = 1; private dpr = 1; private cx: CanvasRenderingContext2D; private attesa = false;
   g: Partita | null = null; scelto = -1; mete = new Set<number>(); private volo: { da: number; a: number; t: number; p: number } | null = null; private lampo = -1; private segni = new Map<number, [number, number]>();
   alTocco: (i: number) => void = () => {};
   constructor(private cv: HTMLCanvasElement) {
-    this.cx = cv.getContext('2d')!; for (const c of [this.terra, this.base, this.luce]) { c.width = W; c.height = H; }
+    this.cx = cv.getContext('2d')!; for (const c of [this.terra, this.lavoro, this.base, this.luce]) { c.width = W; c.height = H; }
     new ResizeObserver(() => this.misura()).observe(cv.parentElement!); this.gesti(); void document.fonts?.load('20px "Jersey 10"').then(() => this.disegna());
   }
   private misura() {
@@ -112,7 +113,7 @@ export class Mappa {
   }
   /** Erba, selciato e sentieri: cambia solo quando si colonizza. */
   private faiTerra(g: Partita) {
-    const x = this.terra.getContext('2d')!, r = (a: number, b: number, w: number, h: number, c: string) => { x.fillStyle = c; x.fillRect(a, b, w, h); }; x.clearRect(0, 0, W, H);
+    const x = this.terra.getContext('2d', { willReadFrequently: true })!, r = (a: number, b: number, w: number, h: number, c: string) => { x.fillStyle = c; x.fillRect(a, b, w, h); }; x.clearRect(0, 0, W, H);
     for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
       const t = C[j][i]; if (t < 0) continue; const T = TERRITORI[t], q = g.terr[t].tipo, X = i * S, Y = j * S, b = T.speciale === 'caldara' ? '#cfc8b4' : T.speciale === 'rovine' ? '#8fb56a' : t === PIAZZA ? '#cfc0a4' : piana(i, j) ? PRATO.agricolo : PRATO[q]; r(X, Y, S, S, b);
       if (q === 'commerciale' || t === PIAZZA) for (let k = 0; k < 4; k++) for (let h = 0; h < 4; h++) { r(X + k * 4, Y + h * 4, 3, 3, tono(b, [-.08, .12, .02, -.02][(rnd(i * 4 + k, j * 4 + h, 2) * 4) | 0])); r(X + k * 4 + 3, Y + h * 4, 1, 4, tono(b, -.2)); r(X + k * 4, Y + h * 4 + 3, 4, 1, tono(b, -.2)); }
@@ -121,18 +122,18 @@ export class Mappa {
     }
     const P: number[][] = []; VICINI.forEach((l, a) => l.forEach(b => { if (b < a || (g.terr[a].tipo === 'selvaggio' && g.terr[b].tipo === 'selvaggio')) return; const [i, j] = PX[a], [u, w] = PX[b], n = Math.hypot(u - i, w - j) / 1.5; for (let k = 0; k <= n; k++) { const q = k / n, X = i + (u - i) * q + Math.sin(q * 6.28 + a) * 5, Y = j - 2 + (w - j) * q + Math.sin(q * 9.42 + b) * 3 * Math.sin(q * 3.14); const o = at(Math.floor(X / S), Math.floor(Y / S)); if (o >= 0 && o !== OLMATE && LARGO[Math.floor(Y / S)][Math.floor(X / S)] > 1.6 && !(o === SOLFATARA || o === ROVINE || piana(Math.floor(X / S), Math.floor(Y / S)))) P.push([X, Y]); } }));
     const e = (cx: number, cy: number, a: number, b: number) => { for (let q = -Math.ceil(b); q <= b; q++) { const l = a * Math.sqrt(Math.max(0, 1 - (q / b) ** 2)); x.fillRect(Math.round(cx - l), Math.round(cy + q), Math.round(2 * l), 1); } };
-    const dentro = (p: number[]) => at(Math.floor(p[0] / S), Math.floor(p[1] / S)) >= 0, nastro = (l: [number, number][], a: number, c: string, dx = 0, dy = 0) => { x.fillStyle = c; for (const p of l) e(p[0] + dx, p[1] + dy, a, a * .8); };
-    x.save(); x.beginPath(); for (const l of LISTA) for (const [i, j] of l) x.rect(i * S, j * S, S, S); x.clip();
+    const dentro = (p: number[]) => at(Math.floor(p[0] / S), Math.floor(p[1] / S)) >= 0, nastro = (l: [number, number][], a: number, c: string, dx = 0, dy = 0) => { x.fillStyle = c; const salto = a > 7 ? 2 : 1; for (let k = 0; k < l.length; k += salto) e(l[k][0] + dx, l[k][1] + dy, a, a * .8); };
     for (const l of BICIONE) { nastro(l, 9, '#a9b06a'); nastro(l, 7, '#d08244'); nastro(l, 5, '#8fb8a8'); nastro(l, 3.6, '#c4dfd2'); }
     nastro(FIUME, 14, '#8fbf5a'); nastro(FIUME, 11.5, '#c9b184'); nastro(FIUME, 9.5, '#2f6f9c'); nastro(FIUME, 8, '#4a9ccb'); FIUME.forEach((p, k) => { const v = rnd(k, 3, 9); if (v < .16) r(p[0] + (rnd(k, 4) - .5) * 10, p[1] + (rnd(k, 5) - .5) * 7, 4, 1, v < .1 ? '#9fdcf0' : '#3a86b6'); else if (v > .985) { r(p[0] - 1, p[1], 5, 3, '#8a8494'); r(p[0], p[1], 3, 1, '#c4bfcc'); } });
-    x.restore();
+    // il fiume che esce dalla mappa si cancella: niente ritagli, che sui telefoni costano carissimo
+    for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) if (C[j][i] < 0) x.clearRect(i * S, j * S, S, S);
     x.fillStyle = '#a8794a'; for (const p of P) e(p[0], p[1], 4.4, 3.6); x.fillStyle = '#dcb277'; for (const p of P) e(p[0], p[1], 3.4, 2.6); for (const p of P) if (rnd(p[0] | 0, p[1] | 0, 5) < .1) r(p[0] | 0, p[1] | 0, 2, 1, '#c0925a');
     // dove un sentiero incontra il fiume c'è un ponticello di legno
-    let ponte = [-99, -99]; for (const p of P) { if (!dentro(p) || Math.hypot(p[0] - ponte[0], p[1] - ponte[1]) < 70 || !FIUME.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2)) continue; ponte = p; const X = Math.round(p[0]), Y = Math.round(p[1]); r(X - 7, Y - 13, 14, 26, K); for (let k = 0; k < 6; k++) r(X - 6, Y - 12 + k * 4, 12, 3, k % 2 ? '#b98a55' : '#c99c64'); r(X - 7, Y - 13, 2, 26, '#7a4a2c'); r(X + 5, Y - 13, 2, 26, '#7a4a2c'); }
+    let ponte = [-99, -99]; for (const p of P) { if (!dentro(p) || Math.hypot(p[0] - ponte[0], p[1] - ponte[1]) < 70 || RIVA[Math.floor(p[1] / S)][Math.floor(p[0] / S)] > 1.2 || !FIUME.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2)) continue; ponte = p; const X = Math.round(p[0]), Y = Math.round(p[1]); r(X - 7, Y - 13, 14, 26, K); for (let k = 0; k < 6; k++) r(X - 6, Y - 12 + k * 4, 12, 3, k % 2 ? '#b98a55' : '#c99c64'); r(X - 7, Y - 13, 2, 26, '#7a4a2c'); r(X + 5, Y - 13, 2, 26, '#7a4a2c'); }
   }
   /** Tinta di chi possiede, confini marcati, case e boschi. */
   private faiBase(g: Partita) {
-    const x = this.base.getContext('2d')!, r = (a: number, b: number, w: number, h: number, c: string) => { x.fillStyle = c; x.fillRect(a, b, w, h); }; x.clearRect(0, 0, W, H); x.drawImage(this.terra, 0, 0);
+    const x = this.lavoro.getContext('2d', { willReadFrequently: true })!, r = (a: number, b: number, w: number, h: number, c: string) => { x.fillStyle = c; x.fillRect(a, b, w, h); }; x.clearRect(0, 0, W, H); x.drawImage(this.terra, 0, 0);
     const og: [number, () => void][] = [];
     for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
       const t = C[j][i]; if (t < 0) continue; const T = g.terr[t], D = TERRITORI[t], X = i * S, Y = j * S, [c0, c1] = coloriDi(T.di), selv = T.tipo === 'selvaggio';
@@ -172,7 +173,7 @@ export class Mappa {
     for (const p of POSTI_VERI) og.push([p.y - 4, () => { ombra(x, p.x, p.y - 3, p.w * .46, 4); const c = p.f(p.t === MVIRGINIO && èCasa(g, p.t) ? coloriDi(g.terr[p.t].di) : undefined); x.drawImage(c, Math.round(p.x - c.width / 2), Math.round(p.y - c.height)); }]);
     // gli olmi del viale, in due file
     for (let k = 4; k < VIALE.length - 4; k += 9) { const p = VIALE[k], q = VIALE[k + 3], n = Math.hypot(q[0] - p[0], q[1] - p[1]); for (const v of [-1, 1]) { const a = p[0] - v * (q[1] - p[1]) / n * 17, b = p[1] + v * (q[0] - p[0]) / n * 17; og.push([b, () => { ombra(x, a, b, 6, 2); x.drawImage(olmo(), Math.round(a - 8), Math.round(b - 28)); }]); } }
-    og.sort((a, b) => a[0] - b[0]).forEach(o => o[1]());
+    og.sort((a, b) => a[0] - b[0]).forEach(o => o[1]()); const y = this.base.getContext('2d')!; y.clearRect(0, 0, W, H); y.drawImage(this.lavoro, 0, 0);
   }
   aggiorna() {
     const g = this.g; if (!g) return; const a = g.terr.map(t => t.tipo[0]).join(''), b = a + g.terr.map(t => t.di).join(); if (a !== this.chiaveT) { this.chiaveT = a; this.faiTerra(g); } if (b !== this.chiaveB) { this.chiaveB = b; this.faiBase(g); } this.disegna();
