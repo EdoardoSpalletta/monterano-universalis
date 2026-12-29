@@ -129,6 +129,7 @@ export const EN: Record<string, string> = {
   "Non confina con te.": "It does not border you.",
   "Non c'è nessuno a difenderlo.": "Nobody is defending it.",
   "Partono {0} su {1}: tocca una zona gialla per attaccare, una verde per spostarle.": "{0} of {1} moving out: tap a yellow area to attack, a green one to move them.",
+  "Nessun introito": "No income",
   "Porta qui 1 truppa da {0}": "Bring 1 unit here from {0}",
   "Porta qui {0} truppe da {1}": "Bring {0} units here from {1}",
   "Tocca le truppe che vuoi far partire.": "Tap the units you want to send.",

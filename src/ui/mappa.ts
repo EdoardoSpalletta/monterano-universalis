@@ -2,7 +2,7 @@ import { CONTRADE, TERRITORI, UNITA } from '../core/dati.ts';
 import { posti } from '../core/battaglia.ts';
 import CASELLE from '../core/caselle.json' with { type: 'json' };
 import { SPECIALI, VICINI, èCasa, type Partita } from '../core/gioco.ts';
-import { disegno, K, tela, tono } from './sprite.ts'; import { meraviglia } from './figure.ts';
+import { disegno, K, tela, tono } from './sprite.ts'; import { meraviglia } from './figure.ts'; import { convento, diosilla, eremo, sanBonaventura, santEgidio } from './luoghi.ts';
 const { N, M, c: C } = CASELLE as { N: number; M: number; c: number[][] }, S = 16, W = N * S, H = M * S;
 const at = (x: number, y: number) => (x < 0 || y < 0 || x >= N || y >= M ? -1 : C[y][x]);
 const rnd = (a: number, b: number, s = 0) => { let h = (a * 374761393 + b * 668265263 + s * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -13,6 +13,8 @@ const CENTRO = LISTA.map((l, t) => { let b = l[0], m = -1e9; const mx = l.reduce
 const PIAZZA = TERRITORI.findIndex(t => t.nome === 'Piazza del Campo'), MUNICIPIO = [597, 38 * S + 11], FONTANA = [604, 39 * S + 13]; CENTRO[PIAZZA] = [34, 38];
 /** Le Olmate: le truppe a sinistra, il viale libero a destra. */
 const OLMATE = TERRITORI.findIndex(t => t.nome === 'Le Olmate'); CENTRO[OLMATE] = [59, 17];
+const T_ = (n: string) => TERRITORI.findIndex(t => t.nome === n), EREMO = T_('Eremo'), CONVENTO = T_('Il Convento'), MVIRGINIO = T_('Montevirginio'), ROVINE = T_('Rovine di Monterano'), SOLFATARA = T_('Solfatara'), VALLE = T_('Valle del Mignone');
+CENTRO[EREMO] = [44, 24]; CENTRO[CONVENTO] = [57, 13]; CENTRO[MVIRGINIO] = [58, 22]; CENTRO[ROVINE] = [12, 39]; CENTRO[T_('Palazzo Altieri')] = [63, 7]; CENTRO[SOLFATARA] = [17, 45];
 const PX = CENTRO.map(([x, y], t) => [x * S + (t === PIAZZA ? 14 : t === OLMATE ? 13 : 8), y * S + 13] as [number, number]);
 /** Curva morbida per i punti dati (in caselle), un punto ogni pochi pixel. */
 const curva = (p: number[][]) => { const o: [number, number][] = []; for (let i = 0; i < p.length - 1; i++) { const [a, b, c, d] = [p[i - 1] ?? p[i], p[i], p[i + 1], p[i + 2] ?? p[i + 1]], n = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * S / 2); for (let k = 0; k < n; k++) { const t = k / n, f = (q: number) => .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t ** 3); o.push([f(0) * S, f(1) * S]); } } return o; };
@@ -20,12 +22,24 @@ const curva = (p: number[][]) => { const o: [number, number][] = []; for (let i 
 const FIUME = curva([[35, 4], [35.5, 6.5], [34, 9], [35.5, 11.5], [33.5, 14], [29, 14.6], [25.5, 16.8], [21, 16], [17.5, 17.6], [15.6, 21], [12, 22.6], [10.6, 26], [7.4, 28.6], [8.2, 32], [6, 35], [6.8, 38.5], [4.4, 41.4], [2.4, 42.4], [-1, 43.2]]);
 /** Le Olmate: il viale da Montevirginio al Convento, due file di olmi e un po' di pianura verso il Poggiaccio. */
 const POGGIACCIO = TERRITORI.findIndex(t => t.nome === 'Poggiaccio');
-const VIALE = curva([[61.1, 22.4], [61.4, 20.4], [61.8, 18], [62, 16], [62, 13.6]]);
+const VIALE = curva([[61.3, 23.8], [61.6, 21.4], [62, 18.6], [62.2, 16], [62.2, 13.4]]);
+/** Il Bicione: nasce sopra la Diosilla, fa il salto e gira sotto Monterano fino al Mignone. */
+const BICIONE = [curva([[19.6, 34], [18.4, 35], [18.6, 36.4], [17.9, 38]]), curva([[17.9, 40.4], [19.4, 41.6], [20.6, 43.6], [20, 46], [18, 47.9], [15, 48.9], [11.4, 48.8], [8.8, 48.2], [7.4, 46.2], [6.6, 44.2], [5, 42.4], [4.2, 41.6]])];
+/** I posti veri disegnati sulla mappa: centro e base in pixel, misure dello sprite. */
+type Posto = { t: number; x: number; y: number; w: number; h: number; f: (casa?: [string, string]) => HTMLCanvasElement };
+const POSTI_VERI: Posto[] = [
+  { t: EREMO, x: 50.6 * S, y: 26.4 * S, w: 72, h: 58, f: () => pezzo('eremo', eremo) },
+  { t: MVIRGINIO, x: 56.3 * S, y: 22 * S, w: 48, h: 60, f: c => pezzo('egidio' + (c ?? ''), () => santEgidio(c)) },
+  { t: ROVINE, x: 11.9 * S, y: 47.4 * S, w: 66, h: 56, f: () => pezzo('bonaventura', sanBonaventura) },
+  { t: CONVENTO, x: 62.6 * S, y: 13.4 * S, w: 74, h: 54, f: () => pezzo('convento', convento) },
+  { t: SOLFATARA, x: 17.9 * S, y: 40.6 * S, w: 62, h: 52, f: () => pezzo('diosilla', diosilla) }];
+/** Vero se un oggetto con la base in questa casella finirebbe sopra o sotto uno dei posti veri. */
+const occupata = (i: number, j: number, m = 8) => { const X = i * S + 8, Y = j * S + 11; return POSTI_VERI.some(p => Math.abs(X - p.x) < p.w / 2 + m && Y > p.y - p.h + 6 && Y < p.y + 26); };
 const vicino = (l: [number, number][], i: number, j: number) => Math.min(...l.map(p => Math.hypot(p[0] - (i + .5) * S, p[1] - (j + .5) * S))) / S;
-const RIVA = C.map((r, j) => r.map((_, i) => vicino(FIUME, i, j))), LARGO = C.map((r, j) => r.map((_, i) => vicino(VIALE, i, j)));
-const piana = (i: number, j: number) => at(i, j) === POGGIACCIO && LARGO[j][i] < 5;
+const RIVA = C.map((r, j) => r.map((_, i) => vicino(FIUME, i, j))), TORR = C.map((r, j) => r.map((_, i) => vicino(BICIONE.flat(), i, j))), LARGO = C.map((r, j) => r.map((_, i) => vicino(VIALE, i, j)));
+const piana = (i: number, j: number) => (at(i, j) === POGGIACCIO && LARGO[j][i] < 4.7 + rnd(i, j, 70) * .9) || (at(i, j) === VALLE && LARGO[j][i] < 6 + rnd(i, j, 70) * 1.6 && j > 12);
 /** Dove stanno le case: poche, distanziate e mai addosso alle truppe. */
-const POSTI = LISTA.map((l, t) => { const [cx, cy] = CENTRO[t], o: [number, number][] = [], fitto = TERRITORI[t].tipo !== 'agricolo'; for (const [i, j] of [...l].sort((a, b) => rnd(a[0], a[1], 60) - rnd(b[0], b[1], 60))) { if (at(i + 1, j) !== t || at(i, j - 1) !== t || at(i + 1, j - 1) !== t) continue; if (Math.abs(i + .5 - cx) < 3 && j > cy - 2 && j < cy + 4) continue; if (RIVA[j][i] < 2.2 || LARGO[j][i] < 2.2 || LARGO[j][i + 1] < 2.2) continue; if (o.some(q => Math.abs(q[0] - i) < (fitto ? 4 : 7) && Math.abs(q[1] - j) < (fitto ? 3 : 4))) continue; o.push([i, j]); } return new Set(o.map(q => q[1] * N + q[0])); });
+const POSTI = LISTA.map((l, t) => { const [cx, cy] = CENTRO[t], o: [number, number][] = [], fitto = TERRITORI[t].tipo !== 'agricolo'; for (const [i, j] of [...l].sort((a, b) => rnd(a[0], a[1], 60) - rnd(b[0], b[1], 60))) { if (at(i + 1, j) !== t || at(i, j - 1) !== t || at(i + 1, j - 1) !== t) continue; if (Math.abs(i + .5 - cx) < 3 && j > cy - 2 && j < cy + 4) continue; if (occupata(i, j, 20) || occupata(i + 1, j, 20) || RIVA[j][i] < 2.2 || LARGO[j][i] < 2.2 || LARGO[j][i + 1] < 2.2) continue; if (o.some(q => Math.abs(q[0] - i) < (fitto ? 4 : 7) && Math.abs(q[1] - j) < (fitto ? 3 : 4))) continue; o.push([i, j]); } return new Set(o.map(q => q[1] * N + q[0])); });
 const PRATO = { commerciale: '#d9bf8d', urbanizzato: '#8cc860', agricolo: '#a3cb58', selvaggio: '#4f9a48' } as const;
 /** Quanto è lontana la pedina più vicina: decide se c'è posto per la figura o solo per il numero. */
 const ARIA = PX.map((a, i) => Math.min(...PX.map((b, k) => (k === i ? 1e9 : Math.hypot(a[0] - b[0], (a[1] - b[1]) * 1.15)))));
@@ -52,7 +66,6 @@ const municipio = () => pezzo('municipio', () => tela(44, 40, r => { const m = '
   r(19, 13, 6, 9, f); r(20, 14, 4, 8, '#5a3a3c'); r(16, 21, 12, 1, '#fff8e4'); r(16, 19, 12, 1, K); for (let i = 0; i < 6; i++) r(16 + i * 2, 20, 1, 1, K); r(18, 28, 8, 10, o); r(19, 27, 6, 11, o); r(19, 29, 6, 9, '#4a2c22'); r(20, 28, 4, 1, '#4a2c22');
   r(17, 12, 1, 8, '#6a5f63'); r(12, 12, 2, 4, '#2f9a4c'); r(14, 12, 1, 4, '#ffffff'); r(15, 12, 2, 4, '#d3302f'); r(26, 12, 1, 8, '#6a5f63'); r(27, 12, 5, 4, '#2a4fae'); r(29, 13, 1, 1, '#ffd23f'); r(28, 14, 3, 1, '#ffd23f'); }));
 const fontana = () => pezzo('fontana', () => tela(22, 20, (r, e) => { e(11, 14, 10, 4.500, '#8f8674'); e(11, 13, 9.500, 4, '#c9bfa6'); e(11, 13, 7.500, 2.800, '#4f9cc8'); e(10, 12.500, 5, 1.500, '#9fdcf0'); r(10, 6, 3, 7, '#a39880'); e(11.500, 5.500, 6, 2, '#a39880'); e(11.500, 5, 5, 1.200, '#9fdcf0'); r(11, 1, 1, 4, '#d8f4fa'); r(6, 6, 1, 6, '#d8f4fa'); r(16, 6, 1, 6, '#d8f4fa'); }));
-const rovina = (k: number) => pezzo('r' + k, () => tela(30, 34, r => { const a = '#cdc2ac', b = '#a39880'; r(3, 8, 5, 24, a); r(6, 8, 2, 24, b); r(21, k ? 8 : 16, 5, k ? 24 : 16, a); r(24, k ? 8 : 16, 2, k ? 24 : 16, b); if (k) { r(2, 3, 25, 5, a); r(2, 7, 25, 1, b); r(9, 8, 3, 2, a); r(18, 8, 3, 2, a); } for (const [x, y] of [[3, 14], [21, 22], [4, 24], [22, 28]]) r(x, y, 3, 1, b); r(4, 5, 2, 2, '#6fae5a'); r(3, 28, 4, 2, '#6fae5a'); r(11, 30, 4, 2, b); }));
 const polla = () => pezzo('polla', () => tela(16, 13, (r, e) => { e(8, 7, 7, 5, '#8a8272'); e(8, 7, 5.600, 3.800, '#4fc0bc'); e(7, 6, 2.800, 1.500, '#c8f2ea'); r(10, 8, 2, 1, '#fff'); }));
 const grano = (k: number) => pezzo('g' + k, () => tela(16, 16, r => { r(0, 0, 16, 16, '#8a5838'); for (let q = 0; q < 4; q++) r(0, q * 4 + 3, 16, 1, '#6f4229'); for (let q = 0; q < 4; q++) for (let h = 0; h < 3; h++) { const a = 1 + q * 4, b = 2 + h * 5; r(a, b, 1, 4, '#5fa53e'); r(a + 1, b, 1, 4, '#8ccf52'); r(a, b - 1, 2, 2, ['#f2cf4a', '#e2583d', '#b98ae0'][k]); } }, false));
 
@@ -106,10 +119,11 @@ export class Mappa {
       else { for (let k = 0; k < 6; k++) { const a = X + (rnd(i, j, k) * 14 | 0), h = Y + (rnd(i, j, k + 20) * 13 | 0); r(a, h + 1, 1, 2, tono(b, -.18)); r(a + 1, h, 1, 3, tono(b, .22)); r(a + 2, h + 1, 1, 2, tono(b, -.18)); }
         if (rnd(i, j, 44) < .13) { const a = X + 5 + (rnd(i, j, 45) * 6 | 0), h = Y + 5 + (rnd(i, j, 46) * 6 | 0), c = ['#ffe27a', '#f59ac0', '#ffffff'][rnd(i, j, 47) * 3 | 0]; r(a - 1, h, 3, 1, c); r(a, h - 1, 1, 3, c); r(a, h, 1, 1, '#d8862f'); } }
     }
-    const P: number[][] = []; VICINI.forEach((l, a) => l.forEach(b => { if (b < a || (g.terr[a].tipo === 'selvaggio' && g.terr[b].tipo === 'selvaggio')) return; const [i, j] = PX[a], [u, w] = PX[b], n = Math.hypot(u - i, w - j) / 1.5; for (let k = 0; k <= n; k++) { const q = k / n, X = i + (u - i) * q + Math.sin(q * 6.28 + a) * 5, Y = j - 2 + (w - j) * q + Math.sin(q * 9.42 + b) * 3 * Math.sin(q * 3.14); const o = at(Math.floor(X / S), Math.floor(Y / S)); if (o >= 0 && o !== OLMATE && LARGO[Math.floor(Y / S)][Math.floor(X / S)] > 1.6) P.push([X, Y]); } }));
+    const P: number[][] = []; VICINI.forEach((l, a) => l.forEach(b => { if (b < a || (g.terr[a].tipo === 'selvaggio' && g.terr[b].tipo === 'selvaggio')) return; const [i, j] = PX[a], [u, w] = PX[b], n = Math.hypot(u - i, w - j) / 1.5; for (let k = 0; k <= n; k++) { const q = k / n, X = i + (u - i) * q + Math.sin(q * 6.28 + a) * 5, Y = j - 2 + (w - j) * q + Math.sin(q * 9.42 + b) * 3 * Math.sin(q * 3.14); const o = at(Math.floor(X / S), Math.floor(Y / S)); if (o >= 0 && o !== OLMATE && LARGO[Math.floor(Y / S)][Math.floor(X / S)] > 1.6 && !(o === SOLFATARA || o === ROVINE || piana(Math.floor(X / S), Math.floor(Y / S)))) P.push([X, Y]); } }));
     const e = (cx: number, cy: number, a: number, b: number) => { for (let q = -Math.ceil(b); q <= b; q++) { const l = a * Math.sqrt(Math.max(0, 1 - (q / b) ** 2)); x.fillRect(Math.round(cx - l), Math.round(cy + q), Math.round(2 * l), 1); } };
     const dentro = (p: number[]) => at(Math.floor(p[0] / S), Math.floor(p[1] / S)) >= 0, nastro = (l: [number, number][], a: number, c: string, dx = 0, dy = 0) => { x.fillStyle = c; for (const p of l) e(p[0] + dx, p[1] + dy, a, a * .8); };
     x.save(); x.beginPath(); for (const l of LISTA) for (const [i, j] of l) x.rect(i * S, j * S, S, S); x.clip();
+    for (const l of BICIONE) { nastro(l, 9, '#a9b06a'); nastro(l, 7, '#d08244'); nastro(l, 5, '#8fb8a8'); nastro(l, 3.6, '#c4dfd2'); }
     nastro(FIUME, 14, '#8fbf5a'); nastro(FIUME, 11.5, '#c9b184'); nastro(FIUME, 9.5, '#2f6f9c'); nastro(FIUME, 8, '#4a9ccb'); FIUME.forEach((p, k) => { const v = rnd(k, 3, 9); if (v < .16) r(p[0] + (rnd(k, 4) - .5) * 10, p[1] + (rnd(k, 5) - .5) * 7, 4, 1, v < .1 ? '#9fdcf0' : '#3a86b6'); else if (v > .985) { r(p[0] - 1, p[1], 5, 3, '#8a8494'); r(p[0], p[1], 3, 1, '#c4bfcc'); } });
     x.restore();
     x.fillStyle = '#a8794a'; for (const p of P) e(p[0], p[1], 4.4, 3.6); x.fillStyle = '#dcb277'; for (const p of P) e(p[0], p[1], 3.4, 2.6); for (const p of P) if (rnd(p[0] | 0, p[1] | 0, 5) < .1) r(p[0] | 0, p[1] | 0, 2, 1, '#c0925a');
@@ -135,16 +149,17 @@ export class Mappa {
     for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const t = C[j][i]; if (t < 0) continue; const T = g.terr[t], c0 = T.di < 0 ? (T.tipo === 'selvaggio' && !TERRITORI[t].speciale ? '#1f4a2c' : '#7a5a3c') : coloriDi(T.di)[0]; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const n = at(i + a, j + b); if (n === t || at(i + a, j) !== t || at(i, j + b) !== t) continue; const am = n >= 0 && T.di >= 0 && g.terr[n].di === T.di, w = am ? 3 : T.di < 0 ? 4 : 6, X = i * S + (a > 0 ? S - w : 0), Y = j * S + (b > 0 ? S - w : 0); r(X, Y, w, w, c0); { const k = am ? 1 : 2; r(a > 0 ? i * S + S - k : i * S, b > 0 ? j * S + S - k : j * S, k, k, K); } } }
     for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
       const t = C[j][i]; if (t < 0) continue; const T = g.terr[t], D = TERRITORI[t], X = i * S, Y = j * S + 11, R = rnd(i, j, 1), st = (a: number, b: number) => at(i + a, j + b) === t, [cx, cy] = CENTRO[t], vic = Math.abs(cx - i) < 2 && j >= cy - 1 && j <= cy + 1, su = st(0, -1);
-      const liscio = RIVA[j][i] < 1.5 || RIVA[Math.max(0, j - 1)][i] < 1.1, metti = (c: HTMLCanvasElement, a: number, b = Y, om = 0) => og.push([b, () => { if (om) ombra(x, a, b, om, 3); x.drawImage(c, Math.round(a - c.width / 2), Math.round(b - c.height + 2)); }]);
-      if (èCasa(g, t) && i === CASE[t][0] && j === CASE[t][1]) { metti(campanile(tettoDi(T.di, 1), coloriDi(T.di)[1]), X + 8, Y, 9); continue; }
+      const liscio = TORR[j][i] < 1.05 || RIVA[j][i] < 1.5 || RIVA[Math.max(0, j - 1)][i] < 1.1, metti = (c: HTMLCanvasElement, a: number, b = Y, om = 0) => og.push([b, () => { if (om) ombra(x, a, b, om, 3); x.drawImage(c, Math.round(a - c.width / 2), Math.round(b - c.height + 2)); }]);
+      if (t !== MVIRGINIO && èCasa(g, t) && i === CASE[t][0] && j === CASE[t][1]) { metti(campanile(tettoDi(T.di, 1), coloriDi(T.di)[1]), X + 8, Y, 9); continue; }
       if (D.speciale && Math.abs(i - cx) < 4 && j > cy - 6 && j < cy + 3) continue; // qui sta la meraviglia
-      if (èCasa(g, t) && Math.abs(i - CASE[t][0]) < 2 && j === CASE[t][1]) continue;
+      if (t !== MVIRGINIO && èCasa(g, t) && Math.abs(i - CASE[t][0]) < 2 && j === CASE[t][1]) continue;
+      if (occupata(i, j)) continue;
       if (t === PIAZZA) continue;
       if (vic || liscio || LARGO[j][i] < 1.7 || t === OLMATE) continue;
       if (piana(i, j)) { if (R > .9 && LARGO[j][i] > 3) metti(albero(1), X + 8, Y, 7); continue; }
       if (D.speciale === 'caldara') { if (R < .3) metti(polla(), X + 8); else if (R > .92) metti(sasso(), X + 8); continue; }
-      if (D.speciale === 'rovine') { if (R < .24 && su && st(1, 0) && st(-1, 0)) metti(rovina(R < .1 ? 1 : 0), X + 8, Y, 11); else if (R > .82 && su) metti(albero(1), X + 8, Y, 7); continue; }
-      if (T.tipo === 'selvaggio') { if (R < .74 && su) metti(albero(rnd(i, j, 4) < .55 ? 0 : 1), X + 8 + (st(1, 0) && st(-1, 0) ? (rnd(i, j, 7) * 7 | 0) - 3 : 0), Y, 7); else if (R > .9) metti(sasso(), X + 8); }
+      if (D.speciale === 'rovine') { if (R > .82 && su) metti(albero(1), X + 8, Y, 7); continue; }
+      if (T.tipo === 'selvaggio') { const rado = t === EREMO ? .42 : t === SOLFATARA ? .5 : .74; if (t === SOLFATARA && R > .82 && R < .9 && TORR[j][i] < 7) { metti(polla(), X + 8); continue; } if (R < rado && su) metti(albero(rnd(i, j, 4) < .55 ? 0 : 1), X + 8 + (st(1, 0) && st(-1, 0) ? (rnd(i, j, 7) * 7 | 0) - 3 : 0), Y, 7); else if (R > .9) metti(sasso(), X + 8); }
       else if (T.tipo === 'agricolo') { if (st(1, 0) && st(-1, 0) && su && st(0, 1) && ((i >> 2) + (j >> 2)) % 2 === 0) og.push([Y - 14, () => x.drawImage(grano(((i >> 2) * 7 + (j >> 2) * 3) % 3), X, j * S)]); else if (R > .82 && su) metti(albero(R > .94 ? 2 : 1), X + 8, Y, 7); else if (POSTI[t].has(j * N + i) && R < .8) metti(casa(tettoDi(T.di, 1), 1, true), X + 16, Y, 15); }
       else if (T.tipo === 'commerciale' && R < .13 && su && (i + j) % 2 === 0 && ![0, 1, 2].some(b => [-2, -1, 0, 1].some(h => POSTI[t].has((j - 1 + b) * N + i + h)))) metti(banco(T.di < 0 ? '#c0303a' : tettoDi(T.di, 1)), X + 8, Y, 9);
       else if (POSTI[t].has(j * N + i)) metti(casa(tettoDi(T.di, rnd(i, j, 8)), rnd(i, j, 3) * 3 | 0, R < .5), X + 16, Y, 15);
@@ -154,6 +169,7 @@ export class Mappa {
     // il viale delle Olmate passa sopra i confini: è una strada sola
     const strada = (a: number, c: string) => { x.fillStyle = c; for (const p of VIALE) for (let q = -4; q <= 4; q++) { const l = a * Math.sqrt(1 - (q / 5) ** 2); x.fillRect(Math.round(p[0] - l), Math.round(p[1] + q), Math.round(2 * l), 1); } };
     strada(9, '#a8794a'); strada(7.6, '#e6c78f'); VIALE.forEach((p, k) => { if (k % 5 === 0) { r(Math.round(p[0]) - 4, Math.round(p[1]), 2, 1, '#c79b62'); r(Math.round(p[0]) + 3, Math.round(p[1]) + 2, 2, 1, '#f3dcae'); } });
+    for (const p of POSTI_VERI) og.push([p.y - 4, () => { ombra(x, p.x, p.y - 3, p.w * .46, 4); const c = p.f(p.t === MVIRGINIO && èCasa(g, p.t) ? coloriDi(g.terr[p.t].di) : undefined); x.drawImage(c, Math.round(p.x - c.width / 2), Math.round(p.y - c.height)); }]);
     // gli olmi del viale, in due file
     for (let k = 4; k < VIALE.length - 4; k += 9) { const p = VIALE[k], q = VIALE[k + 3], n = Math.hypot(q[0] - p[0], q[1] - p[1]); for (const v of [-1, 1]) { const a = p[0] - v * (q[1] - p[1]) / n * 17, b = p[1] + v * (q[0] - p[0]) / n * 17; og.push([b, () => { ombra(x, a, b, 6, 2); x.drawImage(olmo(), Math.round(a - 8), Math.round(b - 28)); }]); } }
     og.sort((a, b) => a[0] - b[0]).forEach(o => o[1]());

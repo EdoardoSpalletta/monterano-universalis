@@ -25,6 +25,12 @@ tieni.forEach((r, y) => r.forEach((t, x) => { if (at(x, y) !== t) muta(x, y, t);
 const TT = (n: string) => TERRITORI.findIndex(t => t.nome === n);
 for (const [x, y] of [[37, 37], [38, 37], [37, 38], [38, 38], [37, 39], [38, 39]]) metti(x, y, TT('Piazza del Campo'));
 for (const [x, y] of [[40, 37], [40, 38], [39, 39], [39, 40]]) metti(x, y, TT('I Bravi'));
+// seconda mano: strisce [riga, da x, a x, territorio] per far posto a sprite e viale
+const riga = (y: number, a: number, b: number, t: string) => { for (let x = a; x <= b; x++) metti(x, y, TT(t)); };
+for (let y = 27; y < 35; y++) for (let x = 11; x < 14; x++) if (at(x, y) === TT('Rovine di Monterano')) metti(x, y, TT('Valle del Mignone'));
+riga(11, 59, 66, 'Il Convento'); riga(12, 53, 66, 'Il Convento'); riga(13, 54, 66, 'Il Convento'); riga(14, 55, 66, 'Il Convento');
+riga(15, 60, 63, 'Le Olmate'); riga(16, 60, 63, 'Le Olmate'); riga(17, 59, 62, 'Le Olmate'); riga(18, 60, 62, 'Le Olmate'); riga(19, 61, 62, 'Le Olmate'); riga(20, 61, 62, 'Le Olmate');
+for (let y = 12; y < 15; y++) riga(y, 67, 70, 'Monte Raschio'); riga(15, 66, 70, 'Poggiaccio'); riga(16, 66, 70, 'Poggiaccio'); riga(17, 66, 69, 'Poggiaccio');
 const manca = [...voluti].filter(k => !lati.get(k)), troppi = [...lati].filter(([k, n]) => n > 0 && !voluti.has(k)).map(q => q[0]), nome = (k: number) => TERRITORI[(k / 100) | 0].nome + '–' + TERRITORI[k % 100].nome;
 console.log('costo finale', costo().toFixed(1), '| mancano', manca.map(nome), '| di troppo', troppi.map(nome), '| spezzati', TERRITORI.filter((_, i) => pezzi(i).length !== 1).map(t => t.nome), '| più piccoli', area.map((a, i) => [a, TERRITORI[i].nome] as const).sort((a, b) => a[0] - b[0]).slice(0, 5).join(' '));
 writeFileSync('src/core/caselle.json', '{"N":' + N + ',"M":' + M + ',"v":' + JSON.stringify(VICINI) + ',"c":[\n' + c.map(r => JSON.stringify(r)).join(',\n') + '\n]}\n');
