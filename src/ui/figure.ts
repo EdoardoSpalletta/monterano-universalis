@@ -54,48 +54,6 @@ export const bigonzoCorsa = (a: string, b: string, forestieri = false) => tela(6
   om(0, 23, false, 1, 0); om(49, 23, false, 0, 1); r(0, 31, 60, 2, '#e0ae66'); r(0, 33, 60, 1, '#94632f'); r(7, 30, 3, 3, forestieri ? '#7a4a2e' : PELLE); r(56, 30, 3, 3, forestieri ? '#b87a4c' : PELLE);
 });
 
-/** Lello: canottiera, muscoli e una balestra grande che si riconosce. */
-export const lello = (a: string, b: string) => tela(46, 38, (r, e) => {
-  r(11, 27, 4, 7, '#2f3d55'); r(18, 27, 4, 7, '#2f3d55'); r(9, 34, 6, 2, '#3a2430'); r(18, 34, 6, 2, '#3a2430');
-  r(10, 16, 13, 12, '#ffffff'); r(20, 16, 3, 12, '#d4d4e2'); r(10, 25, 13, 3, a); r(10, 27, 13, 1, b); r(11, 14, 2, 3, '#ffffff'); r(19, 14, 2, 3, '#ffffff'); r(13, 14, 6, 3, PELLE);
-  e(8.500, 18, 3.500, 3.500, PELLE); r(6, 19, 4, 5, PELLE); r(7, 23, 5, 3, PELLE); r(6, 17, 2, 1, '#ffdcb8');
-  r(11, 4, 11, 10, PELLE); r(11, 12, 11, 2, tono(PELLE, -.18)); r(15, 7, 2, 2, K); r(20, 7, 2, 2, K); r(14, 5, 3, 1, '#5a3a2a'); r(19, 5, 3, 1, '#5a3a2a'); r(16, 11, 5, 1, '#a85a4a'); r(12, 5, 2, 1, '#ffe2c4'); r(10, 8, 1, 3, PELLE);
-  // balestra di profilo, puntata a destra: calcio largo, fusto, arco corto e grosso, corda tirata, dardo, staffa e grilletto
-  const L = '#a8622e', S = '#6b3a1e', M = '#dfe5ee'; r(8, 20, 5, 9, L); r(8, 20, 1, 9, S); r(12, 21, 4, 6, L); r(8, 28, 5, 1, S); r(15, 21, 22, 4, L); r(15, 21, 22, 1, '#d0925a'); r(15, 24, 22, 1, S);
-  r(22, 25, 1, 4, '#4a4d5c'); r(20, 28, 2, 1, '#4a4d5c'); r(18, 25, 1, 3, '#4a4d5c'); r(26, 18, 3, 3, '#4a4d5c'); r(27, 17, 1, 1, '#4a4d5c');
-  arto(e, [[37, 23, 2.200], [36, 17, 1.800], [32, 13, 1.300]], '#8a93a6'); arto(e, [[37, 23, 2.200], [36, 29, 1.800], [32, 33, 1.300]], '#69718a'); r(36, 16, 1, 6, '#eef2fa'); r(35, 21, 5, 5, '#4a4d5c'); r(36, 22, 3, 1, '#8a93a6');
-  for (let i = 0; i <= 7; i++) { r(31 - Math.round(i * .5), 13 + i, 1, 1, '#fff6da'); r(31 - Math.round(i * .5), 33 - i, 1, 1, '#fff6da'); }
-  r(28, 19, 12, 2, '#f0cf8a'); r(40, 18, 2, 4, M); r(42, 19, 1, 2, '#ffffff'); r(28, 18, 3, 1, a); r(28, 21, 3, 1, a); r(40, 24, 3, 1, '#4a4d5c'); r(43, 21, 1, 4, '#4a4d5c');
-  r(17, 23, 4, 4, PELLE); r(22, 17, 3, 4, PELLE); r(29, 22, 4, 4, PELLE); // mani
-});
-
-/** Zi Zampa: cappello, baffi bianchi, organetto e note in aria. */
-export const ziZampa = (a: string, b: string) => tela(38, 35, (r0, e0) => {
-  const r: R = (x, y, w, h, c) => r0(x + 2, y + 1, w, h, c); void e0;
-  r(11, 25, 3, 6, '#5a4a3c'); r(17, 25, 3, 6, '#5a4a3c'); r(9, 30, 5, 2, '#3a2430'); r(17, 30, 5, 2, '#3a2430'); r(10, 15, 12, 11, '#fff1d6'); r(10, 15, 3, 11, '#6a4a34'); r(19, 15, 3, 11, '#4f3526'); r(14, 14, 4, 2, a); r(15, 16, 2, 2, b);
-  r(11, 6, 10, 9, PELLE); r(11, 13, 10, 2, tono(PELLE, -.18)); r(14, 8, 1, 2, K); r(18, 8, 1, 2, K); r(15, 10, 2, 1, '#d98a6a'); r(12, 11, 8, 2, '#f4f4f8'); r(15, 13, 3, 1, '#7a2430'); r(10, 7, 2, 4, '#e4e4ee'); r(20, 7, 2, 4, '#e4e4ee');
-  r(8, 5, 16, 2, '#4a3a30'); r(11, 1, 10, 4, '#5f4a3a'); r(11, 4, 10, 1, a); r(20, 0, 2, 4, b);
-  // organetto aperto
-  const m = '#c0303a'; r(4, 17, 5, 9, m); r(4, 17, 5, 1, '#f08070'); r(5, 19, 1, 1, '#ffe38a'); r(5, 21, 1, 1, '#ffe38a'); r(5, 23, 1, 1, '#ffe38a'); r(23, 17, 5, 9, m); r(23, 17, 5, 1, '#f08070'); for (const y of [19, 21, 23]) r(26, y, 1, 1, '#ffe38a'); for (let i = 0; i < 14; i++) r(9 + i, 18 + (i % 2), 1, 7, i % 2 ? '#2f2636' : '#f6e8c8'); r(9, 18, 14, 1, '#ffd23f');
-  r(2, 19, 3, 4, PELLE); r(27, 20, 3, 4, PELLE);
-  for (const [x, y, c] of [[25, 9, a], [29, 3, b], [2, 8, a]] as [number, number, string][]) { r(x + 2, y - 3, 1, 5, c); r(x + 3, y - 3, 2, 1, c); r(x, y + 1, 3, 2, c); }
-});
-
-/** Il Verolano: barba, camicia di flanella aperta sulla canottiera, ascia in spalla. */
-export const verolano = (a: string, b: string) => tela(42, 38, (r, e) => {
-  const F = '#b52a30', f = '#6f1a26', B = '#7a4222', H = '#54301c';
-  for (let i = 0; i < 24; i++) r(33 - Math.round(i * .38), 7 + i, 2, 1, i % 6 ? '#b9824a' : '#8a5a30'); // manico
-  r(11, 28, 5, 6, '#3f5a86'); r(18, 28, 5, 6, '#35496e'); r(9, 33, 7, 3, '#5a3a24'); r(18, 33, 7, 3, '#5a3a24');
-  r(9, 16, 16, 13, '#ffffff'); r(14, 26, 6, 2, '#dcdce8'); r(9, 28, 16, 1, '#3a2430'); r(16, 28, 2, 1, '#ffd23f');
-  for (const x0 of [5, 21]) for (let y = 0; y < 13; y++) for (let x = 0; x < 8; x++) { if (x0 === 5 ? x > 6 : x < 1) continue; const q = (x % 4 === 1 ? 1 : 0) + (y % 4 === 1 ? 1 : 0); r(x0 + x, 16 + y, 1, 1, q === 2 ? '#2b1a26' : q ? f : F); } r(11, 16, 1, 12, '#e8606a'); r(22, 16, 1, 12, '#8a2030');
-  r(3, 18, 4, 7, F); r(3, 20, 4, 1, f); r(3, 24, 4, 4, PELLE); r(26, 18, 4, 5, F); r(26, 20, 4, 1, f); r(24, 22, 5, 4, PELLE);
-  r(11, 5, 12, 11, PELLE); r(14, 8, 2, 2, K); r(19, 8, 2, 2, K); r(13, 6, 3, 1, H); r(19, 6, 3, 1, H); r(16, 9, 2, 2, '#e09a6c');
-  r(10, 11, 14, 5, B); r(11, 15, 12, 3, B); r(13, 18, 8, 2, B); r(15, 20, 4, 1, B); r(10, 7, 2, 5, B); r(22, 7, 2, 5, B); r(14, 11, 6, 1, H); r(15, 13, 4, 1, '#8a3a34'); for (const [x, y] of [[12, 14], [20, 15], [14, 17], [18, 18]]) r(x, y, 2, 1, '#a8683c');
-  r(10, 2, 14, 4, a); r(10, 5, 14, 2, b); r(12, 1, 10, 1, a); r(10, 3, 14, 1, tono(a, .2)); // berretto di contrada
-  // ascia
-  r(31, 2, 5, 8, '#aab4c4'); r(36, 1, 3, 11, '#dfe6f0'); r(39, 2, 1, 9, '#ffffff'); r(28, 4, 3, 4, '#7a8496'); r(32, 3, 3, 1, '#dfe6f0');
-});
-
 /* ---------- le meraviglie ---------- */
 export type Luogo = 'rovine' | 'caldara' | 'altieri';
 const rnd = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };

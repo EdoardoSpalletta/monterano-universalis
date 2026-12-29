@@ -1,5 +1,5 @@
 // Personaggi in pixel art, disegnati con forme piene: il contorno scuro si aggiunge da solo.
-import type { UnitaId } from '../core/dati.ts'; import { bigonzoCorsa, leoneBernini, lello, leoneRampante, verolano, ziZampa } from './figure.ts'; import { TRUPPE } from './truppe.ts';
+import type { UnitaId } from '../core/dati.ts'; import { bigonzoCorsa, leoneBernini, leoneRampante } from './figure.ts'; import { TRUPPE } from './truppe.ts';
 export const K = '#2b1a26';
 const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 export const mescola = (a: string, b: string, k: number) => { const A = hex(a), B = hex(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
@@ -16,7 +16,7 @@ export function tela(w: number, h: number, f: (r: R, e: E, x: CanvasRenderingCon
   x.putImageData(d, 0, 0); return c;
 }
 /** Eroi, Bigonzo e Leoni stanno in figure.ts, tutti gli altri in truppe.ts. x = esperto, o coi portatori forestieri. */
-const D = (t: UnitaId): (a: string, b: string, x?: boolean) => HTMLCanvasElement => TRUPPE[t] ?? ({ bigonzo: bigonzoCorsa, leone: leoneRampante, lillo: lello, zampa: ziZampa, verolano, bernini: leoneBernini } as Record<string, (a: string, b: string, x?: boolean) => HTMLCanvasElement>)[t];
+const D = (t: UnitaId): (a: string, b: string, x?: boolean) => HTMLCanvasElement => TRUPPE[t] ?? ({ bigonzo: bigonzoCorsa, leone: leoneRampante, bernini: leoneBernini } as Record<string, (a: string, b: string, x?: boolean) => HTMLCanvasElement>)[t];
 /** Toglie il vuoto attorno al disegno, così tutti poggiano a terra allo stesso modo. */
 function ritaglia(c: HTMLCanvasElement): HTMLCanvasElement {
   const { width: w, height: h } = c, d = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = 0, y1 = 0;
