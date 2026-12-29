@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../src/core/dati.ts';
-import { battaglia, posti, probabilita, type Unita } from '../src/core/battaglia.ts';
+import { battaglia, dopoRound, posti, probabilita, type Unita } from '../src/core/battaglia.ts';
 import { aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, recluta, T, VICINI, type Partita } from '../src/core/gioco.ts';
 import { turnoIA } from '../src/core/ia.ts';
 import CASELLE from '../src/core/caselle.json' with { type: 'json' };
@@ -69,4 +69,16 @@ test('Leone del Bernini: si compra solo alle Rovine, uno in tutta la partita', (
   g.terr[v].di = 0; g.terr[v].u.push(nuova(g, 'contadino')); assert.ok(!recluta(g, 0, v, 'bernini')); // il guardiano è ancora lì
   g.terr[v].u = [nuova(g, 'contadino')]; assert.ok(!recluta(g, 0, casa, 'bernini')); assert.ok(!recluta(g, 0, v, 'contadino')); assert.ok(recluta(g, 0, v, 'bernini')); assert.equal(g.gioc[0].euro, 600);
   g.terr[casa].u = g.terr[v].u; g.terr[v].u = []; g.terr[v].di = 1; assert.ok(!recluta(g, 1, v, 'bernini')); g.terr[casa].u = []; assert.ok(recluta(g, 1, v, 'bernini'));
+});
+
+test('Animazione e risultato dicono la stessa cosa: nessuno muore e poi torna in vita', () => {
+  const T0 = Object.keys(UNITA) as UnitaId[], c = <X,>(l: X[]) => l[Math.random() * l.length | 0]; let id = 1, vecchi = 0;
+  const lato = () => Array.from({ length: 1 + Math.random() * 6 | 0 }, (): Unita => { const t = c(T0); return { id: id++, t, h: UNITA[t].vita * (.2 + .8 * Math.random()), ferma: 0, mossa: false, trincea: Math.random() * 4 | 0 }; });
+  for (let n = 0; n < 5000; n++) {
+    const a = lato(), d = lato(), e = battaglia(a, d, Math.random, { ordine: c(['carica', 'tieni', 'ritirata'] as const), birra: Math.random() < .5, attA: .8 + Math.random(), attD: .8 + Math.random() }, true), vita = new Map([...a, ...d].map(u => [u.id, u.h])), arr = new Map(vita), morti = new Set<number>();
+    for (const r of e.round) { dopoRound(vita, r.colpi); for (const x of r.colpi) { assert(!morti.has(x.a) && !morti.has(x.da)); arr.set(x.a, arr.get(x.a)! - Math.round(x.danno)); } for (const [k, h] of vita) if (h <= 0) morti.add(k); }
+    const vivi = new Map([...e.a, ...e.d].map(u => [u.id, u.h])); for (const [k, h] of vita) { assert.equal(h > 0, vivi.has(k)); if (h > 0) assert(Math.abs(h - vivi.get(k)!) < 1e-6); }
+    if ([...vivi.keys()].some(k => arr.get(k)! <= 0)) vecchi++;
+  }
+  console.log(`con gli arrotondamenti di prima: ${vecchi} battaglie su 5000 con un morto che si rialza`);
 });

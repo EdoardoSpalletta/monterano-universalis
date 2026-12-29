@@ -4,6 +4,7 @@ export type Ordine = 'carica' | 'tieni' | 'ritirata';
 export interface Opzioni {
   attA?: number; attD?: number; ordine?: Ordine; ruggitoA?: boolean; ruggitoD?: boolean; corsa?: boolean; birra?: boolean; /** Si combatte in una terra selvaggia. */ bosco?: boolean;
 }
+/** danno è esatto, con i decimali: chi lo mostra lo arrotonda solo nella scritta, se no la vita sullo schermo non torna con quella vera. */
 export interface Colpo { da: number; a: number; danno: number }
 export interface Esito { a: Unita[]; d: Unita[]; vinta: boolean; ritirata: boolean; round: { colpi: Colpo[]; prima?: boolean }[] }
 /** Tira da lontano: attaccando resta a casa sua. */
@@ -37,7 +38,7 @@ function colpisci(P: Unita[], Q: Unita[], m: number, r: number, dan: Map<number,
       if (q.t === 'aquila' && (U.distanza || r < 0)) x *= 1 - REGOLE.scudoAquila;
       if (q.t === 'umbertino' && rnd() < .5) x = 0;
       if (spore && rnd() < .25) x = 0;
-      dan.set(q.id, (dan.get(q.id) || 0) + x); out?.push({ da: u.id, a: q.id, danno: Math.round(x) });
+      dan.set(q.id, (dan.get(q.id) || 0) + x); out?.push({ da: u.id, a: q.id, danno: x });
     }
   }
 }
@@ -71,6 +72,10 @@ export function battaglia(att: Unita[], dif: Unita[], rnd: Caso, o: Opzioni = {}
     if (o.ordine === 'ritirata' && a.length && d.length && posti(a) <= pa / 2) { rit = true; break; }
   }
   return { a: [...casa, ...a], d, vinta: a.length > 0 && !d.length, ritirata: rit, round };
+}
+/** La vita di ognuno dopo ogni round, rifatta dai colpi registrati: è quello che si vede nell'animazione. */
+export function dopoRound(vita: Map<number, number>, colpi: Colpo[]): Map<number, number> {
+  const s = new Map<number, number>(); for (const c of colpi) s.set(c.a, (s.get(c.a) || 0) + c.danno); for (const [id, d] of s) { const h = vita.get(id)! - d; vita.set(id, h < 1e-9 ? 0 : h); } return s;
 }
 export function probabilita(a: Unita[], d: Unita[], rnd: Caso, o: Opzioni, n = 200): number {
   if (!d.length) return 1; let w = 0; for (let i = 0; i < n; i++) if (battaglia(a, d, rnd, o).vinta) w++; return w / n;
