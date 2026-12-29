@@ -17,6 +17,6 @@ export const tr = (s: TemplateStringsArray | string, ...a: unknown[]) => cerca(t
 type Campi = Record<string, unknown>; const originali = new Map<Campi, Campi>();
 const traduci = (o: object, campi: string[]) => { const x = o as Campi; let p = originali.get(x); if (!p) originali.set(x, (p = Object.fromEntries(campi.map(c => [c, x[c]])))); for (const c of campi) x[c] = tr(p[c] as string); };
 export function traduciDati() {
-  for (const u of Object.values(UNITA)) traduci(u, ['nome', 'nota']); for (const c of CONTRADE) traduci(c, ['sagra', 'bonus', 'effettoSagra']); for (const e of Object.values(EVENTI)) traduci(e, ['nome', 'testo']);
+  for (const u of Object.values(UNITA)) traduci(u, ['nome', 'nota']); for (const c of CONTRADE) traduci(c, ['sagra', 'bonus', 'effettoSagra']); for (const e of Object.values(EVENTI)) { traduci(e, ['nome', 'testo']); for (const s of e.scelte ?? []) traduci(s, ['testo']); }
 }
 export function scegliLingua(l: Lingua) { attuale = l; if (typeof document !== 'undefined') document.documentElement.lang = l; traduciDati(); }

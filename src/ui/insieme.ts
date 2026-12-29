@@ -1,10 +1,10 @@
 // La partita insieme, vista da chi gioca: stanza d'attesa, messaggi in arrivo, mosse in partenza. Chi ospita ha anche la Regia, e gioca passando dagli stessi messaggi degli altri.
 import { CONTRADE, type UnitaId } from '../core/dati.ts'; import { MODI, type Difficolta, type Modo, type Mossa, type Partita } from '../core/gioco.ts';
-import { tr } from '../lingue/testi.ts'; import { VERSIONE } from '../versione.ts'; import { $, chiediOfferta, corsa, finestra, pausa } from './finestre.ts'; import { stemma } from './sprite.ts'; import { suona } from './suoni.ts';
+import { tr } from '../lingue/testi.ts'; import { VERSIONE } from '../versione.ts'; import { $, chiediOfferta, mostraEvento, corsa, finestra, pausa } from './finestre.ts'; import { stemma } from './sprite.ts'; import { suona } from './suoni.ts';
 import { Regia, type Avviso, type Partenza, type Posto, type Risposta, type Salvata, type Sfida, type Stanza } from '../rete/regia.ts'; import { leggiCodice, NonPassa, NonTrovata } from '../rete/incontro.ts'; import { appPronta, cercaStanze, entra, mioId, nellApp, ospita, salaQui, type Cartello, type Dove, type Ospitante, type Trovata } from '../rete/filo.ts';
 /** Quello che la partita offre: main.ts sa disegnare, qui si decide quando. */
 export interface Banco {
-  entra(g: Partita, x: Insieme): void; prendi(g: Partita): void; annunci(): Promise<void>; esitoAsta(t: UnitaId, o: number[], v: number): Promise<void>; esitoCorsa(s: Sfida[]): Promise<void>;
+  entra(g: Partita, x: Insieme): void; prendi(g: Partita): void; annunci(): Promise<void>; /** Com'è andata la scelta di un evento. */ scelta(x: string): Promise<void>; esitoAsta(t: UnitaId, o: number[], v: number): Promise<void>; esitoCorsa(s: Sfida[]): Promise<void>;
   parte(r: Partenza | null): void; aspetta(chi: string): void; mossa(m: Mossa, p: number): Promise<void>; tiro(r: Partenza | null, p: number): void; provaccia(): Promise<void>; fine(): Promise<void>; titolo(): void; avviso(x: string, ms?: number): void;
 }
 export interface Insieme { manda(m: Risposta): void; esci(): void; ospito: boolean; nome(p: number): string | undefined }
@@ -61,8 +61,8 @@ async function tavolo(b: Banco, nome: string, come: 'ospito' | Dove, ripresa: Sa
   const vedi = async (m: Avviso) => {
     if (m.k !== 'stato' && m.k !== 'posti') while (giocando && !$('#velo').hidden && !finito) await pausa(120); if (finito) return;
     if (m.k === 'via') { io_(m.posti); giocando = true; b.entra(mia(m.g), io2); } else if (m.k === 'posti') { const fuori = m.posti.find(x => !x.qui && posti.find(y => y.id === x.id)?.qui), torna = m.posti.find(x => x.qui && posti.find(y => y.p === x.p)?.qui === false); io_(m.posti); if (fuori) b.avviso(tr`${fuori.nome} non è più collegato.`, 4000); if (torna) b.avviso(tr`${torna.nome} è tornato.`, 4000); }
-    else if (m.k === 'turno') { b.prendi(mia(m.g)); b.aspetta(''); await b.annunci(); } else if (m.k === 'stato') b.prendi(mia(m.g));
-    else if (m.k === 'chiedi') { const g = mia(m.g); b.prendi(g); const v = m.cosa === 'asta' ? await chiediOfferta(g, m.t) : await corsa(g, [m.r, m.tempo]); invia({ k: 'risposta', n: m.n, v }); }
+    else if (m.k === 'turno') { b.prendi(mia(m.g)); b.aspetta(''); await b.annunci(); } else if (m.k === 'stato') b.prendi(mia(m.g)); else if (m.k === 'esito') { b.prendi(mia(m.g)); await b.scelta(m.x); }
+    else if (m.k === 'chiedi') { const g = mia(m.g); b.prendi(g); const v = m.cosa === 'scelta' ? await mostraEvento(g, true) : m.cosa === 'asta' ? await chiediOfferta(g, m.t) : await corsa(g, [m.r, m.tempo]); invia({ k: 'risposta', n: m.n, v }); }
     else if (m.k === 'asta') { b.prendi(mia(m.g)); await b.esitoAsta(m.t, m.o, m.v); } else if (m.k === 'corsa') { b.prendi(mia(m.g)); await b.esitoCorsa(m.sfide); }
     else if (m.k === 'tocca') { b.prendi(mia(m.g)); if (m.p === mio && !m.computer) b.parte(m.r); else { b.aspetta(nomeDi(m.p) ?? CONTRADE[m.p].nome); b.tiro(m.r, m.p); } }
     else if (m.k === 'mossa') { await b.mossa(m.m, m.p); b.prendi(mia(m.g)); } else if (m.k === 'provaccia') { b.prendi(mia(m.g)); await b.provaccia(); } else if (m.k === 'fine') { b.prendi(mia(m.g)); if (come === 'ospito') fineOspite(); else esci(); await b.fine(); }

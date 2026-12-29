@@ -3,21 +3,27 @@ import { posti } from '../core/battaglia.ts';
 import CASELLE from '../core/caselle.json' with { type: 'json' };
 import { SPECIALI, VICINI, èCasa, type Partita } from '../core/gioco.ts';
 import { disegno, K, tela, tono } from './sprite.ts'; import { meraviglia } from './figure.ts'; import { convento, diosilla, eremo, sanBonaventura, santEgidio } from './luoghi.ts';
-const { N, M, c: C } = CASELLE as { N: number; M: number; c: number[][] }, S = 16, W = N * S, H = M * S;
+const S = 16, C0 = CASELLE.c as number[][];
+/** Il centro del paese è più fitto del resto: le caselle in questo riquadro si allargano di ALLARGA volte, il resto si sposta senza deformarsi. I confini tra territori non cambiano. */
+const PAESE = { x: [22, 38], y: [28, 48] }, ALLARGA = Number((window as { muCentro?: number }).muCentro ?? 1);
+const stira = ([a, b]: number[]) => (v: number) => (v <= a ? v : v <= b ? a + (v - a) * ALLARGA : v + (b - a) * (ALLARGA - 1)), fx = stira(PAESE.x), fy = stira(PAESE.y), N = fx(CASELLE.N), M = fy(CASELLE.M), W = N * S, H = M * S;
+const daDove = (f: (v: number) => number, n: number, m: number) => Array.from({ length: n }, (_, i) => { let k = 0; while (k < m - 1 && f(k + 1) <= i + .5) k++; return k; }), daX = daDove(fx, N, CASELLE.N), daY = daDove(fy, M, CASELLE.M), C = daY.map(y => daX.map(x => C0[y][x]));
+/** Dalle caselle della mappa di partenza a quelle allargate: tutti i punti scritti a mano passano di qui. */
+const qui = ([x, y]: number[]): [number, number] => [fx(x), fy(y)], casella = (x: number, y: number): [number, number] => [Math.floor(fx(x + .5)), Math.floor(fy(y + .5))];
 const at = (x: number, y: number) => (x < 0 || y < 0 || x >= N || y >= M ? -1 : C[y][x]);
 const rnd = (a: number, b: number, s = 0) => { let h = (a * 374761393 + b * 668265263 + s * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const LISTA = TERRITORI.map((_, t) => { const l: [number, number][] = []; for (let y = 0; y < M; y++) for (let x = 0; x < N; x++) if (C[y][x] === t) l.push([x, y]); return l; });
 /** La casella più lontana dai confini: lì stanno le truppe e il nome. */
 const CENTRO = LISTA.map((l, t) => { let b = l[0], m = -1e9; const mx = l.reduce((a, p) => a + p[0], 0) / l.length, my = l.reduce((a, p) => a + p[1], 0) / l.length; for (const [x, y] of l) { let r = 0; for (let d = 1; d < 7; d++) { let ok = true; for (let a = -d; a <= d && ok; a++) for (let q = -d; q <= d; q++) if (at(x + a, y + q) !== t) { ok = false; break; } if (!ok) break; r = d; } const v = r * 3 - Math.hypot(x - mx, y - my) * .55; if (v > m) { m = v; b = [x, y]; } } return b; });
 /** Piazza del Campo: truppe a ovest, municipio a est, fontana davanti. */
-const PIAZZA = TERRITORI.findIndex(t => t.nome === 'Piazza del Campo'), MUNICIPIO = [597, 38 * S + 11], FONTANA = [604, 39 * S + 13]; CENTRO[PIAZZA] = [34, 38];
+const PIAZZA = TERRITORI.findIndex(t => t.nome === 'Piazza del Campo'), MUNICIPIO = [fx(37.3) * S, fy(38.7) * S], FONTANA = [fx(37.75) * S, fy(39.8) * S]; CENTRO[PIAZZA] = casella(34, 38);
 /** Le Olmate: le truppe a sinistra, il viale libero a destra. */
-const OLMATE = TERRITORI.findIndex(t => t.nome === 'Le Olmate'); CENTRO[OLMATE] = [59, 17];
+const OLMATE = TERRITORI.findIndex(t => t.nome === 'Le Olmate'); CENTRO[OLMATE] = casella(59, 17);
 const T_ = (n: string) => TERRITORI.findIndex(t => t.nome === n), EREMO = T_('Eremo'), CONVENTO = T_('Il Convento'), MVIRGINIO = T_('Montevirginio'), ROVINE = T_('Rovine di Monterano'), SOLFATARA = T_('Solfatara'), VALLE = T_('Valle del Mignone');
-CENTRO[EREMO] = [44, 24]; CENTRO[CONVENTO] = [57, 13]; CENTRO[MVIRGINIO] = [58, 22]; CENTRO[ROVINE] = [12, 39]; CENTRO[T_('Palazzo Altieri')] = [63, 7]; CENTRO[SOLFATARA] = [17, 45];
+CENTRO[EREMO] = casella(44, 24); CENTRO[CONVENTO] = casella(57, 13); CENTRO[MVIRGINIO] = casella(58, 22); CENTRO[ROVINE] = casella(12, 39); CENTRO[T_('Palazzo Altieri')] = casella(63, 7); CENTRO[SOLFATARA] = casella(17, 45);
 const PX = CENTRO.map(([x, y], t) => [x * S + (t === PIAZZA ? 14 : t === OLMATE ? 13 : 8), y * S + 13] as [number, number]);
 /** Curva morbida per i punti dati (in caselle), un punto ogni pochi pixel. */
-const curva = (p: number[][]) => { const o: [number, number][] = []; for (let i = 0; i < p.length - 1; i++) { const [a, b, c, d] = [p[i - 1] ?? p[i], p[i], p[i + 1], p[i + 2] ?? p[i + 1]], n = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * S / 2); for (let k = 0; k < n; k++) { const t = k / n, f = (q: number) => .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t ** 3); o.push([f(0) * S, f(1) * S]); } } return o; };
+const curva = (l: number[][]) => { const p = l.map(qui), o: [number, number][] = []; for (let i = 0; i < p.length - 1; i++) { const [a, b, c, d] = [p[i - 1] ?? p[i], p[i], p[i + 1], p[i + 2] ?? p[i + 1]], n = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * S / 2); for (let k = 0; k < n; k++) { const t = k / n, f = (q: number) => .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t ** 3); o.push([f(0) * S, f(1) * S]); } } return o; };
 /** Il Mignone: solo grafica. Scende dalla Mola, attraversa la valle e passa a ovest delle Rovine. */
 const FIUME = curva([[35, 4], [35.5, 6.5], [34, 9], [35.5, 11.5], [33.5, 14], [29, 14.6], [25.5, 16.8], [21, 16], [17.5, 17.6], [15.6, 21], [12, 22.6], [10.6, 26], [7.4, 28.6], [8.2, 32], [6, 35], [6.8, 38.5], [4.4, 41.4], [2.4, 42.4], [-1, 43.2]]);
 /** Le Olmate: il viale da Montevirginio al Convento, due file di olmi e un po' di pianura verso il Poggiaccio. */
@@ -28,11 +34,11 @@ const BICIONE = [curva([[19.6, 34], [18.4, 35], [18, 37], [18.8, 39.4], [20, 41.
 /** I posti veri disegnati sulla mappa: centro e base in pixel, misure dello sprite. */
 type Posto = { t: number; x: number; y: number; w: number; h: number; f: (casa?: [string, string]) => HTMLCanvasElement };
 const POSTI_VERI: Posto[] = [
-  { t: EREMO, x: 50.6 * S, y: 26.4 * S, w: 72, h: 58, f: () => pezzo('eremo', eremo) },
-  { t: MVIRGINIO, x: 56.3 * S, y: 22 * S, w: 48, h: 60, f: c => pezzo('egidio' + (c ?? ''), () => santEgidio(c)) },
-  { t: ROVINE, x: 11.9 * S, y: 47.4 * S, w: 66, h: 56, f: () => pezzo('bonaventura', sanBonaventura) },
-  { t: CONVENTO, x: 62.6 * S, y: 13.4 * S, w: 74, h: 54, f: () => pezzo('convento', convento) },
-  { t: SOLFATARA, x: 23.6 * S, y: 51.2 * S, w: 62, h: 52, f: () => pezzo('diosilla', diosilla) }];
+  { t: EREMO, x: fx(50.6) * S, y: fy(26.4) * S, w: 72, h: 58, f: () => pezzo('eremo', eremo) },
+  { t: MVIRGINIO, x: fx(56.3) * S, y: fy(22) * S, w: 48, h: 60, f: c => pezzo('egidio' + (c ?? ''), () => santEgidio(c)) },
+  { t: ROVINE, x: fx(11.9) * S, y: fy(47.4) * S, w: 66, h: 56, f: () => pezzo('bonaventura', sanBonaventura) },
+  { t: CONVENTO, x: fx(62.6) * S, y: fy(13.4) * S, w: 74, h: 54, f: () => pezzo('convento', convento) },
+  { t: SOLFATARA, x: fx(23.6) * S, y: fy(51.2) * S, w: 62, h: 52, f: () => pezzo('diosilla', diosilla) }];
 /** Vero se un oggetto con la base in questa casella finirebbe sopra o sotto uno dei posti veri. */
 const occupata = (i: number, j: number, m = 8) => { const X = i * S + 8, Y = j * S + 11; return POSTI_VERI.some(p => Math.abs(X - p.x) < p.w / 2 + m && Y > p.y - p.h + 6 && Y < p.y + 26); };
 const vicino = (l: [number, number][], i: number, j: number) => { const X = (i + .5) * S, Y = (j + .5) * S; let m = 1e9; for (let k = 0; k < l.length; k += 3) { const a = l[k][0] - X, b = l[k][1] - Y, d = a * a + b * b; if (d < m) m = d; } return Math.sqrt(m) / S; };

@@ -3,13 +3,18 @@ import { BASE, CONTRADE, EROI, REGOLE as R, RENDITA, TERRITORI, UNITA, type Tipo
 import { battaglia, posti, tira, probabilita, type Esito, type Opzioni, type Ordine, type Unita } from './battaglia.ts';
 import CASELLE from './caselle.json' with { type: 'json' };
 import { tr } from '../lingue/testi.ts';
-import { EVENTI, eventiCasuali, type EventoId } from './eventi.ts';
+import { EVENTI, eventiCasuali, rispondi, type EventoId } from './eventi.ts';
 
 /** Chi confina con chi, dalla mappa disegnata a mano. */
 export const VICINI: number[][] = CASELLE.v;
 export const T = (nome: string) => TERRITORI.findIndex(t => t.nome === nome);
 /** Il viale conteso tra Montevirginio e Oriolo: chi lo tiene fa pagare chi passa lì intorno. */
 export const OLMATE = T('Le Olmate');
+/** Il punto di mezzo di ogni territorio, in caselle: serve per dire se una mossa va a nord o a est. */
+const MEZZO = (() => { const s = TERRITORI.map(() => [0, 0, 0]); CASELLE.c.forEach((r, y) => r.forEach((t, x) => { if (t >= 0) { s[t][0] += x; s[t][1] += y; s[t][2]++; } })); return s.map(q => [q[0] / q[2], q[1] / q[2]]); })();
+/** Senso unico: 0 nord, 1 est, 2 sud, 3 ovest. */
+export const direzione = (da: number, a: number) => { const x = MEZZO[a][0] - MEZZO[da][0], y = MEZZO[a][1] - MEZZO[da][1]; return Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : y > 0 ? 2 : 0; };
+export const contromano = (g: Partita, da: number, a: number) => g.evento === 'sensounico' && direzione(da, a) === g.verso;
 export const SPECIALI = TERRITORI.map((t, i) => (t.speciale ? i : -1)).filter(i => i >= 0);
 export type Carattere = 'campanilista' | 'sagrarolo' | 'geometra';
 /** Palio: 20 turni. Totale: finché resta una contrada sola. Dominio: i tre luoghi con la meraviglia. */
@@ -18,10 +23,10 @@ export const MODI: Modo[] = ['palio', 'totale', 'dominio'];
 export type Difficolta = 'facile' | 'normale' | 'difficile';
 
 export interface StatoTerr { di: number; tipo: Tipo; u: Unita[]; sagra: boolean; riposo: number; vuoto: number }
-export interface Giocatore { euro: number; fuori: boolean; car: Carattere; carica: number; ruggito: number; tempo: number; tris: number }
+export interface Giocatore { euro: number; fuori: boolean; car: Carattere; carica: number; ruggito: number; tempo: number; tris: number; /** Quanto ha incassato a inizio turno. */ incasso?: number }
 export interface Partita {
   v: 1; seme: number; turno: number; io: number; /** Nelle partite insieme: le contrade giocate da persone. */ umani?: number[]; diff: Difficolta; modo: Modo; terr: StatoTerr[]; gioc: Giocatore[]; prossimoId: number;
-  evento: EventoId | null; prossimo: EventoId | null; asteAl: [number, UnitaId][]; coppie: number[][]; cronaca: { t: number; x: string; p?: number }[];
+  evento: EventoId | null; prossimo: EventoId | null; /** La direzione vietata dal senso unico. */ verso?: number; asteAl: [number, UnitaId][]; coppie: number[][]; cronaca: { t: number; x: string; p?: number }[];
   finita: null | { chi: number; come: 'territori' | 'luoghi' | 'solo' | 'umani' };
 }
 
@@ -85,6 +90,7 @@ export function prezzo(g: Partita, p: number, t: UnitaId): number {
   if (t === 'buttero' && g.evento === 'riarto') c = 25;
   if (t === 'festaiolo' && g.evento === 'birra') c = 25;
   if (t === 'contadino' && g.evento === 'attrezzi') c = 25;
+  if (t === 'oste' && g.evento === 'cantine') c = R.osteCantine;
   if (t === CONTRADE[p].speciale && g.evento === 'orgoglio') c = 80;
   if ((t === 'festaiolo' && id === 'castagno') || (t === 'contadino' && id === 'montevirginio')) c -= 10;
   return c;
@@ -139,8 +145,9 @@ export function colonizza(g: Partita, p: number, i: number): boolean {
 
 /* ---------- movimento e battaglia ---------- */
 /** L'Oste rimette in sesto i compagni: non gli altri Osti, e più di uno non serve. Dice se ce n'era uno. */
-function offre(l: Unita[], q: number): boolean {
-  if (l.length < 2 || !l.some(u => u.t === 'oste')) return false; for (const u of l) if (u.t !== 'oste') u.h = Math.min(UNITA[u.t].vita, u.h + Math.min(R.osteMax, UNITA[u.t].vita * q)); return l.some(u => u.t !== 'oste');
+function offre(g: Partita, l: Unita[], q: number): boolean {
+  const max = g.evento === 'cantine' ? 999 : R.osteMax;
+  if (l.length < 2 || !l.some(u => u.t === 'oste')) return false; for (const u of l) if (u.t !== 'oste') u.h = Math.min(UNITA[u.t].vita, u.h + Math.min(max, UNITA[u.t].vita * q)); return l.some(u => u.t !== 'oste');
 }
 /** Il territorio di casa di chi lo possiede ancora: ha il campanile, si difende meglio. */
 export const èCasa = (g: Partita, i: number) => { const p = g.terr[i].di; return p >= 0 && TERRITORI[i].nome === CONTRADE[p].casa; };
@@ -160,7 +167,7 @@ export function mete(g: Partita, da: number, u: Unita[]): number[] {
   if (!u.length) return []; const v = new Set(VICINI[da]);
   if (u.every(x => x.t === 'aquila')) for (const a of VICINI[da]) for (const b of VICINI[a]) if (b !== da) v.add(b);
   const p = g.terr[da].di;
-  return [...v].filter(j => (g.terr[j].di === p ? posti(g.terr[j].u) + posti(u) <= R.postiMax : !protetta(g, j) && !(!g.terr[j].u.length && u.every(tira)) && !(g.evento === 'corsa' && !u.every(x => x.t === 'bigonzo'))));
+  return [...v].filter(j => !contromano(g, da, j) && (g.terr[j].di === p ? posti(g.terr[j].u) + posti(u) <= R.postiMax : !protetta(g, j) && !(!g.terr[j].u.length && u.every(tira)) && !(g.evento === 'corsa' && !u.every(x => x.t === 'bigonzo'))));
 }
 export function opzioni(g: Partita, p: number, j: number, ordine?: Ordine): Opzioni {
   const x = g.terr[j], q = x.di, lancia = (k: number) => (k < 0 ? 1 : (CONTRADE[k].id === 'carraiola' ? 1.1 : 1) * (g.gioc[k].carica >= g.turno ? 1.1 : 1));
@@ -174,7 +181,7 @@ export function opzioni(g: Partita, p: number, j: number, ordine?: Ordine): Opzi
 }
 export const previsione = (g: Partita, p: number, u: Unita[], j: number, ordine?: Ordine, n = 200) => probabilita(u, g.terr[j].u, () => Math.random(), opzioni(g, p, j, ordine), n);
 
-export interface Mossa { p: number; da: number; a: number; contro: number; esito: Esito | null; presa: boolean; rubata: boolean; prima: { a: Unita[]; d: Unita[] }; sagra: boolean; pedaggio?: number; /** Chi ha offerto il giro dopo la mischia. */ giro?: { a: boolean; d: boolean } }
+export interface Mossa { p: number; da: number; a: number; contro: number; esito: Esito | null; presa: boolean; rubata: boolean; prima: { a: Unita[]; d: Unita[] }; sagra: boolean; pedaggio?: number; /** Premio della Cacciarella. */ taglia?: number; /** Chi ha offerto il giro dopo la mischia. */ giro?: { a: boolean; d: boolean } }
 export function muovi(g: Partita, da: number, a: number, ids: number[], ordine?: Ordine, registra = false): Mossa | null {
   const S = g.terr[da], D = g.terr[a], p = S.di, u = S.u.filter(x => ids.includes(x.id) && puòMuovere(x));
   if (p < 0 || !u.length || !mete(g, da, u).includes(a)) return null;
@@ -189,11 +196,11 @@ export function muovi(g: Partita, da: number, a: number, ids: number[], ordine?:
     if (o.ruggitoA) g.gioc[p].ruggito = g.turno; if (o.ruggitoD) g.gioc[D.di].ruggito = g.turno;
     const postumi = (l: Unita[], nemici: Unita[]) => { for (const x of l) { if (x.t === 'umbertino') x.ferma = 1; if (nemici.some(n => n.t === 'porcino')) x.ferma = Math.max(x.ferma, 1); } };
     postumi(e.a, m.prima.d); postumi(e.d, m.prima.a);
-    if (!u.every(tira)) m.giro = { a: offre(e.a, R.osteGiro), d: offre(e.d, R.osteGiro) }; // niente giro per chi viene solo bersagliato da lontano
+    if (!u.every(tira)) m.giro = { a: offre(g, e.a, R.osteGiro), d: offre(g, e.d, R.osteGiro) }; // niente giro per chi viene solo bersagliato da lontano
     if (!e.vinta) { D.u = e.d; S.u.push(...e.a); if (!e.d.length && D.di < 0) D.vuoto = 0; return m; }
     D.u = []; S.u.push(...e.a.filter(tira)); entra(e.a.filter(x => !tira(x)));
   } else { S.u.push(...u.filter(tira)); entra(u.filter(x => !tira(x))); }
-  const q = D.di; m.presa = true; D.di = p; D.vuoto = 0; D.riposo = Math.max(D.riposo, 1);
+  const q = D.di; m.presa = true; if (g.evento === 'cacciarella' && q < 0 && D.tipo === 'selvaggio') { m.taglia = R.cacciarella; g.gioc[p].euro += m.taglia; } D.di = p; D.vuoto = 0; D.riposo = Math.max(D.riposo, 1);
   if (D.sagra) { D.sagra = false; m.rubata = true; g.gioc[p].euro += R.sagraRubata; }
   if (q >= 0 && !miei(g, q).length) { g.gioc[q].fuori = true; nota(g, tr`${CONTRADE[q].nome} è fuori dal Palio.`, q); }
   return m;
@@ -202,12 +209,21 @@ export function muovi(g: Partita, da: number, a: number, ids: number[], ordine?:
 /* ---------- turni ---------- */
 /** Nelle partite senza limite la festa torna ogni 20 turni, con Provaccia e Corsa. */
 export const giorno = (g: Partita, n = g.turno) => (g.modo === 'palio' ? n : (n - 1) % R.turni + 1);
+/** Questa contrada la gioca una persona. */
+export const persona = (g: Partita, p: number) => (g.umani ? g.umani.includes(p) : p === g.io);
+function incassa(g: Partita, p: number) { const G = g.gioc[p]; G.incasso = rendita(g, p) - vitto(g, p); G.euro = Math.max(0, G.euro + G.incasso); }
 export function iniziaTurno(g: Partita): { aste: UnitaId[] } {
   g.turno++; g.evento = g.turno === 1 ? null : g.prossimo;
   const f = (n: number): EventoId | null => (giorno(g, n) === R.provaccia ? 'provaccia' : giorno(g, n) === R.corsa ? 'corsa' : g.modo === 'palio' && n > R.turni ? null : caso(g) < .36 ? scegli(g, eventiCasuali) : null);
   g.prossimo = f(g.turno + 1); if (g.evento === 'provaccia') for (const x of g.gioc) x.tempo = 0;
   if (g.modo !== 'palio' && g.turno > 18 && g.turno % 4 === 0) { const l = EROI.filter(e => !g.terr.some(t => t.u.some(u => u.t === e))); if (l.length) g.asteAl.push([g.turno, scegli(g, l)]); }
-  if (g.evento) { EVENTI[g.evento].effetto?.(g); nota(g, EVENTI[g.evento].nome + ': ' + EVENTI[g.evento].testo); }
+  // prima incassano tutti, poi l'evento e le aste: chi offre sa già quanto ha
+  g.gioc.forEach((x, p) => { if (!x.fuori) incassa(g, p); });
+  if (g.evento) {
+    const E = EVENTI[g.evento]; E.effetto?.(g); nota(g, E.nome + ': ' + E.testo + (E.dettaglio ? ' ' + E.dettaglio(g) : ''));
+    // con le scelte il computer risponde subito, alle persone lo chiede lo schermo
+    if (E.scelte) g.gioc.forEach((x, p) => { if (!x.fuori && !persona(g, p)) rispondi(g, p, E.scelte![0].ia ? (E.scelte![0].ia(g, p) ? 0 : 1) : E.scelte![1].ia?.(g, p) ? 1 : 0); });
+  }
   g.terr.forEach((t, i) => { // terre selvagge abbandonate: tornano i cinghiali
     if (t.tipo !== 'selvaggio' || TERRITORI[i].speciale) return;
     if (t.u.length) { t.vuoto = 0; return; }
@@ -219,7 +235,7 @@ export function iniziaTurno(g: Partita): { aste: UnitaId[] } {
 }
 export interface Tiro { da: number; a: number; morto: boolean }
 export function iniziaGiocatore(g: Partita, p: number): { incasso: number; sagra: number; tiro: Tiro | null } {
-  const G = g.gioc[p]; let sagra = 0; const incasso = rendita(g, p) - vitto(g, p); G.euro = Math.max(0, G.euro + incasso); const id = CONTRADE[p].id;
+  const G = g.gioc[p]; let sagra = 0; if (G.incasso === undefined) incassa(g, p); /* salvataggi di prima della 0.3 */ const incasso = G.incasso!, id = CONTRADE[p].id;
   for (const i of miei(g, p)) {
     const t = g.terr[i];
     if (t.sagra) {
@@ -230,7 +246,7 @@ export function iniziaGiocatore(g: Partita, p: number): { incasso: number; sagra
       if (id === 'montevirginio') G.carica = g.turno;
     } else if (t.riposo > 0) t.riposo--;
     t.u = t.u.filter(u => { if (u.scade !== undefined && --u.scade < 0) { nota(g, tr`${UNITA[u.t].nome} torna al bar.`, p); return false; } return true; });
-    offre(t.u, R.osteTurno);
+    offre(g, t.u, R.osteTurno);
     for (const u of t.u) {
       const V = UNITA[u.t].vita, q = id === 'stigliano' ? R.cura * 2 : R.cura; u.h = Math.min(V, u.h + V * q);
       if (!u.mossa) u.trincea = Math.min(R.trinceaMax, (u.trincea ?? 0) + 1); // ferma da un turno intero: si trincera

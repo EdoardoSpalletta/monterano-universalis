@@ -1,7 +1,7 @@
 import { attaccoDi, CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../core/dati.ts';
 import { dopoRound, posti, tira, type Ordine, type Unita } from '../core/battaglia.ts';
 import { bigonzo, opzioni, previsione, type Mossa, type Partita } from '../core/gioco.ts';
-import { lingua, tr } from '../lingue/testi.ts'; import { svg, stemma } from './sprite.ts'; import { campoBattaglia, corso } from './scenari.ts'; import { suona } from './suoni.ts'; import { nellApp } from '../rete/filo.ts'; import { CAPITOLI, copertina, SCHEDE } from './manuale.ts';
+import { lingua, tr } from '../lingue/testi.ts'; import { svg, stemma } from './sprite.ts'; import { campoBattaglia, corso } from './scenari.ts'; import { suona } from './suoni.ts'; import { nellApp } from '../rete/filo.ts'; import { EVENTI } from '../core/eventi.ts'; import { quadro } from './quadri.ts'; import { CAPITOLI, copertina, SCHEDE } from './manuale.ts';
 export const $ = <T extends HTMLElement = HTMLElement>(q: string, r: ParentNode = document) => r.querySelector(q) as T;
 export const pausa = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 /** Due decimali, con la virgola o il punto secondo la lingua. */
@@ -58,7 +58,7 @@ export async function mostraBattaglia(m: Mossa, io: number): Promise<void> {
 export function chiediOfferta(g: Partita, t: UnitaId): Promise<number> {
   const e = g.gioc[g.io].euro, U = UNITA[t], puo = e >= REGOLE.offertaMin; let o = puo ? REGOLE.offertaMin : 0;
   return finestra(`<h2>${tr`C'è uno in piazza`}</h2>${svg(t, ...CONTRADE[g.io].colori, 150)}<h3>${U.nome}</h3><p class="storia">${tr(SCHEDE[t].storia)}</p><p>${U.nota} ${tr`Vita ${U.vita}, attacco ${attaccoDi(t)}. Resta ${REGOLE.turniEroe} turni, poi torna al bar.`}</p>
-    ${puo ? `<p class="nota">${tr`Offerta segreta: vince chi paga di più. Hai ${e} €.`}</p><div class="offerta"><button data-d="-50" aria-label="Meno 50">−50</button><button data-d="-10" aria-label="Meno 10">−</button><output></output><button data-d="10" aria-label="Più 10">+</button><button data-d="50" aria-label="Più 50">+50</button></div>` : `<p>${tr`Servono almeno ${REGOLE.offertaMin} € e tu ne hai ${e}. Peccato.`}</p>`}
+    ${puo ? `<p class="nota">${tr`Offerta segreta: vince chi paga di più. Hai ${e} €, compreso l'incasso di questo turno.`}</p><div class="offerta"><button data-d="-50" aria-label="Meno 50">−50</button><button data-d="-10" aria-label="Meno 10">−</button><output></output><button data-d="10" aria-label="Più 10">+</button><button data-d="50" aria-label="Più 50">+50</button></div>` : `<p>${tr`Servono almeno ${REGOLE.offertaMin} € e tu ne hai ${e}. Peccato.`}</p>`}
     <div class="fila" style="width:100%"><button data-r="0">${tr`Passo`}</button>${puo ? `<button class="si" data-r="ok">${tr`Offri`}</button>` : ''}</div>`, 'centro', m => { const q = () => { const x = m.querySelector('output'); if (x) x.textContent = o + ' €'; }; m.querySelectorAll<HTMLElement>('[data-d]').forEach(b => (b.onclick = () => { o = Math.max(REGOLE.offertaMin, Math.min(e, o + +b.dataset.d!)); suona('tocco'); q(); })); q(); }).then(r => (r === 'ok' ? o : 0));
 }
 
@@ -91,3 +91,9 @@ export function manuale(cap = 'regole') {
   }).then(r => { removeEventListener('popstate', via); if (mio) history.back(); return r; });
 }
 export { stemma };
+/** L'evento del turno, col suo quadretto. Con le scelte restituisce la risposta, 0 o 1. */
+export async function mostraEvento(g: Partita, scegli: boolean): Promise<number> {
+  const E = EVENTI[g.evento!], S = scegli ? E.scelte : undefined;
+  const r = await finestra(`<p>${tr`Turno ${g.turno}`}</p><h2>${E.nome}</h2>${quadro(g.evento!, g.io)}<p>${E.testo}${E.dettaglio ? ` <b>${E.dettaglio(g)}</b>` : ''}</p>${S ? `<div class="scelte">${S.map((s, i) => `<button data-r="s${i}" aria-disabled="${!!s.puo && !s.puo(g, g.io)}">${s.testo}</button>`).join('')}</div><p class="nota">${tr`Hai ${g.gioc[g.io].euro} €.`}</p>` : `<button class="si" data-r="ok">${tr`Va bene`}</button>`}`, 'evento centro');
+  return r === 's0' ? 0 : 1;
+}

@@ -1,8 +1,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../src/core/dati.ts';
 import { battaglia, dopoRound, posti, probabilita, type Unita } from '../src/core/battaglia.ts';
-import { aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, recluta, T, VICINI, type Partita } from '../src/core/gioco.ts';
-import { turnoIA } from '../src/core/ia.ts';
+import { aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, direzione, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
+import { turnoIA } from '../src/core/ia.ts'; import { rispondi, type EventoId } from '../src/core/eventi.ts';
 import CASELLE from '../src/core/caselle.json' with { type: 'json' };
 let n = 1; const U = (t: UnitaId): Unita => ({ id: n++, t, h: UNITA[t].vita, ferma: 0, mossa: false }), L = (...t: UnitaId[]) => t.map(U), r = Math.random;
 const avvio = (p = 0): Partita => { const g = nuovaPartita(p, 'normale', 42); iniziaTurno(g); iniziaGiocatore(g, p); return g; };
@@ -95,4 +95,18 @@ test('Oste: cura i compagni, non gli Osti, due non si sommano, e offre il giro s
   const prova = (a: UnitaId[]) => { g.terr[i].di = p; g.terr[i].u = a.map(x => nuova(g, x)); g.terr[j].di = (p + 1) % 6; const D = ['bigonzo', 'oste'].map(x => nuova(g, x as UnitaId)); D[0].h = 40; g.terr[j].u = D; const m = muovi(g, i, j, g.terr[i].u.map(u => u.id), 'tieni', true)!; const colpi = m.esito!.round.flatMap(r => r.colpi).filter(c => c.a === D[0].id).reduce((s, c) => s + c.danno, 0); return { m, cura: (m.esito!.d.find(u => u.id === D[0].id)?.h ?? 0) - 40 + colpi, vivo: m.esito!.d.length === 2 }; };
   const t = prova(['festaiolo']); assert.equal(t.m.giro, undefined); assert.ok(Math.abs(t.cura) < 1e-9);
   let visti = 0; for (let k = 0; k < 40; k++) { const c = prova(['contadino']); if (c.vivo) { visti++; assert.ok(c.m.giro!.d && Math.abs(c.cura - 5) < 1e-9); } } assert.ok(visti > 5);
+});
+
+test('A inizio turno incassano tutti prima delle aste, e una volta sola', () => {
+  const g = nuovaPartita(2, 'normale', 5); iniziaTurno(g); const e = g.gioc.map(x => x.euro); g.gioc.forEach((x, p) => assert.equal(x.incasso, rendita(g, p) - vitto(g, p))); assert.equal(iniziaGiocatore(g, 2).incasso, g.gioc[2].incasso); assert.deepEqual(g.gioc.map(x => x.euro), e);
+  const v = nuovaPartita(2, 'normale', 5); v.turno = 1; for (const x of v.gioc) delete x.incasso; const prima = v.gioc[0].euro; iniziaGiocatore(v, 0); assert.ok(v.gioc[0].euro > prima, 'salvataggi vecchi');
+});
+test('Eventi nuovi: senso unico, Cacciarella, pizzeria, cantine e scelte', () => {
+  const con = (ev: EventoId, io = -1) => { const g = nuovaPartita(io, 'normale', 9); g.turno = 5; g.prossimo = ev; return g; };
+  let g = con('sensounico'); iniziaTurno(g); assert.ok(g.verso! >= 0 && g.verso! < 4); for (const [i, t] of g.terr.entries()) if (t.di >= 0) for (const j of mete(g, i, [t.u[0]])) assert.notEqual(direzione(i, j), g.verso); assert.equal(direzione(T('Stigliano'), T('La Mola')), 0);
+  g = con('cacciarella'); iniziaTurno(g); const b = T('Eremo'); assert.equal(g.terr[b].u.length, 2); const a = VICINI[b].find(k => TERRITORI[k].tipo !== 'selvaggio')!; g.terr[a].di = 0; g.terr[a].u = Array.from({ length: 8 }, () => nuova(g, 'buttero')); const e = g.gioc[0].euro, m = muovi(g, a, b, g.terr[a].u.map(u => u.id))!; assert.ok(m.presa); assert.equal(m.taglia, 40); assert.equal(g.gioc[0].euro, e + 40 - (m.pedaggio ?? 0));
+  g = con('pizzeria'); iniziaTurno(g); const c = T(CONTRADE[0].casa); iniziaGiocatore(g, 0); assert.equal(g.terr[c].u.filter(u => !puòMuovere(u)).length, 1);
+  g = con('cantine'); iniziaTurno(g); assert.equal(prezzo(g, 0, 'oste'), 30); g.terr[c].u = ['bigonzo', 'oste'].map(x => nuova(g, x as UnitaId)); g.terr[c].u[0].h = 1; iniziaGiocatore(g, 0); assert.equal(g.terr[c].u[0].h, 41);
+  g = con('autovelox', 0); g.gioc[0].euro = 500; iniziaTurno(g); const s = g.gioc[0].euro; assert.ok(rispondi(g, 0, 0)); assert.equal(g.gioc[0].euro, s - 40);
+  g = con('comitato', 0); g.gioc[0].euro = 0; iniziaTurno(g); g.gioc[0].euro = 10; const n = g.terr[c].u.length; rispondi(g, 0, 0); assert.equal(g.terr[c].u.length, n, 'senza soldi vale l\'altra risposta'); assert.equal(g.gioc[0].euro, 10); g.gioc[0].euro = 60; rispondi(g, 0, 0); assert.equal(g.terr[c].u.length, n + 2); assert.equal(g.gioc[0].euro, 10);
 });

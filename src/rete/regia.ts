@@ -1,7 +1,7 @@
 // La partita insieme, vista da chi ospita: tiene lo stato vero, dà il turno, raccoglie le risposte. Niente schermo: si prova da riga di comando.
 import { CONTRADE, REGOLE, TERRITORI, type UnitaId } from '../core/dati.ts';
 import { bigonzo, chiudiAsta, chiudiTurno, classifica, corri, giorno, iniziaGiocatore, iniziaTurno, nota, nuovaPartita, tempoComputer, type Difficolta, type Modo, type Mossa, type Partita, type Tiro } from '../core/gioco.ts';
-import { offertaIA, turnoIA } from '../core/ia.ts'; import { tr } from '../lingue/testi.ts';
+import { EVENTI, rispondi } from '../core/eventi.ts'; import { offertaIA, turnoIA } from '../core/ia.ts'; import { tr } from '../lingue/testi.ts';
 
 export interface Posto { id: string; nome: string; p: number; qui: boolean }
 export interface Stanza { posti: Posto[]; modo: Modo; diff: Difficolta; ospite: string; ripresa: boolean }
@@ -11,7 +11,7 @@ export interface Sfida { c: number[]; tempi: number[]; v: number }
 export type Avviso =
   | { k: 'sala'; s: Stanza } | { k: 'no'; perche: 'versione' | 'piena' | 'iniziata'; v?: string } | { k: 'posti'; posti: Posto[] }
   | { k: 'via'; g: Partita; posti: Posto[] } | { k: 'turno'; g: Partita } | { k: 'stato'; g: Partita }
-  | { k: 'chiedi'; n: number; cosa: 'asta'; t: UnitaId; g: Partita } | { k: 'chiedi'; n: number; cosa: 'corsa'; r: number; tempo: number; g: Partita }
+  | { k: 'chiedi'; n: number; cosa: 'asta'; t: UnitaId; g: Partita } | { k: 'chiedi'; n: number; cosa: 'scelta'; g: Partita } | { k: 'esito'; x: string; g: Partita } | { k: 'chiedi'; n: number; cosa: 'corsa'; r: number; tempo: number; g: Partita }
   | { k: 'asta'; t: UnitaId; o: number[]; v: number; g: Partita } | { k: 'corsa'; sfide: Sfida[]; g: Partita }
   | { k: 'tocca'; p: number; r: Partenza | null; computer?: boolean; g: Partita } | { k: 'mossa'; p: number; m: Mossa; g: Partita }
   | { k: 'provaccia'; g: Partita } | { k: 'fine'; g: Partita };
@@ -69,7 +69,7 @@ export class Regia {
     if (this.avviata && this.g) { this.w.manda(id, { k: 'via', g: this.g, posti: this.stanza.posti }); if (this.turno) { if (this.turno.p === x.p) clearTimeout(this.orologio); this.w.manda(id, { k: 'tocca', p: this.turno.p, r: null, g: this.g }); } }
   }
 
-  private async chiedi(l: number[], f: (p: number) => { cosa: 'asta'; t: UnitaId } | { cosa: 'corsa'; r: number; tempo: number }): Promise<Map<number, number>> {
+  private async chiedi(l: number[], f: (p: number) => { cosa: 'scelta' } | { cosa: 'asta'; t: UnitaId } | { cosa: 'corsa'; r: number; tempo: number }): Promise<Map<number, number>> {
     const r = new Map<number, number>(); await Promise.all(l.map(p => { const x = this.chi(p); if (!x?.qui) return; const n = ++this.n; return new Promise<void>(ok => {
       const t = setTimeout(() => fatta(null), this.w.pazienza ?? 9e4), fatta = (v: number | null) => { clearTimeout(t); this.domande.delete(n); if (v !== null) r.set(p, v); ok(); };
       this.domande.set(n, { p, fatta }); this.w.manda(x.id, { k: 'chiedi', n, g: this.g!, ...f(p) } as Avviso);
@@ -86,6 +86,9 @@ export class Regia {
   /** Inizio turno: evento, aste, Corsa, ordine di gioco. */
   private async apri() {
     const g = this.g!, { aste } = iniziaTurno(g); this.tutti({ k: 'turno', g });
+    if (g.evento && EVENTI[g.evento].scelte) { // chi non risponde prende la seconda risposta, quella che non impegna
+      const l = this.umani(), r = await this.chiedi(l, () => ({ cosa: 'scelta' })); for (const p of l) { const x = rispondi(g, p, r.get(p) ?? 1), c = this.chi(p); if (c?.qui) this.w.manda(c.id, { k: 'esito', x, g }); } this.tutti({ k: 'stato', g });
+    }
     for (const t of aste) {
       const r = await this.chiedi(this.umani(), () => ({ cosa: 'asta', t })); const o = g.gioc.map((x, p) => (x.fuori ? 0 : this.chi(p) ? Math.max(0, Math.min(x.euro, r.get(p) ?? 0)) : offertaIA(g, p)));
       this.tutti({ k: 'asta', t, o, v: chiudiAsta(g, t, o), g });
