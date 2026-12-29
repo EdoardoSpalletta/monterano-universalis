@@ -362,7 +362,7 @@ export const EN: Record<string, string> = {
   "Castello": "Castle",
   "Aquila": "Eagle",
   "Orso": "Bear",
-  "Spruzzat.": "Sprayer",
+  "Bagnino": "Lifeguard",
   "Bigonzo": "Bigonzo",
   "Cinghiale": "Boar",
   "Il Castello": "The Castle",
