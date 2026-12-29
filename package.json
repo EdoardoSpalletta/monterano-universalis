@@ -8,18 +8,21 @@
     "dev": "node scripts/build.mjs --serve",
     "manuale": "node scripts/build.mjs --manuale",
     "check": "tsc --noEmit",
-    "test": "node scripts/run.mjs test/core.test.ts && node scripts/run.mjs test/aggiorna.test.ts && node scripts/run.mjs test/lingue.test.ts",
+    "test": "node scripts/run.mjs test/core.test.ts && node scripts/run.mjs test/aggiorna.test.ts && node scripts/run.mjs test/insieme.test.ts && node scripts/run.mjs test/lingue.test.ts",
     "sim": "node scripts/run.mjs sim/sim.ts",
     "statistiche": "node scripts/run.mjs sim/statistiche.ts",
     "modi": "node scripts/run.mjs sim/modi.ts",
     "caselle": "node scripts/run.mjs scripts/caselle.ts",
-    "android": "npm run build && cap sync android"
+    "android": "npm run build && cap sync android",
+    "insieme": "npm run build && node scripts/sala.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "~8.7.2",
     "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "ws": "^8.23.4"
   },
   "dependencies": {
     "@capacitor/android": "~8.7.2",
