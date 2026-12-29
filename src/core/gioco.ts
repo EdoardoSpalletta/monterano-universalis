@@ -20,9 +20,9 @@ export type Difficolta = 'facile' | 'normale' | 'difficile';
 export interface StatoTerr { di: number; tipo: Tipo; u: Unita[]; sagra: boolean; riposo: number; vuoto: number }
 export interface Giocatore { euro: number; fuori: boolean; car: Carattere; carica: number; ruggito: number; tempo: number; tris: number }
 export interface Partita {
-  v: 1; seme: number; turno: number; io: number; diff: Difficolta; modo: Modo; terr: StatoTerr[]; gioc: Giocatore[]; prossimoId: number;
+  v: 1; seme: number; turno: number; io: number; /** Nelle partite insieme: le contrade giocate da persone. */ umani?: number[]; diff: Difficolta; modo: Modo; terr: StatoTerr[]; gioc: Giocatore[]; prossimoId: number;
   evento: EventoId | null; prossimo: EventoId | null; asteAl: [number, UnitaId][]; coppie: number[][]; cronaca: { t: number; x: string; p?: number }[];
-  finita: null | { chi: number; come: 'territori' | 'luoghi' | 'solo' };
+  finita: null | { chi: number; come: 'territori' | 'luoghi' | 'solo' | 'umani' };
 }
 
 export function caso(g: Partita): number { // mulberry32, il seme sta nello stato: i salvataggi sono riproducibili
@@ -72,7 +72,7 @@ export function rendita(g: Partita, p: number): number {
   // nelle partite lunghe la cassa di contrada va a chi tiene la casa; nel Palio resta sempre al suo proprietario
   if (g.modo === 'palio') e += cassaDi(g, p); else CONTRADE.forEach((c, k) => { if (g.terr[T(c.casa)].di === p) e += k === p ? cassaDi(g, k) : Math.max(R.bottino, cassaDi(g, k)); });
   for (const i of miei(g, p)) { e += RENDITA[g.terr[i].tipo]; if (TERRITORI[i].speciale === 'altieri') e += 20; }
-  if (p !== g.io && g.io >= 0) e *= { facile: .75, normale: 1, difficile: 1.25 }[g.diff];
+  if (g.umani ? !g.umani.includes(p) : p !== g.io && g.io >= 0) e *= { facile: .75, normale: 1, difficile: 1.25 }[g.diff];
   return Math.round(e);
 }
 /** La truppa mangia: oltre i primi posti gratis, ogni posto costa. */
