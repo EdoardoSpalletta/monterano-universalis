@@ -65,7 +65,7 @@ export function* turnoIA(g: Partita, p: number, registra = false): Generator<Mos
     if (g.evento === 'corsa') l = liberi.filter(u => u.t === 'bigonzo');
     let s = l.length ? scelta(l) : undefined; if (!s && l !== liberi && g.evento !== 'corsa' && !tieni && (stanchi(g) || caso(g) < R.tuttiIA)) { l = liberi; s = scelta(l); }
     if (s) { const m = muovi(g, i, s.j, l.map(u => u.id), s.w < .85 ? 'tieni' : 'carica', registra); if (m) yield m; continue; }
-    const tir = liberi.filter(tira); // solo tiro: disturba chi non guarisce in un turno
+    const tir = liberi.filter(tira); // solo tiro: logora le unità più care
     if (tir.length > 1 && g.evento !== 'corsa') { const j = mete(g, i, tir).filter(k => g.terr[k].di >= 0 && g.terr[k].di !== p && g.terr[k].u.some(u => !BASE.includes(u.t))).sort((a, b) => valore(g, p, b) - valore(g, p, a))[0]; if (j !== undefined) { const m = muovi(g, i, j, tir.map(u => u.id), 'tieni', registra); if (m) yield m; continue; } }
     if (!nemici(g, p, i).length) { // retrovia: avvicina le truppe al fronte
       const D = g.modo === 'dominio' ? passi(g, p) : null, v = mete(g, i, liberi).filter(j => g.terr[j].di === p).sort((a, b) => (D ? D[a] - D[b] : 0) || nemici(g, p, b).length - nemici(g, p, a).length)[0];

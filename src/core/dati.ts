@@ -45,12 +45,12 @@ export interface Contrada {
   euro: number; truppe: number; truppeAltri: number;
 }
 export const CONTRADE: Contrada[] = [
-  { id: 'carraiola', nome: 'Carraiola', colori: ['#1f8a4c', '#111111'], speciale: 'leone', sagra: 'Sagra del cinghiale', bonus: 'Attacco +10%', effettoSagra: 'un Contadino gratis', casa: 'Carraiola', altri: ['Crete', 'Giglio'], cassa: 106, lunga: { totale: 114, dominio: 116 }, euro: 150, truppe: 5, truppeAltri: 2 },
-  { id: 'casenove', nome: 'Casenove', colori: ['#6fc3ea', '#ffffff'], speciale: 'castello', sagra: 'Sagra delle fettuccine', bonus: 'Difesa +10%', effettoSagra: '+20 € di incasso', casa: 'Marioni', altri: ['Ghetto', 'Campo Sportivo', 'Fornaci'], cassa: 137, lunga: { totale: 86, dominio: 96 }, euro: 150, truppe: 5, truppeAltri: 2 },
-  { id: 'castagno', nome: 'Castagno', colori: ['#ffc61a', '#c8202c'], speciale: 'supercastagnaro', sagra: 'Sagra degli gnocchi', bonus: 'Festaioli a -10 €', effettoSagra: 'le truppe del posto tornano a vita piena', casa: 'Castagno', altri: ['Frantoio Comunale'], cassa: 188, lunga: { totale: 160, dominio: 176 }, euro: 150, truppe: 5, truppeAltri: 2 },
-  { id: 'centro', nome: 'Centro', colori: ['#23201f', '#d3202c'], speciale: 'aquila', sagra: 'Sagra delle pappardelle', bonus: '+5 € a turno', effettoSagra: 'il riposo dura un turno in meno', casa: 'Corso della Repubblica', altri: ['Piazza del Campo', 'I Bravi'], cassa: 130, lunga: { totale: 82, dominio: 72 }, euro: 150, truppe: 5, truppeAltri: 2 },
-  { id: 'montevirginio', nome: 'Montevirginio', colori: ['#ffffff', '#d3202c'], speciale: 'orso', sagra: 'Sagra della ciccia', bonus: 'Contadini a -10 €', effettoSagra: 'attacco +10% per un turno', casa: 'Montevirginio', altri: ['La Piana'], cassa: 11, lunga: { totale: 6, dominio: 11 }, euro: 60, truppe: 4, truppeAltri: 2 },
-  { id: 'stigliano', nome: 'Stigliano', colori: ['#c8202c', '#1f8a4c'], speciale: 'spruzzatore', sagra: 'Sagra dei lombrichelli', bonus: 'Alle terme si guarisce il doppio', effettoSagra: 'nessun malus in difesa', casa: 'Stigliano', altri: ['Prati Lunghi'], cassa: 54, lunga: { totale: 96, dominio: 108 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'carraiola', nome: 'Carraiola', colori: ['#1f8a4c', '#111111'], speciale: 'leone', sagra: 'Sagra del cinghiale', bonus: 'Attacco +10%', effettoSagra: 'un Contadino gratis', casa: 'Carraiola', altri: ['Crete', 'Giglio'], cassa: 106, lunga: { totale: 123, dominio: 129 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'casenove', nome: 'Casenove', colori: ['#6fc3ea', '#ffffff'], speciale: 'castello', sagra: 'Sagra delle fettuccine', bonus: 'Difesa +10%', effettoSagra: '+20 € di incasso', casa: 'Marioni', altri: ['Ghetto', 'Campo Sportivo', 'Fornaci'], cassa: 137, lunga: { totale: 82, dominio: 98 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'castagno', nome: 'Castagno', colori: ['#ffc61a', '#c8202c'], speciale: 'supercastagnaro', sagra: 'Sagra degli gnocchi', bonus: 'Festaioli a -10 €', effettoSagra: 'le truppe del posto tornano a vita piena', casa: 'Castagno', altri: ['Frantoio Comunale'], cassa: 188, lunga: { totale: 153, dominio: 161 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'centro', nome: 'Centro', colori: ['#23201f', '#d3202c'], speciale: 'aquila', sagra: 'Sagra delle pappardelle', bonus: '+5 € a turno', effettoSagra: 'il riposo dura un turno in meno', casa: 'Corso della Repubblica', altri: ['Piazza del Campo', 'I Bravi'], cassa: 130, lunga: { totale: 96, dominio: 77 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'montevirginio', nome: 'Montevirginio', colori: ['#ffffff', '#d3202c'], speciale: 'orso', sagra: 'Sagra della ciccia', bonus: 'Contadini a -10 €', effettoSagra: 'attacco +10% per un turno', casa: 'Montevirginio', altri: ['La Piana'], cassa: 11, lunga: { totale: 12, dominio: 20 }, euro: 60, truppe: 4, truppeAltri: 2 },
+  { id: 'stigliano', nome: 'Stigliano', colori: ['#c8202c', '#1f8a4c'], speciale: 'spruzzatore', sagra: 'Sagra dei lombrichelli', bonus: 'Alle terme si guarisce il doppio', effettoSagra: 'nessun malus in difesa', casa: 'Stigliano', altri: ['Prati Lunghi'], cassa: 54, lunga: { totale: 81, dominio: 95 }, euro: 150, truppe: 5, truppeAltri: 2 },
 ];
 
 export interface Territorio {
@@ -97,6 +97,8 @@ export const TERRITORI: Territorio[] = [
 ];
 export const RENDITA: Record<Tipo, number> = { commerciale: 40, urbanizzato: 30, agricolo: 20, selvaggio: 0 };
 export const REGOLE = {
+  /** Guarigione a inizio turno, in parte della vita massima. A Stigliano il doppio. */
+  cura: .25,
   turni: 20, postiMax: 10, colonizza: 60, sagraCosto: 40, sagraIncasso: 100, sagraRiposo: 4,
   sagraRubata: 50, turniRitornoCinghiali: 3, provaccia: 8, corsa: 10, turniEroe: 5, offertaMin: 100, premioCorsa: 100, difesaCasa: 1.6, leva: 5, controPrimo: 1.25, vittoGratis: 12, vittoPosto: 6, finePatto: 3, pedaggio: 10,
   /** Tiro: quante scariche spara da casa sua chi combatte a distanza. Non conquista: entra solo la mischia. */

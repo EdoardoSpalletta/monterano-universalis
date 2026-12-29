@@ -82,3 +82,8 @@ test('Animazione e risultato dicono la stessa cosa: nessuno muore e poi torna in
   }
   console.log(`con gli arrotondamenti di prima: ${vecchi} battaglie su 5000 con un morto che si rialza`);
 });
+
+test('Guarigione: un quarto della vita a turno per tutti, metà a Stigliano, niente per i neutrali', () => {
+  for (const [p, q] of [[CONTRADE.findIndex(c => c.id === 'carraiola'), .25], [CONTRADE.findIndex(c => c.id === 'stigliano'), .5]]) { const g = avvio(), t = g.terr[T(CONTRADE[p].casa)], l = (['contadino', 'festaiolo', 'bigonzo'] as const).map(x => nuova(g, x)); t.u = l; for (const u of l) u.h = 1; iniziaGiocatore(g, p); for (const u of l) assert.ok(Math.abs(u.h - 1 - UNITA[u.t].vita * q) < 1e-9); }
+  const g = avvio(), n = g.terr.find(t => t.di < 0 && t.u.length)!; n.u[0].h = 1; iniziaTurno(g); for (let p = 0; p < 6; p++) iniziaGiocatore(g, p); assert.equal(n.u[0].h, 1);
+});

@@ -226,7 +226,7 @@ export function iniziaGiocatore(g: Partita, p: number): { incasso: number; sagra
     } else if (t.riposo > 0) t.riposo--;
     t.u = t.u.filter(u => { if (u.scade !== undefined && --u.scade < 0) { nota(g, tr`${UNITA[u.t].nome} torna al bar.`, p); return false; } return true; });
     for (const u of t.u) {
-      const V = UNITA[u.t].vita, q = BASE.includes(u.t) ? 1 : id === 'stigliano' ? .5 : .25; u.h = Math.min(V, u.h + V * q);
+      const V = UNITA[u.t].vita, q = id === 'stigliano' ? R.cura * 2 : R.cura; u.h = Math.min(V, u.h + V * q);
       if (!u.mossa) u.trincea = Math.min(R.trinceaMax, (u.trincea ?? 0) + 1); // ferma da un turno intero: si trincera
       u.mossa = u.ferma > 0; if (u.ferma > 0) u.ferma--;
     }
