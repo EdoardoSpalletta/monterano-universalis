@@ -69,21 +69,6 @@ export const lello = (a: string, b: string) => tela(46, 38, (r, e) => {
   r(17, 23, 4, 4, PELLE); r(22, 17, 3, 4, PELLE); r(29, 22, 4, 4, PELLE); // mani
 });
 
-/** Il Verolano: barba, camicia di flanella aperta sulla canottiera, ascia in spalla. */
-export const verolano = (a: string, b: string) => tela(42, 38, (r, e) => {
-  const F = '#b52a30', f = '#6f1a26', B = '#7a4222', H = '#54301c';
-  for (let i = 0; i < 24; i++) r(33 - Math.round(i * .38), 7 + i, 2, 1, i % 6 ? '#b9824a' : '#8a5a30'); // manico
-  r(11, 28, 5, 6, '#3f5a86'); r(18, 28, 5, 6, '#35496e'); r(9, 33, 7, 3, '#5a3a24'); r(18, 33, 7, 3, '#5a3a24');
-  r(9, 16, 16, 13, '#ffffff'); r(14, 26, 6, 2, '#dcdce8'); r(9, 28, 16, 1, '#3a2430'); r(16, 28, 2, 1, '#ffd23f');
-  for (const x0 of [5, 21]) for (let y = 0; y < 13; y++) for (let x = 0; x < 8; x++) { if (x0 === 5 ? x > 6 : x < 1) continue; const q = (x % 4 === 1 ? 1 : 0) + (y % 4 === 1 ? 1 : 0); r(x0 + x, 16 + y, 1, 1, q === 2 ? '#2b1a26' : q ? f : F); } r(11, 16, 1, 12, '#e8606a'); r(22, 16, 1, 12, '#8a2030');
-  r(3, 18, 4, 7, F); r(3, 20, 4, 1, f); r(3, 24, 4, 4, PELLE); r(26, 18, 4, 5, F); r(26, 20, 4, 1, f); r(24, 22, 5, 4, PELLE);
-  r(11, 5, 12, 11, PELLE); r(14, 8, 2, 2, K); r(19, 8, 2, 2, K); r(13, 6, 3, 1, H); r(19, 6, 3, 1, H); r(16, 9, 2, 2, '#e09a6c');
-  r(10, 11, 14, 5, B); r(11, 15, 12, 3, B); r(13, 18, 8, 2, B); r(15, 20, 4, 1, B); r(10, 7, 2, 5, B); r(22, 7, 2, 5, B); r(14, 11, 6, 1, H); r(15, 13, 4, 1, '#8a3a34'); for (const [x, y] of [[12, 14], [20, 15], [14, 17], [18, 18]]) r(x, y, 2, 1, '#a8683c');
-  r(10, 2, 14, 4, a); r(10, 5, 14, 2, b); r(12, 1, 10, 1, a); r(10, 3, 14, 1, tono(a, .2)); // berretto di contrada
-  // ascia
-  r(31, 2, 5, 8, '#aab4c4'); r(36, 1, 3, 11, '#dfe6f0'); r(39, 2, 1, 9, '#ffffff'); r(28, 4, 3, 4, '#7a8496'); r(32, 3, 3, 1, '#dfe6f0');
-});
-
 /* ---------- le meraviglie ---------- */
 export type Luogo = 'rovine' | 'caldara' | 'altieri';
 const rnd = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
