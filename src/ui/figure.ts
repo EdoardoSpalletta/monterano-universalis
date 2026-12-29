@@ -69,18 +69,6 @@ export const lello = (a: string, b: string) => tela(46, 38, (r, e) => {
   r(17, 23, 4, 4, PELLE); r(22, 17, 3, 4, PELLE); r(29, 22, 4, 4, PELLE); // mani
 });
 
-/** Zi Zampa: cappello, baffi bianchi, organetto e note in aria. */
-export const ziZampa = (a: string, b: string) => tela(38, 35, (r0, e0) => {
-  const r: R = (x, y, w, h, c) => r0(x + 2, y + 1, w, h, c); void e0;
-  r(11, 25, 3, 6, '#5a4a3c'); r(17, 25, 3, 6, '#5a4a3c'); r(9, 30, 5, 2, '#3a2430'); r(17, 30, 5, 2, '#3a2430'); r(10, 15, 12, 11, '#fff1d6'); r(10, 15, 3, 11, '#6a4a34'); r(19, 15, 3, 11, '#4f3526'); r(14, 14, 4, 2, a); r(15, 16, 2, 2, b);
-  r(11, 6, 10, 9, PELLE); r(11, 13, 10, 2, tono(PELLE, -.18)); r(14, 8, 1, 2, K); r(18, 8, 1, 2, K); r(15, 10, 2, 1, '#d98a6a'); r(12, 11, 8, 2, '#f4f4f8'); r(15, 13, 3, 1, '#7a2430'); r(10, 7, 2, 4, '#e4e4ee'); r(20, 7, 2, 4, '#e4e4ee');
-  r(8, 5, 16, 2, '#4a3a30'); r(11, 1, 10, 4, '#5f4a3a'); r(11, 4, 10, 1, a); r(20, 0, 2, 4, b);
-  // organetto aperto
-  const m = '#c0303a'; r(4, 17, 5, 9, m); r(4, 17, 5, 1, '#f08070'); r(5, 19, 1, 1, '#ffe38a'); r(5, 21, 1, 1, '#ffe38a'); r(5, 23, 1, 1, '#ffe38a'); r(23, 17, 5, 9, m); r(23, 17, 5, 1, '#f08070'); for (const y of [19, 21, 23]) r(26, y, 1, 1, '#ffe38a'); for (let i = 0; i < 14; i++) r(9 + i, 18 + (i % 2), 1, 7, i % 2 ? '#2f2636' : '#f6e8c8'); r(9, 18, 14, 1, '#ffd23f');
-  r(2, 19, 3, 4, PELLE); r(27, 20, 3, 4, PELLE);
-  for (const [x, y, c] of [[25, 9, a], [29, 3, b], [2, 8, a]] as [number, number, string][]) { r(x + 2, y - 3, 1, 5, c); r(x + 3, y - 3, 2, 1, c); r(x, y + 1, 3, 2, c); }
-});
-
 /** Il Verolano: barba, camicia di flanella aperta sulla canottiera, ascia in spalla. */
 export const verolano = (a: string, b: string) => tela(42, 38, (r, e) => {
   const F = '#b52a30', f = '#6f1a26', B = '#7a4222', H = '#54301c';
