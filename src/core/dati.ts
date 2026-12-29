@@ -21,7 +21,7 @@ export const UNITA: Record<UnitaId, DatiUnita> = {
   supercastagnaro: { nome: 'Caldarrostaro', vita: 20, attacco: 2.5, posti: 2, costo: 140, distanza: true, nota: 'Castagne roventi: due tiri a round.' },
   orso: { nome: "L'Orso", vita: 36, attacco: 5, posti: 2, costo: 120, nota: 'Sotto metà vita attacca il 60% più forte.' },
   aquila: { nome: "L'Aquila", vita: 26, attacco: 5, posti: 2, costo: 120, nota: 'Vola oltre un territorio. Primi 2 round: attacco +50%. Contro chi tira da lontano: danni +50%, e ne subisce il 25% in meno.' },
-  spruzzatore: { nome: 'Spruzzatore delle Terme', vita: 28, attacco: 5, posti: 2, costo: 120, distanza: true, nota: 'Contro chi tira da lontano: danno doppio, e ne subisce metà.' },
+  spruzzatore: { nome: 'Bagnino delle Terme', vita: 28, attacco: 5, posti: 2, costo: 120, distanza: true, nota: 'Contro chi tira da lontano: danno doppio, e ne subisce metà.' },
   carro: { nome: 'Carro dei buoi cornuti', vita: 30, attacco: 5, posti: 2, costo: 120, nota: 'Carica: danni per 2,5 al primo round.' },
   porcino: { nome: 'Porcino Gigante', vita: 34, attacco: 4, posti: 2, costo: 120, nota: 'Spore: un colpo nemico su quattro va a vuoto, e chi sopravvive resta fermo.' },
   bernini: { nome: 'Leone del Bernini', vita: 70, attacco: 9, posti: 3, costo: 400, nota: 'Di pietra: i colpi da lontano gli fanno metà danno. A ogni round colpisce due nemici.' },

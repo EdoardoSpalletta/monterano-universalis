@@ -21,7 +21,7 @@ const ICONE: Record<string, [number, number, number, number, string][]> = {
   soldi: [[3, 0, 6, 1, '#2b1a26'], [1, 1, 10, 10, '#2b1a26'], [0, 3, 12, 6, '#2b1a26'], [3, 11, 6, 1, '#2b1a26'], [3, 1, 6, 10, '#ffc93c'], [1, 3, 10, 6, '#ffc93c'], [2, 2, 8, 8, '#ffc93c'], [3, 2, 3, 1, '#fff1b0'], [2, 3, 1, 3, '#fff1b0'], [5, 3, 4, 1, '#8a5a10'], [4, 4, 1, 4, '#8a5a10'], [5, 8, 4, 1, '#8a5a10'], [3, 5, 4, 1, '#8a5a10']] };
 const icona = (k: string) => `<svg class="icona" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">${ICONE[k].map(([x, y, w, h, c]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`).join('')}</svg>`;
 const TIPO = { commerciale: 'Commerciale', urbanizzato: 'Urbanizzato', agricolo: 'Agricolo', selvaggio: 'Selvaggio' };
-const BREVE: Partial<Record<UnitaId, string>> = { leone: 'Leone', castello: 'Castello', supercastagnaro: 'Caldarrost.', aquila: 'Aquila', orso: 'Orso', spruzzatore: 'Spruzzat.' };
+const BREVE: Partial<Record<UnitaId, string>> = { leone: 'Leone', castello: 'Castello', supercastagnaro: 'Caldarrost.', aquila: 'Aquila', orso: 'Orso', spruzzatore: 'Bagnino' };
 const LUOGO = { rovine: 'Ogni 4 turni il Leone ruggisce: il nemico salta il primo round.', caldara: 'Zaffata di zolfo: chi la attacca perde il 20%.', altieri: 'Benedizione papale: +20 € a turno, sagre +20%.' };
 
 const MODO: Record<Modo, [string, string]> = { palio: ['Palio', 'Venti turni: vince chi ha più territori.'], totale: ['Controllo totale', 'Si finisce quando resta una contrada sola.'], dominio: ['Dominio', 'Vince chi controlla le tre meraviglie.'] };
