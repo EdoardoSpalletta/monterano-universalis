@@ -7,10 +7,20 @@ Gioco strategico a turni ambientato a Canale Monterano. TypeScript, canvas e SVG
 ```
 npm install
 npm run dev        # http://localhost:5173
+npm run insieme    # apre una stanza per giocare insieme sul wifi: http://localhost:4173
 npm test           # regole e 60 partite intere giocate dal computer
 npm run sim -- 300 # percentuali di vittoria delle contrade
 npm run modi -- totale 60 # quanto durano Controllo totale e Dominio (secondo valore: dominio)
 ```
+
+## Giocare insieme
+
+Stesso wifi, niente server esterni. Chi crea la stanza (app Android, o PC con `npm run insieme`) ospita la partita; gli altri entrano dall'app o da un browser qualsiasi, all'indirizzo che compare nella stanza. Fino a sei persone, le contrade libere le gioca il computer.
+
+- `src/rete/regia.ts`: la partita vista da chi ospita (turni, aste, chi cade). Senza schermo, provata in `test/insieme.test.ts`.
+- `src/rete/filo.ts`: i collegamenti. `Sala.java` è il server dentro l'app, `scripts/sala.mjs` quello per il PC: stessi messaggi.
+- `src/ui/insieme.ts`: stanza d'attesa e messaggi per chi gioca.
+- I rami che cominciano con `prova` fanno partire una prova su un telefono Android emulato. `scripts/prova-grafica.py` misura quanto ci mette la mappa ad apparire con il disegno accelerato.
 
 ## Dove gira
 

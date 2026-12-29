@@ -271,7 +271,7 @@ public class Sala {
         try (Socket c = new Socket()) {
             c.connect(new InetSocketAddress(a, p), 700);
             c.setSoTimeout(1500);
-            c.getOutputStream().write(("GET /sala HTTP/1.1\r\nHost: " + a + "\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1));
+            c.getOutputStream().write(("GET /sala HTTP/1.1\r\nHost: " + a + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1));
             InputStream in = new BufferedInputStream(c.getInputStream());
             String r = riga(in);
             if (r == null || !r.contains(" 200 ")) return null;
