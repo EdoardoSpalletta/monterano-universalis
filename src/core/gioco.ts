@@ -113,6 +113,14 @@ export function recluta(g: Partita, p: number, i: number, t: UnitaId): boolean {
   if (perchéNonRecluto(g, p, i, t)) return false;
   g.gioc[p].euro -= prezzo(g, p, t); const u = nuova(g, t); u.mossa = true; g.terr[i].u.push(u); return true;
 }
+/** Truppa base con abbastanza battaglie alle spalle e ancora senza grado. */
+export const pronta = (u: Unita) => BASE.includes(u.t) && !u.liv && (u.esp ?? 0) >= R.esperienza;
+export const prezzoGrado = (t: UnitaId) => Math.round(UNITA[t].costo * R.promozione / 5) * 5;
+/** Fa salire di grado una truppa: vita e attacco in più, subito. Non costa la mossa. */
+export function promuovi(g: Partita, p: number, i: number, id: number): boolean {
+  const x = g.terr[i], u = x.u.find(y => y.id === id); if (x.di !== p || !u || !pronta(u) || g.gioc[p].euro < prezzoGrado(u.t)) return false;
+  g.gioc[p].euro -= prezzoGrado(u.t); const prima = vitaDi(u); u.liv = 1; delete u.esp; u.h += vitaDi(u) - prima; return true;
+}
 export function perchéNoSagra(g: Partita, p: number, i: number): string {
   const x = g.terr[i];
   if (x.di !== p) return tr`Non è un tuo territorio`;
@@ -195,6 +203,8 @@ export function muovi(g: Partita, da: number, a: number, ids: number[], ordine?:
     const o = opzioni(g, p, a, ordine), e = (m.esito = battaglia(u, D.u, () => caso(g), o, registra));
     if (o.ruggitoA) g.gioc[p].ruggito = g.turno; if (o.ruggitoD) g.gioc[D.di].ruggito = g.turno;
     const postumi = (l: Unita[], nemici: Unita[]) => { for (const x of l) { if (x.t === 'umbertino') x.ferma = 1; if (nemici.some(n => n.t === 'porcino')) x.ferma = Math.max(x.ferma, 1); } };
+    // chi sopravvive a una mischia fa esperienza; una scarica da lontano e basta non conta, se no si imparerebbe a spese dei cinghiali
+    if (!u.every(tira)) for (const x of [...e.a, ...e.d]) if (BASE.includes(x.t) && !x.liv) x.esp = Math.min(R.esperienza, (x.esp ?? 0) + 1);
     postumi(e.a, m.prima.d); postumi(e.d, m.prima.a);
     if (!u.every(tira)) m.giro = { a: offre(g, e.a, R.osteGiro), d: offre(g, e.d, R.osteGiro) }; // niente giro per chi viene solo bersagliato da lontano
     if (!e.vinta) { D.u = e.d; S.u.push(...e.a); if (!e.d.length && D.di < 0) D.vuoto = 0; return m; }

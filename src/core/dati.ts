@@ -50,9 +50,9 @@ export interface Contrada {
 }
 export const CONTRADE: Contrada[] = [
   { id: 'carraiola', nome: 'Carraiola', di: 'della Carraiola', colori: ['#1f8a4c', '#111111'], speciale: 'leone', sagra: 'Sagra del cinghiale', bonus: 'Attacco +10%', effettoSagra: 'un Contadino gratis', casa: 'Carraiola', altri: ['Crete', 'Giglio'], cassa: 108, lunga: { totale: 99, dominio: 120 }, euro: 150, truppe: 5, truppeAltri: 2 },
-  { id: 'casenove', nome: 'Casenove', di: 'delle Casenove', colori: ['#6fc3ea', '#ffffff'], speciale: 'castello', sagra: 'Sagra delle fettuccine', bonus: 'Difesa +10%', effettoSagra: '+20 € di incasso', casa: 'Marioni', altri: ['Ghetto', 'Campo Sportivo', 'Fornaci'], cassa: 132, lunga: { totale: 87, dominio: 101 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'casenove', nome: 'Casenove', di: 'delle Casenove', colori: ['#6fc3ea', '#ffffff'], speciale: 'castello', sagra: 'Sagra delle fettuccine', bonus: 'Difesa +10%', effettoSagra: '+20 € di incasso', casa: 'Marioni', altri: ['Ghetto', 'Campo Sportivo', 'Fornaci'], cassa: 132, lunga: { totale: 92, dominio: 101 }, euro: 150, truppe: 5, truppeAltri: 2 },
   { id: 'castagno', nome: 'Castagno', di: 'del Castagno', colori: ['#ffc61a', '#c8202c'], speciale: 'supercastagnaro', sagra: 'Sagra degli gnocchi', bonus: 'Festaioli a -10 €', effettoSagra: 'le truppe del posto tornano a vita piena', casa: 'Castagno', altri: ['Frantoio Comunale'], cassa: 172, lunga: { totale: 160, dominio: 156 }, euro: 150, truppe: 5, truppeAltri: 2 },
-  { id: 'centro', nome: 'Centro', di: 'del Centro', colori: ['#23201f', '#d3202c'], speciale: 'aquila', sagra: 'Sagra delle pappardelle', bonus: '+5 € a turno', effettoSagra: 'la cucina riapre un turno prima', casa: 'Corso della Repubblica', altri: ['Piazza del Campo', 'I Bravi'], cassa: 136, lunga: { totale: 104, dominio: 82 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'centro', nome: 'Centro', di: 'del Centro', colori: ['#23201f', '#d3202c'], speciale: 'aquila', sagra: 'Sagra delle pappardelle', bonus: '+5 € a turno', effettoSagra: 'la cucina riapre un turno prima', casa: 'Corso della Repubblica', altri: ['Piazza del Campo', 'I Bravi'], cassa: 130, lunga: { totale: 98, dominio: 82 }, euro: 150, truppe: 5, truppeAltri: 2 },
   { id: 'montevirginio', nome: 'Montevirginio', di: 'del Montevirginio', colori: ['#ffffff', '#d3202c'], speciale: 'orso', sagra: 'Sagra della ciccia', bonus: 'Contadini a -10 €', effettoSagra: 'attacco +10% nel turno in cui incassi', casa: 'Montevirginio', altri: ['La Piana'], cassa: 16, lunga: { totale: 12, dominio: 20 }, euro: 60, truppe: 4, truppeAltri: 2 },
   { id: 'stigliano', nome: 'Stigliano', di: 'di Stigliano', colori: ['#c8202c', '#1f8a4c'], speciale: 'spruzzatore', sagra: 'Sagra dei lombrichelli', bonus: 'Alle terme si guarisce il doppio', effettoSagra: 'mentre si cucina la difesa non cala', casa: 'Stigliano', altri: ['Prati Lunghi'], cassa: 54, lunga: { totale: 83, dominio: 104 }, euro: 150, truppe: 5, truppeAltri: 2 },
 ];
@@ -107,8 +107,10 @@ export const REGOLE = {
   osteTurno: .25, osteGiro: .25, /** Punti vita al massimo per ogni cura: senza, un Bigonzo con l'Oste al sicuro dietro non cade più. */ osteMax: 5, osteCantine: 30, cacciarella: 40,
   /** Mira: quante volte più spesso si colpisce chi si batte meglio. retrovia: quanto spesso si colpisce l'Oste finché ha qualcuno davanti. */
   mira: 3, retrovia: .5,
-  /** Un grado in più vale tanto, su vita e attacco. Prezzi dei portatori forestieri, col Bigonzo o senza. */
-  grado: .25, forestieri: 150, forestieriNuovo: 500,
+  /** Esperti: dopo esperienza battaglie sopravvissute una truppa base può salire di grado, una volta, per una parte del suo prezzo. grado: quanto guadagna in vita e attacco. */
+  esperienza: 2, grado: .15, promozione: .5,
+  /** Il Bigonzo coi portatori forestieri: quanto guadagna, e quanto costano col Bigonzo o senza. */
+  gradoBigonzo: .25, forestieri: 150, forestieriNuovo: 500,
   /** Il computer lo mette solo dove ci sono almeno osteEsercito truppe, o un'unità speciale con osteScorta compagni. osteIA: quanto spesso. */
   osteEsercito: 5, osteScorta: 2, osteIA: .6,
   turni: 20, postiMax: 10, colonizza: 60, sagraCosto: 40, sagraIncasso: 100, sagraRiposo: 4,

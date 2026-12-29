@@ -1,5 +1,5 @@
 import { CONTRADE, TERRITORI, UNITA } from '../core/dati.ts';
-import { posti } from '../core/battaglia.ts';
+import { posti, vitaDi } from '../core/battaglia.ts';
 import CASELLE from '../core/caselle.json' with { type: 'json' };
 import { SPECIALI, VICINI, èCasa, type Partita } from '../core/gioco.ts';
 import { disegno, K, tela, tono } from './sprite.ts'; import { meraviglia } from './figure.ts'; import { convento, diosilla, eremo, sanBonaventura, santEgidio } from './luoghi.ts';
@@ -227,7 +227,7 @@ const im = meraviglia(TERRITORI[i].speciale!, s >= 1.15 && g.terr[i].u.some(v =>
       const t = g.terr[i], x = Math.round(PX[i][0] * s + X0), y = Math.round(PX[i][1] * s + Y0); if (x < -70 || y < -60 || x > this.w + 70 || y > this.h + 70) continue; const [a, b] = coloriDi(t.di), aria = ARIA[i] * s, u = Math.max(.85, Math.min(U, aria / 36));
       if (this.lampo === i) { c.fillStyle = '#ffd23f'; c.fillRect(x - 20 * u, y - 26 * u, 40 * u, 32 * u); }
       if (t.u.length) {
-        const f = [...t.u].sort((p, q) => UNITA[q.t].posti * UNITA[q.t].vita - UNITA[p.t].posti * UNITA[p.t].vita)[0], im = disegno(f.t, a, b), w = im.width * u, h = im.height * u;
+        const f = [...t.u].sort((p, q) => UNITA[q.t].posti * vitaDi(q) - UNITA[p.t].posti * vitaDi(p))[0], im = disegno(f.t, a, b, f.liv), w = im.width * u, h = im.height * u;
         const mer = !!TERRITORI[i].speciale && s < 1.15, figura = !mer && !segni.has(i), segno = segni.get(i), solo = !!segno, pronte = t.di === g.io && t.u.some(v => !v.mossa && v.ferma <= 0 && v.t !== 'castello');
         if (figura) { c.fillStyle = '#1c102655'; c.beginPath(); c.ellipse(x, y - u, w * .42, 3 * u, 0, 0, 7); c.fill(); c.drawImage(im, Math.round(x - w / 2), Math.round(y - h + u), w, h); }
         // se non c'è posto per la figura resta il segnalino con il numero

@@ -1,6 +1,6 @@
 // Il manuale, come i libretti dei vecchi giochi di strategia. I numeri vengono dalle regole vere: se cambiano là, cambiano qui.
-import { attaccoDi, CONTRADE, EROI, REGOLE as R, RENDITA, TERRITORI, TRUPPE, UNITA, type UnitaId } from '../core/dati.ts';
-import { EVENTI, type EventoId } from '../core/eventi.ts';
+import { attaccoDi, BASE, CONTRADE, EROI, REGOLE as R, RENDITA, TERRITORI, TRUPPE, UNITA, type UnitaId } from '../core/dati.ts';
+import { EVENTI, type EventoId } from '../core/eventi.ts'; import { prezzoGrado } from '../core/gioco.ts';
 import { lingua, tr } from '../lingue/testi.ts'; import { svg, stemma } from './sprite.ts'; import { meravigliaSvg } from './figure.ts';
 interface Scheda { storia: string; forte: string; debole: string; consiglio: string }
 export const SCHEDE: Record<UnitaId, Scheda> = {
@@ -58,6 +58,7 @@ export const CAPITOLI: Capitolo[] = [
   <div><h3>${tr`Tiro a distanza`}</h3><p>${tr`Festaiolo, Caldarrostaro e Spruzzatore attaccano da casa: sparano una scarica e non entrano. La mischia non può risponderti, chi tira sì. Entrano solo in un territorio già vuoto, e allora lo conquistano come gli altri. Chi tira perde la trincea. In difesa combattono come gli altri.`}</p></div>
   <div><h3>${tr`Ordini di battaglia`}</h3><p>${tr`Carica: primo round +50%. Tieni botta: subisci il 12% in meno. Prudenza: persa metà delle truppe, ci si ritira.`}</p></div>
   <div><h3>${tr`Guarigione`}</h3><p>${tr`Le truppe ferite recuperano ogni turno il ${R.cura * 100}% della vita, anche se hanno combattuto. Quelle di Stigliano il ${R.cura * 200}%. Cinghiali e difensori neutrali non guariscono. Con un Oste nel territorio i compagni recuperano un altro ${R.osteTurno * 100}%, e lo stesso subito dopo una mischia: al massimo ${R.osteMax} punti vita per volta.`}</p></div>
+  <div><h3>${tr`Esperti`}</h3><p>${tr`Contadini, Butteri e Festaioli che sopravvivono a ${R.esperienza} battaglie possono salire di grado, una volta sola, a metà prezzo: ${R.grado * 100}% in più di vita e attacco, e divisa nuova. Il bottone è nel loro territorio, la freccia verde dice chi è pronto. Tirare soltanto da lontano non fa esperienza.`}</p><div class="esperti">${BASE.map(t => `<div>${svg(t, '#6fc3ea', '#ffffff', 84, 1)}<b>${UNITA[t].nome}</b><span>${prezzoGrado(t)} €</span></div>`).join('')}</div></div>
   <div><h3>${tr`Soldi`}</h3><p>${tr`Ogni territorio rende: commerciale ${RENDITA.commerciale} €, urbanizzato ${RENDITA.urbanizzato}, agricolo ${RENDITA.agricolo}. La sagra costa ${R.sagraCosto} € e ne rende almeno ${R.sagraIncasso} al turno dopo, ma intanto si difende peggio. Se conquisti un territorio con una sagra in corso, incassi ${R.sagraRubata} €. Oltre ${R.vittoGratis} posti occupati, la truppa mangia ${R.vittoPosto} € a posto.`}</p></div>
   <div><h3>${tr`Posti`}</h3><p>${tr`In un territorio stanno al massimo ${R.postiMax} posti di truppe. Un Bigonzo ne occupa ${UNITA.bigonzo.posti}.`}</p></div>
   <div><h3>${tr`Case e campanili`}</h3><p>${tr`Fino al turno ${R.finePatto} le case delle contrade non si attaccano. Dopo si può, ma chi le difende è più forte del ${Math.round((R.difesaCasa - 1) * 100)}%. Se in casa hai meno di ${R.leva} posti occupati, a inizio turno arriva gratis una truppa base.`}</p></div>

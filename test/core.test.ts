@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../src/core/dati.ts';
-import { battaglia, dopoRound, posti, probabilita, type Unita } from '../src/core/battaglia.ts';
-import { aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, direzione, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
+import { battaglia, dopoRound, posti, probabilita, vitaDi, type Unita } from '../src/core/battaglia.ts';
+import { aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, direzione, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, promuovi, pronta, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
 import { turnoIA } from '../src/core/ia.ts'; import { rispondi, type EventoId } from '../src/core/eventi.ts';
 import CASELLE from '../src/core/caselle.json' with { type: 'json' };
 let n = 1; const U = (t: UnitaId): Unita => ({ id: n++, t, h: UNITA[t].vita, ferma: 0, mossa: false }), L = (...t: UnitaId[]) => t.map(U), r = Math.random;
@@ -124,4 +124,11 @@ test('Forestieri: col Bigonzo lo curano e lo potenziano, senza ne arriva uno gi�
   const g = nuovaPartita(0, 'normale', 9), c = T(CONTRADE[0].casa); g.turno = 5; g.prossimo = 'forestieri'; iniziaTurno(g); g.gioc[0].euro = 1000; g.terr[c].u = [nuova(g, 'contadino')];
   rispondi(g, 0, 0); const b = g.terr[c].u.find(u => u.t === 'bigonzo')!; assert.equal(b.h, 100); assert.equal(g.gioc[0].euro, 500); rispondi(g, 0, 0); assert.equal(g.gioc[0].euro, 500, 'una volta sola');
   b.liv = 0; b.h = 10; rispondi(g, 0, 0); assert.equal(b.h, 100); assert.equal(g.gioc[0].euro, 350); let d = 0; for (let k = 0; k < 500; k++) d += battaglia([b], L('bernini'), r, {}, true).round[0].colpi[0].danno; assert.ok(Math.abs(d / 500 - 20) < .6);
+});
+test('Esperti: due mischie, un grado solo, metà prezzo, niente esperienza a chi tira e basta', () => {
+  const g = avvio(), i = T('Carraiola'), v = T('Monte Calvario'); g.terr[i].u = [nuova(g, 'buttero'), nuova(g, 'buttero'), nuova(g, 'buttero'), nuova(g, 'festaiolo'), nuova(g, 'oste')]; const [a, , , f, o] = g.terr[i].u;
+  g.terr[v].di = -1; g.terr[v].u = [nuova(g, 'festaiolo')]; muovi(g, i, v, [f.id]); assert.equal(g.terr[i].u.find(u => u.id === f.id)!.esp, undefined);
+  g.terr[v].u = [nuova(g, 'festaiolo')]; assert.ok(muovi(g, i, v, g.terr[i].u.filter(u => u.t === 'buttero').map(u => u.id))!.presa); const b = g.terr[v].u[0]; assert.equal(b.esp, 1); assert.ok(!pronta(b)); assert.equal(o.esp, undefined); void a;
+  b.esp = 2; g.gioc[0].euro = 24; assert.ok(!promuovi(g, 0, v, b.id)); g.gioc[0].euro = 60; b.h = 5; assert.ok(promuovi(g, 0, v, b.id)); assert.equal(g.gioc[0].euro, 35); assert.ok(Math.abs(b.h - 6.5) < 1e-9); assert.ok(Math.abs(vitaDi(b) - 11.5) < 1e-9); assert.ok(!promuovi(g, 0, v, b.id), 'una volta sola');
+  let d = 0; for (let k = 0; k < 2000; k++) d += battaglia([b], L('bigonzo'), r, {}, true).round[0].colpi[0].danno; assert.ok(Math.abs(d / 2000 - 4.6) < .1);
 });

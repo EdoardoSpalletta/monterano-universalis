@@ -28,18 +28,18 @@ export const leoneBernini = (a: string, b: string) => tela(62, 52, (r, e) => {
 });
 
 /** Quattro portatori, la tinozza e un bambino con il caschetto da bici che punta la lancia. */
-export const bigonzoCorsa = (a: string, b: string) => tela(68, 50, (r0, e0) => {
+export const bigonzoCorsa = (a: string, b: string, forestieri = false) => tela(68, 50, (r0, e0) => {
   const r: R = (x, y, w, h, c) => r0(x + 4, y, w, h, c), e: E = (x, y, u, v, c) => e0(x + 4, y, u, v, c);
   const om = (x: number, y: number, dietro: boolean, passo: number) => {
-    const k = dietro ? -.22 : 0, c = tono(a, k), p = tono(PELLE, k * .7), cz = tono('#4d5a80', k);
+    const k = dietro ? -.22 : 0, c = tono(forestieri ? '#3a3440' : a, k), p = tono(forestieri ? '#d9986a' : PELLE, k * .7), cz = tono('#4d5a80', k);
     r(x + 1, y + 16, 3, passo ? 5 : 3, cz); r(x + 6, y + 16, 3, passo ? 3 : 5, cz); r(x, y + (passo ? 21 : 19), 5, 2, '#3a2430'); r(x + 6, y + (passo ? 19 : 21), 5, 2, '#3a2430');
     r(x, y + 8, 10, 9, c); r(x, y + 14, 10, 3, tono(c, -.28)); r(x + 1, y + 8, 7, 1, tono(c, .3)); r(x + 1, y, 8, 8, p); r(x + 1, y + 6, 8, 2, tono(p, -.18)); r(x + 5, y + 3, 1, 2, K); r(x + 8, y + 3, 1, 2, K); r(x, y - 1, 10, 3, tono(b, k)); r(x - 2, y, 2, 3, tono(b, k - .15)); r(x + 6, y + 6, 2, 1, K);
-    r(x + 7, y + 7, 3, 4, p);
+    r(x + 7, y + 7, 3, 4, p); if (forestieri) { r(x, y + 14, 10, 2, a); r(x + 4, y + 2, 6, 2, K); r(x + 5, y + 2, 1, 1, '#8fa0c0'); r(x + 2, y + 6, 6, 2, '#5a3520'); } // canottiera nera, fascia di contrada, occhiali scuri e barba
   };
   om(6, 19, true, 0); om(45, 19, true, 1); r(3, 27, 54, 2, '#b07c3c');
   // tinozza a doghe
   const D = ['#c98a4a', '#b9763a', '#a5642f', '#c17f41']; for (let i = 0; i < 22; i++) { const g = Math.round(i * .13); for (let x = 18 + g; x < 42 - g; x++) r(x, 18 + i, 1, 1, i < 2 ? '#e0a860' : tono(D[(x >> 2) % 4], x > 36 ? -.28 : x < 21 ? .12 : 0)); }
-  for (const y of [22, 34]) { const g = Math.round((y - 18) * .13); r(18 + g, y, 24 - 2 * g, 2, '#6f6872'); r(20 + g, y, 6, 1, '#b8b2c0'); } r(19, 18, 22, 2, '#5a3520');
+  for (const y of [22, 34]) { const g = Math.round((y - 18) * .13); r(18 + g, y, 24 - 2 * g, 2, forestieri ? '#ffd23f' : '#6f6872'); r(20 + g, y, 6, 1, forestieri ? '#fff6da' : '#b8b2c0'); } r(19, 18, 22, 2, '#5a3520');
   // bambino: maglietta di contrada, caschetto dello stesso colore, lancia
   r(25, 11, 9, 8, a); r(32, 11, 2, 8, tono(a, -.3)); r(26, 14, 7, 1, b); r(25, 4, 9, 8, PELLE); r(25, 10, 9, 1, tono(PELLE, -.18)); r(29, 6, 1, 2, K); r(32, 6, 1, 2, K); r(30, 9, 3, 1, K); r(27, 8, 1, 1, '#e88878');
   e(29, 3.500, 6, 3.500, a); r(23, 4, 12, 1, tono(a, -.4)); r(34, 4, 2, 1, tono(a, -.4)); for (const x of [26, 29, 32]) r(x, 1, 1, 3, b); r(24, 2, 1, 1, tono(a, .5)); r(27, 0, 2, 1, tono(a, .5)); r(26, 5, 1, 6, tono(b, -.35)); r(26, 11, 3, 1, tono(b, -.35));

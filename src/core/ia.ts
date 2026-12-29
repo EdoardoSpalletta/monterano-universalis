@@ -1,7 +1,7 @@
 // Avversari. Un solo cervello, tre caratteri che pesano diversamente le scelte.
 import { BASE, CONTRADE, REGOLE as R, RENDITA, TERRITORI, UNITA, type UnitaId } from './dati.ts';
 import { posti, tira, vitaDi, type Unita } from './battaglia.ts';
-import { stanchi, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, previsione, puòMuovere, recluta, rendita, scegli, T, VICINI, vitto, type Mossa, type Partita } from './gioco.ts';
+import { stanchi, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, prezzoGrado, previsione, promuovi, pronta, puòMuovere, recluta, rendita, scegli, T, VICINI, vitto, type Mossa, type Partita } from './gioco.ts';
 
 /** Vale la pena portarsi dietro un Oste: esercito grosso, oppure un'unità di quelle care con un po' di scorta. */
 const daOste = (l: Unita[]) => { const c = l.filter(u => u.t !== 'oste'); return c.length >= R.osteEsercito || (c.length > R.osteScorta && c.some(u => !BASE.includes(u.t))); };
@@ -32,6 +32,7 @@ function spese(g: Partita, p: number) {
     const ferite = (i: number) => g.terr[i].u.reduce((s, u) => s + vitaDi(u) - u.h, 0), l = L().filter(i => daOste(g.terr[i].u) && !g.terr[i].u.some(u => u.t === 'oste')).sort((a, b) => ferite(b) - ferite(a));
     if (l.length) recluta(g, p, l[0], 'oste');
   }
+  if (!risparmia) for (const i of L()) for (const u of g.terr[i].u) if (pronta(u) && G.euro - prezzoGrado(u.t) >= daParte) promuovi(g, p, i, u.id);
   for (let z = 0; z < 20 && !risparmia && G.euro - UNITA.contadino.costo >= daParte; z++) {
     const f = fronte().filter(i => posti(g.terr[i].u) < R.postiMax); if (!f.length) break;
     const i = f[0];  const v = VICINI[i].filter(j => g.terr[j].di !== p).flatMap(j => g.terr[j].u.map(u => u.t)), k = v.length ? scegli(g, v) : null;
