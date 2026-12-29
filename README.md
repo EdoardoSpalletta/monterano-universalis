@@ -17,7 +17,7 @@ npm run modi -- totale 60 # quanto durano Controllo totale e Dominio (secondo va
 
 Chi crea la stanza ospita la partita e riceve un codice di cinque caratteri; gli altri entrano con il codice o con il link, dall'app o da un browser (PC, iPhone). Fino a sei persone, le contrade libere le gioca il computer. Chi cade ha un minuto per tornare, poi il suo turno lo gioca il computer.
 
-- **Internet**: i dispositivi si collegano direttamente tra loro (WebRTC, libreria PeerJS). Il servizio pubblico di PeerJS serve solo a farli incontrare e, quando le reti non si lasciano collegare, a fare da ponte. È gratuito e senza garanzie: per averne uno proprio si cambia `opzioni` in `src/rete/incontro.ts`.
+- **Internet**: i dispositivi si collegano direttamente tra loro (WebRTC, libreria PeerJS). Il servizio pubblico di PeerJS serve solo a farli incontrare. Il suo ponte gratuito (TURN), che servirebbe quando due reti non si lasciano collegare, nelle prove non rispondeva: in quei casi la partita non parte. Per usare un servizio o un ponte proprio si cambia `opzioni` in `src/rete/incontro.ts`.
 - **Wifi senza internet**: l'app, o un PC con `npm run insieme`, fa anche da server sulla rete locale. Gli altri la cercano dall'app o aprono l'indirizzo scritto nella stanza.
 
 

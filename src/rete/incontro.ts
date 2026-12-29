@@ -1,4 +1,4 @@
-// Il collegamento diretto (WebRTC): i telefoni si parlano senza passare da un server nostro. Il servizio pubblico di PeerJS serve solo a farli incontrare con il codice, e a fare da ponte quando due reti non si lasciano collegare.
+// Il collegamento diretto (WebRTC): i telefoni si parlano senza passare da un server nostro. Il servizio pubblico di PeerJS serve solo a farli incontrare con il codice. Il suo ponte gratuito, per le reti che non si lasciano collegare, non è affidabile (vedi scripts/prova-rete.mjs).
 import { Peer, type DataConnection, type PeerOptions } from 'peerjs';
 const LETTERE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', NOME = 'monterano-bigonzo-', BATTITO = 5000, SILENZIO = 25000;
 /** Nelle prove sul computer si può usare un punto d'incontro locale. */
