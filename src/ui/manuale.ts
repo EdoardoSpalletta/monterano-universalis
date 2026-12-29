@@ -50,7 +50,7 @@ export const CAPITOLI: Capitolo[] = [
   { id: 'regole', nome: 'Regole', html: () => `<div class="regole">
   <h3 class="centro">${tr`Chi batte chi`}</h3>${triangolo()}<p class="nota centro">${tr`La freccia va da chi batte a chi le prende: danno doppio.`}</p>
   <div><h3>${tr`Si vince`}</h3><p>${tr`Dipende dalla modalità. Nel Palio, al turno ${R.turni} vince chi ha più territori. Le altre sono nel capitolo Modalità.`}</p></div>
-  <div><h3>${tr`Muovere e attaccare`}</h3><p>${tr`Tocca un tuo territorio, poi uno illuminato. Le truppe con il bordo rosso partono, le altre restano: toccale per cambiare. Le reclute si muovono dal turno dopo.`}</p></div>
+  <div><h3>${tr`Muovere e attaccare`}</h3><p>${tr`Tocca un tuo territorio, poi una zona gialla per attaccare. Per spostarti tocca una zona verde, cioè tua, e poi il bottone Porta qui. Le truppe con il bordo rosso partono, le altre restano: toccale per cambiare. Le reclute si muovono dal turno dopo.`}</p></div>
   <div><h3>${tr`Trincea`}</h3><p>${tr`Chi resta fermo si trincera, un gradino a turno fino a ${R.trinceaMax}. In difesa subisce il ${meno(1)}, ${meno(2)} o ${meno(3)}% di danni in meno. Se si muove o attacca, riparte da zero. Lo scudo sulla truppa dice a che gradino è.`}</p></div>
   <div><h3>${tr`Tiro a distanza`}</h3><p>${tr`Festaiolo, Caldarrostaro e Spruzzatore attaccano da casa: sparano una scarica e non entrano. La mischia non può risponderti, chi tira sì. Da soli non conquistano: serve almeno una truppa da mischia. Chi tira perde la trincea. In difesa combattono come gli altri.`}</p></div>
   <div><h3>${tr`Ordini di battaglia`}</h3><p>${tr`Carica: primo round +50%. Tieni botta: subisci il 12% in meno. Prudenza: a metà truppe si scappa.`}</p></div>
