@@ -38,8 +38,13 @@ for (let y = 35; y <= 37; y++) for (let x = 11; x <= 13; x++) if (at(x, y) === T
 // quarta mano: il Corso dritto e largo tre caselle, la piazza spostata a est, I Bravi attorno
 for (let y = 35; y <= 45; y++) riga(y, 32, 34, 'Corso della Repubblica'); riga(35, 35, 37, 'I Bravi'); riga(36, 35, 40, 'I Bravi');
 for (let y = 37; y <= 39; y++) { riga(y, 35, 39, 'Piazza del Campo'); riga(y, 40, 40, 'I Bravi'); } riga(40, 40, 40, 'I Bravi');
+// quinta mano: Quadroni più largo, Il Vicinato fin dove finisce Monte Calvario, Monte Raschio più a sud, Macchia Grande tra Caldara e Manziana
+for (let y = 35; y <= 44; y++) for (let x = 50; x <= 55; x++) if (at(x, y) === TT('Il Vicinato')) metti(x, y, TT('Quadroni'));
+for (let y = 20; y <= 34; y++) { const l = [...Array(N).keys()].filter(x => at(x, y) === TT('Il Vicinato')); l.forEach((x, i) => metti(x, y, TT(i < l.length / 2 ? 'Monte Calvario' : 'Poggiaccio'))); }
+for (let y = 15; y <= 19; y++) for (let x = 65; x <= 71; x++) if (at(x, y) === TT('Poggiaccio')) metti(x, y, TT('Monte Raschio'));
+for (let y = 60; y < M; y++) for (let x = 47; x < N; x++) if (at(x, y) === TT('Caldara')) metti(x, y, TT('Macchia Grande'));
 const lega = (a: string, b: string, sì: boolean) => { const p = TT(a), q = TT(b); for (const [u, w] of [[p, q], [q, p]]) VICINI[u] = VICINI[u].filter(v => v !== w).concat(sì ? w : []).sort((m, n) => m - n); if (sì) voluti.add(K(p, q)); else voluti.delete(K(p, q)); };
-for (const n of ['Stigliano', 'Prati Lunghi', 'Macchia Grande', 'Caldara']) lega('Madonnella', n, true); lega('Stigliano', 'Macchia Grande', false); lega('Corso della Repubblica', 'Frantoio Comunale', true);
+for (const n of ['Stigliano', 'Prati Lunghi', 'Macchia Grande', 'Caldara']) lega('Madonnella', n, true); lega('Stigliano', 'Macchia Grande', false); lega('Corso della Repubblica', 'Frantoio Comunale', true); lega('Manziana Centro', 'Caldara', false);
 const manca = [...voluti].filter(k => !lati.get(k)), troppi = [...lati].filter(([k, n]) => n > 0 && !voluti.has(k)).map(q => q[0]), nome = (k: number) => TERRITORI[(k / 100) | 0].nome + '–' + TERRITORI[k % 100].nome;
 console.log('costo finale', costo().toFixed(1), '| mancano', manca.map(nome), '| di troppo', troppi.map(nome), '| spezzati', TERRITORI.filter((_, i) => pezzi(i).length !== 1).map(t => t.nome), '| più piccoli', area.map((a, i) => [a, TERRITORI[i].nome] as const).sort((a, b) => a[0] - b[0]).slice(0, 5).join(' '));
 writeFileSync('src/core/caselle.json', '{"N":' + N + ',"M":' + M + ',"v":' + JSON.stringify(VICINI) + ',"c":[\n' + c.map(r => JSON.stringify(r)).join(',\n') + '\n]}\n');

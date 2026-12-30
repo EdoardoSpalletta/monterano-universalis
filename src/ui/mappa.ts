@@ -2,7 +2,7 @@ import { CONTRADE, TERRITORI, UNITA } from '../core/dati.ts';
 import { posti, vitaDi } from '../core/battaglia.ts';
 import CASELLE from '../core/caselle.json' with { type: 'json' };
 import { SPECIALI, VICINI, èCasa, type Partita } from '../core/gioco.ts';
-import { disegno, K, passoMappa, tono, tela } from './sprite.ts'; import { meraviglia } from './figure.ts'; import { alberoF, bancoF, bottegaF, negozioF, campanileF, casaF, fontanaF, granoF, municipioF, olmoF, pollaF, sassoF } from './dettagli.ts'; import { convento, diosilla, eremo, sanBonaventura, madonnella, santEgidio, campoSportivo, castelletto } from './luoghi.ts';
+import { disegno, K, passoMappa, tono, tela } from './sprite.ts'; import { meraviglia } from './figure.ts'; import { alberoF, bancoF, bottegaF, negozioF, campanileF, casaF, fontanaF, granoF, municipioF, olmoF, pollaF, sassoF } from './dettagli.ts'; import { convento, diosilla, eremo, sanBonaventura, madonnella, santEgidio, campoSportivo, mola, castelletto } from './luoghi.ts';
 /** Quanti pixel veri per ogni pixel della mappa: 2 = terreno, case e alberi col doppio del dettaglio. */
 const Q = 2, f2 = (v: number) => Math.round(v * Q) / Q;
 const S = 16, C0 = CASELLE.c as number[][];
@@ -22,14 +22,14 @@ const PIAZZA = TERRITORI.findIndex(t => t.nome === 'Piazza del Campo'), MUNICIPI
 /** Le Olmate: le truppe a sinistra, il viale libero a destra. */
 const OLMATE = TERRITORI.findIndex(t => t.nome === 'Le Olmate'); CENTRO[OLMATE] = casella(59, 17);
 const T_ = (n: string) => TERRITORI.findIndex(t => t.nome === n), EREMO = T_('Eremo'), CONVENTO = T_('Il Convento'), MVIRGINIO = T_('Montevirginio'), ROVINE = T_('Rovine di Monterano'), SOLFATARA = T_('Solfatara'), VALLE = T_('Valle del Mignone'), MADONNELLA = T_('Madonnella');
-CENTRO[EREMO] = casella(44, 24); CENTRO[CONVENTO] = casella(57, 13); CENTRO[MVIRGINIO] = casella(58, 22); CENTRO[ROVINE] = casella(12, 39); CENTRO[T_('Palazzo Altieri')] = casella(63, 7); CENTRO[SOLFATARA] = casella(17, 45); CENTRO[MADONNELLA] = casella(13, 60); CENTRO[T_('Ghetto')] = [CENTRO[T_('Ghetto')][0], CENTRO[T_('Ghetto')][1] - 1];
+CENTRO[EREMO] = casella(44, 24); CENTRO[CONVENTO] = casella(57, 13); CENTRO[MVIRGINIO] = casella(58, 22); CENTRO[ROVINE] = casella(12, 39); CENTRO[T_('Palazzo Altieri')] = casella(63, 7); CENTRO[SOLFATARA] = casella(17, 45); CENTRO[MADONNELLA] = casella(13, 60); CENTRO[T_('La Mola')] = casella(41, 8); CENTRO[T_('Ghetto')] = [CENTRO[T_('Ghetto')][0], CENTRO[T_('Ghetto')][1] - 1];
 const PX = CENTRO.map(([x, y], t) => [t === CORSO ? fx(33.5) * S : x * S + (t === PIAZZA ? 14 : t === OLMATE ? 13 : 8), y * S + 13] as [number, number]);
 /** Curva morbida per i punti dati (in caselle), un punto ogni pochi pixel. */
 const curva = (l: number[][]) => { const p = l.map(qui), o: [number, number][] = []; for (let i = 0; i < p.length - 1; i++) { const [a, b, c, d] = [p[i - 1] ?? p[i], p[i], p[i + 1], p[i + 2] ?? p[i + 1]], n = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * S / 2); for (let k = 0; k < n; k++) { const t = k / n, f = (q: number) => .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t ** 3); o.push([f(0) * S, f(1) * S]); } } return o; };
 /** La strada principale: dritta sul Corso, a nord per la Carraiola fino a Montevirginio, a sud dal Frantoio al Vicinato. */
 const STRADONE = [curva([[33.5, 34.9], [33.5, 33.2], [34.2, 31.8], [36.5, 30.8], [40, 30.2], [44.5, 30], [49, 29], [53, 27.6], [56, 26.4], [58.2, 24.6], [59.6, 22.6]]), Array.from({ length: 161 }, (_, k) => [fx(33.5) * S, (fy(34.9) + (fy(46.1) - fy(34.9)) * k / 160) * S] as [number, number]), curva([[33.5, 46.1], [33.9, 46.9], [35.4, 47.7], [38, 48], [42, 48.2], [46.5, 47.4], [51, 46.2], [55, 45], [58, 43.6]])];
 /** Il Mignone: solo grafica. Scende dalla Mola, attraversa la valle e passa a ovest delle Rovine. */
-const FIUME = curva([[35, 4], [35.5, 6.5], [34, 9], [35.5, 11.5], [33.5, 14], [29, 14.6], [25.5, 16.8], [21, 16], [17.5, 17.6], [15.6, 21], [12, 22.6], [10.6, 26], [7.4, 28.6], [8.2, 32], [6, 35], [6.8, 38.5], [4.4, 41.4], [2.4, 42.4], [-1, 43.2]]);
+const FIUME = curva([[35, 10.3], [35.2, 11], [35, 12], [33.5, 14], [29, 14.6], [25.5, 16.8], [21, 16], [17.5, 17.6], [15.6, 21], [12, 22.6], [10.6, 26], [7.4, 28.6], [8.2, 32], [6, 35], [6.8, 38.5], [4.4, 41.4], [2.4, 42.4], [-1, 43.2]]);
 /** Le Olmate: il viale da Montevirginio al Convento, due file di olmi e un po' di pianura verso il Poggiaccio. */
 const POGGIACCIO = TERRITORI.findIndex(t => t.nome === 'Poggiaccio');
 const VIALE = curva([[61.3, 23.8], [61.6, 21.4], [62, 18.6], [62.2, 16], [62.2, 13.4]]);
@@ -46,7 +46,8 @@ const POSTI_VERI: Posto[] = [
   { t: CONVENTO, x: fx(62.6) * S, y: fy(13.4) * S, w: 74, h: 54, f: () => pezzo('convento', convento) },
   { t: SOLFATARA, x: fx(23.6) * S, y: fy(51.2) * S, w: 62, h: 52, f: () => pezzo('diosilla', diosilla) },
   { t: T_('Ghetto'), x: PX[T_('Ghetto')][0] + 3, y: PX[T_('Ghetto')][1] + 83, w: 66, h: 60, f: () => pezzo('castelletto' + GHETTO, castelletto(GHETTO)) },
-  { t: T_('Campo Sportivo'), x: PX[T_('Campo Sportivo')][0] - 13, y: PX[T_('Campo Sportivo')][1] + 75, w: 78, h: 58, f: () => pezzo('campo', campoSportivo) },
+  { t: T_('Campo Sportivo'), x: PX[T_('Campo Sportivo')][0] - 39, y: PX[T_('Campo Sportivo')][1] + 60, w: 50, h: 38, f: () => pezzo('campo', campoSportivo) },
+  { t: T_('La Mola'), x: fx(35) * S, y: fy(11.05) * S, w: 76, h: 70, f: () => pezzo('mola', mola) },
   { t: MADONNELLA, x: fx(17.9) * S, y: fy(63.9) * S, w: 60, h: 52, f: () => pezzo('madonnella', madonnella) }];
 /** Vero se un oggetto con la base in questa casella finirebbe sopra o sotto uno dei posti veri. */
 const occupata = (i: number, j: number, m = 8) => { const X = i * S + 8, Y = j * S + 11; return POSTI_VERI.some(p => Math.abs(X - p.x) < p.w / 2 + m && Y > p.y - p.h + 6 && Y < p.y + 26); };
@@ -78,6 +79,8 @@ export const campanileImg = () => `<img src="${campanile('#1f8a4c', '#111111').t
 export class Mappa {
   /** I livelli fissi sono decine di migliaia di rettangolini: li disegna il processore, perché la scheda grafica di un telefono ci si blocca. Alla scheda arriva solo l'immagine finita. */
   private terra = document.createElement('canvas'); private lavoro = document.createElement('canvas'); private base = document.createElement('canvas'); private luce = document.createElement('canvas');
+  /** Le caselle dove passa una strada: lì niente grano né alberi. */
+  private vie = new Set<number>();
   private chiaveT = ''; private chiaveB = ''; private s = 1; private x = 0; private y = 0; private w = 1; private h = 1; private dpr = 1; private cx: CanvasRenderingContext2D; private attesa = false;
   g: Partita | null = null; scelto = -1; mete = new Set<number>(); private volo: { da: number; a: number; t: number; p: number } | null = null; private lampo = -1; private segni = new Map<number, [number, number]>();
   alTocco: (i: number) => void = () => {};
@@ -140,9 +143,9 @@ export class Mappa {
     type Punto = { x: number; y: number; s: number; l: number }; const paese = (X: number, Y: number) => { const t = at(Math.floor(X / S), Math.floor(Y / S)); return t >= 0 && (g.terr[t].tipo === 'urbanizzato' || g.terr[t].tipo === 'commerciale'); };
     const P: Punto[] = [], via = (l: number[][], larga: number) => { const v = l.map(p => +paese(p[0], p[1])), n = v.length, somma = [0]; for (const q of v) somma.push(somma[somma.length - 1] + q); const d = Math.round(46 / Math.max(.5, Math.hypot(l[1][0] - l[0][0], l[1][1] - l[0][1]))); l.forEach(([X, Y], k) => { const a = Math.max(0, k - d), b = Math.min(n, k + d + 1), o = at(Math.floor(X / S), Math.floor(Y / S)); if (o < 0 || o === OLMATE || LARGO[Math.floor(Y / S)][Math.floor(X / S)] <= 1.6 || o === SOLFATARA || o === ROVINE || piana(Math.floor(X / S), Math.floor(Y / S))) return; P.push({ x: X, y: Y, s: (somma[b] - somma[a]) / (b - a), l: larga }); }); };
     const grande = new Set([[CORSO, T_('Carraiola')], [CORSO, T_('Frantoio Comunale')], [T_('Carraiola'), T_('Monte Calvario')], [T_('Monte Calvario'), MVIRGINIO], [T_('Frantoio Comunale'), T_('La Poledrara')], [T_('La Poledrara'), T_('Il Vicinato')]].flatMap(([a, b]) => [a * 100 + b, b * 100 + a]));
-    VICINI.forEach((l, a) => l.forEach(b => { if (b < a || grande.has(a * 100 + b) || (g.terr[a].tipo === 'selvaggio' && g.terr[b].tipo === 'selvaggio')) return; let [i, j] = PX[a], [u, w] = PX[b]; const corso = a === CORSO || b === CORSO;
-      if (corso) { if (a === CORSO) [i, j, u, w] = [u, w, i, j]; w = Math.max(fy(36) * S, Math.min(fy(45.3) * S, j + (w - j) * .25)); } const n = Math.max(2, Math.hypot(u - i, w - j) / 1.5), o: number[][] = []; for (let k = 0; k <= n; k++) { const q = k / n, z = corso ? 1 - q : 1; o.push([i + (u - i) * q + Math.sin(q * 6.28 + a) * 5 * z, j - 2 + (w - j) * q + Math.sin(q * 9.42 + b) * 3 * Math.sin(q * 3.14)]); } via(o, 1); }));
-    via(STRADONE.flat(), 1.25);
+    VICINI.forEach((l, a) => l.forEach(b => { if (b < a || grande.has(a * 100 + b) || (g.terr[a].tipo === 'selvaggio' && g.terr[b].tipo === 'selvaggio')) return; let [i, j] = PX[a], [u, w] = PX[b]; const corso = a === CORSO || b === CORSO, gira = (a === SOLFATARA && b === T_('Campo Sportivo')) || (b === SOLFATARA && a === T_('Campo Sportivo')); // il sentiero gira attorno al campo
+      if (corso) { if (a === CORSO) [i, j, u, w] = [u, w, i, j]; w = Math.max(fy(36) * S, Math.min(fy(45.3) * S, j + (w - j) * .25)); } const n = Math.max(2, Math.hypot(u - i, w - j) / 1.5), o: number[][] = []; for (let k = 0; k <= n; k++) { const q = k / n, z = corso ? 1 - q : 1, giro = gira ? 19 * Math.sin(Math.min(1, (a === SOLFATARA ? 1 - q : q) / .45) * Math.PI) : 0; o.push([i + giro + (u - i) * q + Math.sin(q * 6.28 + a) * 5 * z, j - 2 + (w - j) * q + Math.sin(q * 9.42 + b) * 3 * Math.sin(q * 3.14)]); } via(o, 1); }));
+    via(STRADONE.flat(), 1.25); this.vie = new Set(P.map(p => Math.floor(p.y / S) * N + Math.floor(p.x / S)));
     const e = (cx: number, cy: number, a: number, b: number) => { for (let q = -Math.ceil(b); q <= b; q += u) { const l = a * Math.sqrt(Math.max(0, 1 - (q / b) ** 2)); x.fillRect(f2(cx - l), f2(cy + q), f2(2 * l), u); } };
     const dentro = (p: number[]) => at(Math.floor(p[0] / S), Math.floor(p[1] / S)) >= 0, nastro = (l: [number, number][], a: number, c: string, dx = 0, dy = 0) => { x.fillStyle = c; const salto = a > 7 ? 2 : 1; for (let k = 0; k < l.length; k += salto) e(l[k][0] + dx, l[k][1] + dy, a, a * .8); };
     for (const l of BICIONE) { nastro(l, 9, '#a9b06a'); nastro(l, 7, '#d08244'); nastro(l, 5, '#8fb8a8'); nastro(l, 3.6, '#c4dfd2'); }
@@ -181,7 +184,7 @@ export class Mappa {
     for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const t = C[j][i]; if (t < 0) continue; const T = g.terr[t], c0 = T.di < 0 ? (T.tipo === 'selvaggio' && !TERRITORI[t].speciale ? '#1f4a2c' : '#7a5a3c') : coloriDi(T.di)[0]; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const n = at(i + a, j + b); if (n === t || at(i + a, j) !== t || at(i, j + b) !== t) continue; const am = n >= 0 && T.di >= 0 && g.terr[n].di === T.di, w = am ? 3 : T.di < 0 ? 4 : 6, X = i * S + (a > 0 ? S - w : 0), Y = j * S + (b > 0 ? S - w : 0); r(X, Y, w, w, c0); { const k = am ? 1 : 2; r(a > 0 ? i * S + S - k : i * S, b > 0 ? j * S + S - k : j * S, k, k, K); } } }
     for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
       const t = C[j][i]; if (t < 0) continue; const T = g.terr[t], D = TERRITORI[t], X = i * S, Y = j * S + 11, R = rnd(i, j, 1), st = (a: number, b: number) => at(i + a, j + b) === t, [cx, cy] = CENTRO[t], vic = Math.abs(cx - i) < 2 && j >= cy - 1 && j <= cy + 1, su = st(0, -1);
-      const liscio = TORR[j][i] < 1.05 || RIVA[j][i] < 1.5 || RIVA[Math.max(0, j - 1)][i] < 1.1 || VIA[j][i] < 1.25, metti = (c: HTMLCanvasElement, a: number, b = Y, om = 0) => og.push([b, () => { if (om) ombra(x, a, b, om, 3); x.drawImage(c, Math.round(a - L(c) / 2), Math.round(b - A(c) + 2), L(c), A(c)); }]);
+      const liscio = TORR[j][i] < 1.05 || RIVA[j][i] < 1.5 || RIVA[Math.max(0, j - 1)][i] < 1.1 || VIA[j][i] < 1.25 || (T.tipo !== 'selvaggio' && !POSTI[t].has(j * N + i) && this.vie.has(j * N + i)), metti = (c: HTMLCanvasElement, a: number, b = Y, om = 0) => og.push([b, () => { if (om) ombra(x, a, b, om, 3); x.drawImage(c, Math.round(a - L(c) / 2), Math.round(b - A(c) + 2), L(c), A(c)); }]);
       if (t !== MVIRGINIO && t !== CORSO && èCasa(g, t) && i === CASE[t][0] && j === CASE[t][1]) { metti(campanile(tettoDi(T.di, 1), coloriDi(T.di)[1]), X + 8, Y, 9); continue; }
       if (D.speciale && Math.abs(i - cx) < 4 && j > cy - 6 && j < cy + 3) continue; // qui sta la meraviglia
       if (t !== MVIRGINIO && t !== CORSO && èCasa(g, t) && Math.abs(i - CASE[t][0]) < 2 && j === CASE[t][1]) continue;
