@@ -132,3 +132,8 @@ test('Esperti: due mischie, un grado solo, metà prezzo, niente esperienza a chi
   b.esp = 2; g.gioc[0].euro = 24; assert.ok(!promuovi(g, 0, v, b.id)); g.gioc[0].euro = 60; b.h = 5; assert.ok(promuovi(g, 0, v, b.id)); assert.equal(g.gioc[0].euro, 35); assert.ok(Math.abs(b.h - 6.5) < 1e-9); assert.ok(Math.abs(vitaDi(b) - 11.5) < 1e-9); assert.ok(!promuovi(g, 0, v, b.id), 'una volta sola');
   let d = 0; for (let k = 0; k < 2000; k++) d += battaglia([b], L('bigonzo'), r, {}, true).round[0].colpi[0].danno; assert.ok(Math.abs(d / 2000 - 4.6) < .1);
 });
+test('Rinforzi: conta tutto l\'esercito, svuotare la casa non porta truppe gratis', () => {
+  const g = avvio(5), p = 0, c = T(CONTRADE[p].casa), altro = g.terr.findIndex((t, i) => t.di === p && i !== c), n = () => g.terr.filter(t => t.di === p).reduce((s, t) => s + posti(t.u), 0);
+  for (const t of g.terr) if (t.di === p) t.u = []; g.terr[altro].u = Array.from({ length: REGOLE.leva }, () => nuova(g, 'contadino')); iniziaGiocatore(g, p); assert.equal(g.terr[c].u.length, 0); assert.equal(n(), REGOLE.leva);
+  g.terr[altro].u.pop(); iniziaGiocatore(g, p); assert.equal(g.terr[c].u.length, 1); iniziaGiocatore(g, p); assert.equal(g.terr[c].u.length, 1);
+});

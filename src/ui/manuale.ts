@@ -69,7 +69,7 @@ export const CAPITOLI: Capitolo[] = [
   <div><h3>${tr`Case e campanili`}</h3><div class="conimg">${campanileImg()}<p>${tr`La casa è il territorio principale di una contrada, quello da cui parte. Sulla mappa la riconosci dal campanile con la bandiera, a Montevirginio dalla chiesa. Toccandola leggi "Casa della contrada". Il bottone Casa ti riporta sulla tua.`}</p></div>
     <p>${tr`Le case sono: ${CONTRADE.map(c => (c.casa === c.nome ? c.nome : `${c.casa} (${c.nome})`)).join(', ')}.`}</p>
     <p><b>${tr`Tregua`}</b>: ${tr`fino al turno ${R.finePatto} le case non si attaccano. Gli altri territori sì.`}</p><p><b>${tr`Difesa`}</b>: ${tr`dopo la tregua chi difende una casa fa il ${Math.round((R.difesaCasa - 1) * 100)}% di danni in più.`}</p>
-    <p><b>${tr`Rinforzi`}</b>: ${tr`se in casa hai meno di ${R.leva} posti occupati, a inizio turno arriva gratis una truppa base.`}</p></div>
+    <p><b>${tr`Rinforzi`}</b>: ${tr`se in tutto hai meno di ${R.leva} posti occupati e la casa è ancora tua, a inizio turno arriva lì una truppa base gratis.`}</p></div>
   <div class="computer"><h3>${tr`Da tastiera`}</h3><p>${tr`Frecce: sposta la mappa. + e -: ingrandisci. F: fine turno. C: casa. M: manuale. N: notizie. Invio: conferma. Esc: indietro.`}</p></div></div>` },
   { id: 'modalita', nome: 'Modalità', html: () => `<div class="regole"><div><h3>${tr`Palio`}</h3><p>${tr`La partita classica. Al turno ${R.turni} vince chi ha più territori. Vinci prima se tieni per 3 turni i tre luoghi con la stella: Rovine, Caldara e Palazzo Altieri.`}</p></div>
   <div><h3>${tr`Controllo totale`}</h3><p>${tr`Nessun limite di turni: si finisce quando resta in piedi una contrada sola. Neutrali e terre selvagge non contano.`}</p></div>

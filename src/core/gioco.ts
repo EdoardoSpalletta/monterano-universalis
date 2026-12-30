@@ -264,7 +264,7 @@ export function iniziaGiocatore(g: Partita, p: number): { incasso: number; sagra
     }
   }
   const casa = T(CONTRADE[p].casa), tc = g.terr[casa];
-  if (tc.di === p && posti(tc.u) < R.leva && !stanchi(g)) tc.u.push(nuova(g, scegli(g, BASE))); // leva di popolo
+  if (tc.di === p && !stanchi(g) && posti(tc.u) < R.postiMax && miei(g, p).reduce((n, i) => n + posti(g.terr[i].u), 0) < R.leva) tc.u.push(nuova(g, scegli(g, BASE))); // leva di popolo: conta tutto l'esercito, così svuotare la casa non porta truppe gratis
   G.euro += sagra; if (sagra) nota(g, tr`${CONTRADE[p].nome} incassa ${sagra} € con la sagra.`, p);
   let tiro: Tiro | null = null;
   for (const i of miei(g, p)) if (g.terr[i].u.some(u => u.t === 'castello')) {

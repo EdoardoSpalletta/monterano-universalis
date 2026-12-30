@@ -232,7 +232,7 @@ export const EN: Record<string, string> = {
   "Difesa": "Defence",
   "dopo la tregua chi difende una casa fa il {0}% di danni in più.": "after the truce whoever defends a home deals {0}% more damage.",
   "Rinforzi": "Reinforcements",
-  "se in casa hai meno di {0} posti occupati, a inizio turno arriva gratis una truppa base.": "if fewer than {0} seats are taken in your home, a free basic unit arrives at the start of the turn.",
+  "se in tutto hai meno di {0} posti occupati e la casa è ancora tua, a inizio turno arriva lì una truppa base gratis.": "if your whole army fills fewer than {0} seats and you still hold your home base, one free basic unit arrives there at the start of the turn.",
   "può salire di grado": "can be promoted",
   "Esperti:": "Veterans:",
   "Esperti": "Veterans",
