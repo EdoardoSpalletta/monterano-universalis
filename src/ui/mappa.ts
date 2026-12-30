@@ -34,7 +34,7 @@ const VIALE = curva([[61.3, 23.8], [61.6, 21.4], [62, 18.6], [62.2, 16], [62.2, 
 /** Il Bicione: scende lungo le case di Canale, fa il salto della Diosilla in basso a destra della Solfatara e gira sotto Monterano fino al Mignone. */
 const BICIONE = [curva([[19.6, 34], [18.4, 35], [18, 37], [18.8, 39.4], [20, 41.6], [20, 44], [21, 46], [22.8, 47.2], [23.6, 48.6]]), curva([[23.4, 50.9], [21.4, 51.3], [18.8, 50.6], [16, 49.5], [13.6, 49], [11.4, 48.8], [8.8, 48.2], [7.4, 46.2], [6.6, 44.2], [5, 42.4], [4.2, 41.6]])];
 /** Quale versione del castelletto del Ghetto si vede. */
-export let GHETTO = 4;
+export let GHETTO = 3;
 /** I posti veri disegnati sulla mappa: centro e base in pixel, misure dello sprite. */
 type Posto = { t: number; x: number; y: number; w: number; h: number; f: (casa?: [string, string]) => HTMLCanvasElement };
 const POSTI_VERI: Posto[] = [
