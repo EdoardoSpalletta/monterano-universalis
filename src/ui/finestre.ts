@@ -96,6 +96,6 @@ export { stemma };
 export let risposta = 1;
 export async function mostraEvento(g: Partita, scegli: boolean): Promise<number> {
   const E = EVENTI[g.evento!], S = scegli ? E.scelte : undefined;
-  const r = await finestra(`<p>${tr`Turno ${g.turno}`}</p><h2>${E.nome}</h2>${quadro(g.evento!, g.io)}<p>${E.testo}${E.dettaglio && g.evento !== 'bando' ? ` <b>${E.dettaglio(g)}</b>` : ''}${E.mio ? ` <b>${E.mio(g)}</b>` : ''}</p>${S ? `<div class="scelte">${S.map((s, i) => `<button data-r="s${i}" aria-disabled="${!!s.puo && !s.puo(g, g.io)}">${s.dice?.(g, g.io) ?? s.testo}</button>`).join('')}</div><p class="nota">${tr`Hai ${g.gioc[g.io].euro} €.`}</p>` : `<button class="si" data-r="ok">${tr`Va bene`}</button>`}`, 'evento centro');
+  const r = await finestra(`<p>${tr`Turno ${g.turno}`}</p><h2>${E.nome}</h2>${quadro(g.evento!, (g.evento === 'infortunio' || g.evento === 'palestra') && g.toccato ? g.toccato.p : g.io)}<p>${E.testo}${E.dettaglio && g.evento !== 'bando' ? ` <b>${E.dettaglio(g)}</b>` : ''}${E.mio ? ` <b>${E.mio(g)}</b>` : ''}</p>${S ? `<div class="scelte">${S.map((s, i) => `<button data-r="s${i}" aria-disabled="${!!s.puo && !s.puo(g, g.io)}">${s.dice?.(g, g.io) ?? s.testo}</button>`).join('')}</div><p class="nota">${tr`Hai ${g.gioc[g.io].euro} €.`}</p>` : `<button class="si" data-r="ok">${tr`Va bene`}</button>`}`, 'evento centro');
   return (risposta = r === 's0' ? 0 : 1);
 }

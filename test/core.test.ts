@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../src/core/dati.ts';
 import { battaglia, dopoRound, posti, probabilita, vitaDi, type Unita } from '../src/core/battaglia.ts';
 import { corri, opzioni, aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, promuovi, pronta, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
-import { turnoIA } from '../src/core/ia.ts'; import { rispondi, type EventoId } from '../src/core/eventi.ts';
+import { turnoIA } from '../src/core/ia.ts'; import { EVENTI, rispondi, type EventoId } from '../src/core/eventi.ts';
 import CASELLE from '../src/core/caselle.json' with { type: 'json' };
 let n = 1; const U = (t: UnitaId): Unita => ({ id: n++, t, h: UNITA[t].vita, ferma: 0, mossa: false }), L = (...t: UnitaId[]) => t.map(U), r = Math.random;
 const avvio = (p = 0): Partita => { const g = nuovaPartita(p, 'normale', 42); iniziaTurno(g); iniziaGiocatore(g, p); return g; };
@@ -148,4 +148,15 @@ test('Corteo al turno 9 e Caratello al turno 11: paga i costumi, corrono tutti',
   chiudiTurno(g); iniziaTurno(g); assert.equal(g.evento, 'corsa'); chiudiTurno(g); iniziaTurno(g); assert.equal(g.evento, 'caratello');
   assert.deepEqual(g.coppie.flat().sort(), [0, 1, 2, 3, 4, 5]); const e = g.gioc.reduce((s, x) => s + x.euro, 0); for (const c of g.coppie) assert.ok(c.includes(corri(g, c)));
   assert.equal(g.gioc.reduce((s, x) => s + x.euro, 0), e + 3 * REGOLE.premioCaratello);
+});
+
+test('infortunio al barelliere: perde vita un Bigonzo a caso, e senza Bigonzi non succede', () => {
+  const g = avvio(); g.prossimo = 'infortunio'; iniziaTurno(g); assert.equal(g.evento, null);
+  const a = nuova(g, 'bigonzo'), b = nuova(g, 'bigonzo'); g.terr[T('Carraiola')].u.push(a); g.terr[T('Castagno')].u.push(b); g.prossimo = 'infortunio'; iniziaTurno(g); assert.equal(g.evento, 'infortunio');
+  assert.equal(a.h + b.h, 2 * UNITA.bigonzo.vita - REGOLE.infortunio); assert.equal(g.terr[g.toccato!.i].di, g.toccato!.p); a.h = b.h = 5; g.prossimo = 'infortunio'; iniziaTurno(g); assert.equal(Math.min(a.h, b.h), 1, 'non muore');
+});
+test('iscrizione in palestra: una truppa base di una contrada diventa esperta gratis', () => {
+  const g = avvio(), euro = () => g.gioc.map(x => x.euro), esperti = () => g.terr.flatMap(t => t.u.filter(u => u.liv).map(u => ({ u, di: t.di }))); assert.equal(esperti().length, 0);
+  const prima = euro(); EVENTI.palestra.effetto!(g); assert.deepEqual(euro(), prima); const l = esperti(); assert.equal(l.length, 1); assert.ok(l[0].di >= 0 && l[0].u.t === g.toccato!.t); assert.equal(l[0].u.h, vitaDi(l[0].u));
+  for (const t of g.terr) for (const u of t.u) u.liv = 1; EVENTI.palestra.effetto!(g); assert.equal(g.toccato, undefined);
 });

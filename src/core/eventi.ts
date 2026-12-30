@@ -1,7 +1,7 @@
-import { CONTRADE, REGOLE, TERRITORI, UNITA } from './dati.ts';
+import { BASE, CONTRADE, REGOLE, TERRITORI, UNITA } from './dati.ts';
 import { tr } from '../lingue/testi.ts';
-import { bigonzo, caso, miei, nuova, scegli, T, VICINI, type Partita } from './gioco.ts'; import { posti, vitaDi } from './battaglia.ts';
-export type EventoId = 'provaccia' | 'corteo' | 'corsa' | 'caratello' | 'riarto' | 'birra' | 'attrezzi' | 'orgoglio' | 'zanzare' | 'consiglio' | 'fl3' | 'gita' | 'cinghiali' | 'nonna' | 'tombola' | 'set' | 'parcheggio' | 'bando' | 'sensounico' | 'cacciarella' | 'pizzeria' | 'cantine' | 'autovelox' | 'comitato' | 'forestieri';
+import { bigonzo, caso, miei, nuova, scegli, T, VICINI, type Partita } from './gioco.ts'; import { posti, vitaDi, type Unita } from './battaglia.ts';
+export type EventoId = 'provaccia' | 'corteo' | 'corsa' | 'caratello' | 'riarto' | 'birra' | 'attrezzi' | 'orgoglio' | 'zanzare' | 'consiglio' | 'fl3' | 'gita' | 'cinghiali' | 'nonna' | 'tombola' | 'set' | 'parcheggio' | 'bando' | 'sensounico' | 'cacciarella' | 'pizzeria' | 'cantine' | 'autovelox' | 'comitato' | 'forestieri' | 'infortunio' | 'palestra';
 /** Una delle due risposte di un evento con scelta. puo: falso se non se la può permettere. fai: applica e racconta com'è andata. ia: se il computer la preferisce. */
 export interface Scelta { testo: string; /** Quando il testo dipende da chi legge. */ dice?: (g: Partita, p: number) => string; puo?: (g: Partita, p: number) => boolean; fai: (g: Partita, p: number) => string; ia?: (g: Partita, p: number) => boolean }
 interface Evento { nome: string; testo: string; effetto?: (g: Partita) => void; /** Quello che cambia da una volta all'altra. */ dettaglio?: (g: Partita) => string; /** Quello che riguarda solo chi legge: nelle notizie non va. */ mio?: (g: Partita) => string; scelte?: [Scelta, Scelta] }
@@ -10,6 +10,8 @@ const ognuno = (g: Partita, f: (p: number) => void) => g.gioc.forEach((x, p) => 
 /** Le strade dove può nascere un senso unico: almeno un lato in paese, e nessun cartello già messo tra i due. */
 const stradeLibere = (g: Partita) => VICINI.flatMap((l, a) => l.map(b => [a, b] as [number, number])).filter(([a, b]) => [a, b].some(i => g.terr[i].tipo === 'commerciale' || g.terr[i].tipo === 'urbanizzato') && !g.sensi?.some(s => s.includes(a) && s.includes(b)));
 const costumi = (g: Partita, p: number) => new Set(miei(g, p).flatMap(i => g.terr[i].u.map(u => u.t))).size;
+/** Pesca a caso una truppa delle contrade tra quelle che vanno bene, e si segna a chi è toccata. */
+const pesca = (g: Partita, va: (u: Unita) => boolean): Unita | undefined => { const l = g.terr.flatMap((t, i) => (t.di < 0 ? [] : t.u.filter(va).map(u => ({ u, p: t.di, i })))); delete g.toccato; if (!l.length) return; const { u, p, i } = scegli(g, l); g.toccato = { p, i, t: u.t }; return u; };
 export const EVENTI: Record<EventoId, Evento> = {
   provaccia: { nome: 'Provaccia', testo: 'Le contrade si preparano, Bigonzo in offerta a ' + REGOLE.bigonzoProvaccia + ' €. A fine turno si corre, e il tempo decide gli accoppiamenti della gara. Senza Bigonzo si guarda e basta.' },
   corsa: { nome: 'Corsa del Bigonzo', testo: 'Il paese è in festa: attaccano solo i Bigonzi, e colpiscono due nemici a round.' },
@@ -39,6 +41,8 @@ export const EVENTI: Record<EventoId, Evento> = {
       ia: (g, p) => g.gioc[p].euro >= (bigonzo(g, p) ? REGOLE.forestieri + 60 : REGOLE.forestieriNuovo),
       fai: (g, p) => { let b = bigonzo(g, p); if (b) { paga(g, p, REGOLE.forestieri); b.liv = 1; b.h = vitaDi(b); return tr`Il tuo Bigonzo vola. I vecchi portatori guardano dal bar.`; } paga(g, p, REGOLE.forestieriNuovo); b = nuova(g, 'bigonzo'); b.liv = 1; b.h = vitaDi(b); b.mossa = true; g.terr[casaDi(p)].u.push(b); return tr`Il Bigonzo dei forestieri è a casa tua. Vanno così forte che il bambino chiede di scendere.`; } },
     { testo: 'No, grazie: ci teniamo i nostri, col fiatone', fai: () => tr`Se ne vanno al paese accanto. Speriamo bene.` }] },
+  infortunio: { nome: 'Infortunio al barelliere', testo: 'Uno strappo in allenamento, e il dottore dice tre settimane. Un Bigonzo a caso perde ' + REGOLE.infortunio + ' punti vita.', effetto: g => { const u = pesca(g, u => u.t === 'bigonzo'); if (u) u.h = Math.max(1, u.h - REGOLE.infortunio); }, dettaglio: g => (g.toccato ? tr`È toccato a ${CONTRADE[g.toccato.p].nome}: il suo Bigonzo corre zoppo.` : '') },
+  palestra: { nome: 'Iscrizione in palestra', testo: 'Primo mese gratis alla Galaxy Gym: una truppa a caso si iscrive e ci va davvero. Diventa esperta, senza pagare niente.', effetto: g => { const u = pesca(g, u => BASE.includes(u.t) && !u.liv); if (u) { const prima = vitaDi(u); u.liv = 1; delete u.esp; u.h += vitaDi(u) - prima; } }, dettaglio: g => (g.toccato ? tr`Si è iscritto un ${UNITA[g.toccato.t].nome} di ${CONTRADE[g.toccato.p].nome}, a ${TERRITORI[g.toccato.i].nome}.` : tr`Si iscrivono tutti, non ci va nessuno.`) },
   autovelox: { nome: 'Autovelox sulla Braccianese', testo: 'È arrivata la multa: il Bigonzo andava a 71 dove il limite è 50. Il ragazzino dice che non era lui.', scelte: [
     { testo: 'Paghi subito: ' + REGOLE.multa + ' €', fai: (g, p) => tr`Pagati ${paga(g, p, REGOLE.multa)} €. Almeno dormi tranquillo.` },
     { testo: 'Fai ricorso: metà delle volte non paghi niente, l\'altra metà paghi ' + REGOLE.multaRicorso + ' €', ia: g => caso(g) < .5, fai: (g, p) => (caso(g) < .5 ? tr`Ricorso accolto: la foto era mossa. Non paghi niente.` : tr`Ricorso respinto, e pure le spese: paghi ${paga(g, p, REGOLE.multaRicorso)} €.`) }] },

@@ -22,7 +22,7 @@ export interface StatoTerr { di: number; tipo: Tipo; u: Unita[]; sagra: boolean;
 export interface Giocatore { euro: number; fuori: boolean; car: Carattere; carica: number; ruggito: number; tempo: number; tris: number; /** Quanto ha incassato a inizio turno. */ incasso?: number }
 export interface Partita {
   v: 1; seme: number; turno: number; io: number; /** Nelle partite insieme: le contrade giocate da persone. */ umani?: number[]; diff: Difficolta; modo: Modo; terr: StatoTerr[]; gioc: Giocatore[]; prossimoId: number;
-  evento: EventoId | null; prossimo: EventoId | null; /** Sensi unici in vigore: si passa solo dal primo territorio al secondo. */ sensi?: [number, number][]; /** Chi ha vinto l'ultimo Bando regionale. */ bando?: number[]; asteAl: [number, UnitaId][]; coppie: number[][]; cronaca: { t: number; x: string; p?: number }[];
+  evento: EventoId | null; prossimo: EventoId | null; /** Sensi unici in vigore: si passa solo dal primo territorio al secondo. */ sensi?: [number, number][]; /** Chi ha vinto l'ultimo Bando regionale. */ bando?: number[]; /** A chi è toccato l'ultimo evento che pesca una truppa a caso. */ toccato?: { p: number; i: number; t: UnitaId }; asteAl: [number, UnitaId][]; coppie: number[][]; cronaca: { t: number; x: string; p?: number }[];
   finita: null | { chi: number; come: 'territori' | 'luoghi' | 'solo' | 'umani' };
 }
 
@@ -223,7 +223,7 @@ export const giorno = (g: Partita, n = g.turno) => (g.modo === 'palio' ? n : (n 
 export const persona = (g: Partita, p: number) => (g.umani ? g.umani.includes(p) : p === g.io);
 function incassa(g: Partita, p: number) { const G = g.gioc[p]; G.incasso = rendita(g, p) - vitto(g, p); G.euro = Math.max(0, G.euro + G.incasso); }
 export function iniziaTurno(g: Partita): { aste: UnitaId[] } {
-  g.turno++; g.evento = g.turno === 1 ? null : g.prossimo;
+  g.turno++; g.evento = g.turno === 1 ? null : g.prossimo; if (g.evento === 'infortunio' && !g.gioc.some((_, p) => bigonzo(g, p))) g.evento = null; // nessun Bigonzo in giro, nessun infortunio
   const f = (n: number): EventoId | null => (giorno(g, n) === R.provaccia ? 'provaccia' : giorno(g, n) === R.corteo ? 'corteo' : giorno(g, n) === R.corsa ? 'corsa' : giorno(g, n) === R.caratello ? 'caratello' : g.modo === 'palio' && n > R.turni ? null : caso(g) < .36 ? scegli(g, eventiCasuali) : null);
   g.prossimo = f(g.turno + 1); if (g.evento === 'provaccia') for (const x of g.gioc) x.tempo = 0;
   if (g.modo !== 'palio' && g.turno > 18 && g.turno % 4 === 0) { const l = EROI.filter(e => !g.terr.some(t => t.u.some(u => u.t === e))); if (l.length) g.asteAl.push([g.turno, scegli(g, l)]); }

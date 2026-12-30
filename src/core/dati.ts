@@ -108,7 +108,7 @@ export const REGOLE = {
   /** Guarigione a inizio turno, in parte della vita massima. A Stigliano il doppio. */
   cura: .25,
   /** Quanto aggiunge l'Oste: a inizio turno e, col giro, dopo una mischia. */
-  osteTurno: .25, osteGiro: .25, /** Punti vita al massimo per ogni cura: senza, un Bigonzo con l'Oste al sicuro dietro non cade più. */ osteMax: 5, osteCantine: 30, cacciarella: 40, cacciarellaDanni: .5, nonna: 10, /** Autovelox: multa subito, o il doppio se il ricorso va male. */ multa: 50, multaRicorso: 100, /** Comitato: quanto chiede e quanto ci restano male le truppe di casa. */ comitato: 100, comitatoNo: 2, renditaRovine: 50, renditaAltieri: 20, nienteOfferta: .2,
+  osteTurno: .25, osteGiro: .25, /** Punti vita al massimo per ogni cura: senza, un Bigonzo con l'Oste al sicuro dietro non cade più. */ osteMax: 5, osteCantine: 30, cacciarella: 40, cacciarellaDanni: .5, nonna: 10, /** Quanta vita perde il Bigonzo quando si fa male un portatore. */ infortunio: 30, /** Autovelox: multa subito, o il doppio se il ricorso va male. */ multa: 50, multaRicorso: 100, /** Comitato: quanto chiede e quanto ci restano male le truppe di casa. */ comitato: 100, comitatoNo: 2, renditaRovine: 50, renditaAltieri: 20, nienteOfferta: .2,
   /** Mira: quante volte più spesso si colpisce chi si batte meglio. retrovia: quanto spesso si colpisce l'Oste finché ha qualcuno davanti. */
   mira: 3, retrovia: .5,
   /** Esperti: dopo esperienza battaglie sopravvissute una truppa base può salire di grado, una volta, per una parte del suo prezzo. grado: quanto guadagna in vita e attacco. */
