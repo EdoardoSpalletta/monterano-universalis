@@ -167,3 +167,63 @@ export const mola = () => telaF(76, 70, (r, e) => {
   e(36, 60, 32, 8, '#8a7a5a'); e(36, 60, 30.500, 7, '#2f8a7a'); e(36, 60, 27, 5.500, '#4aa892'); e(34, 60.500, 19, 3.500, '#6fc4ac'); for (let i = 0; i < 44; i++) { const y = 37 + i / 2, x = 45 - i * .21, w = 3 + i * .07; r(x, y, w, 1, '#d4eef0'); r(x + .5, y, 1, 1, '#ffffff'); r(x + w - 1, y, .5, 1, '#9ccfd8'); if (i % 5 === 0) r(x + 1.500, y, .5, 2, '#a8d8e0'); } e(37, 59.500, 6, 2, '#eafaf6'); e(36, 60, 3.500, 1.200, '#ffffff'); for (let i = 0; i < 16; i++) r(12 + caso(i) * 46, 56.500 + caso(i + 9) * 7, 3, .5, i % 2 ? '#a8e0d0' : '#3a9684');
   for (const [x, y, q] of [[7, 60, 3.500], [66, 59, 4], [62, 64, 2.500], [13, 65, 2.500]]) { e(x, y, q, q * .7, '#7d7468'); e(x - .5, y - .7, q * .7, q * .4, '#b0a698'); } for (const x of [4, 10, 60, 70]) for (let k = 0; k < 3; k++) r(x + k * 1.500, 62 - k % 2 * 2, .5, 6, k % 2 ? '#8ccf52' : '#5fa53e');
 });
+
+const erba = (r: R, e: (x: number, y: number, a: number, b: number, c: string) => void, cx: number, y: number, a: number, b = 3.5) => { e(cx, y, a, b, '#6fb048'); for (let i = 0; i < a * 1.4; i++) { const q = caso(i * 7 + cx) * 2 - 1; r(cx + q * a * .92, y + (caso(i * 3 + 1) - .4) * b, .5, 1.5, i % 3 ? '#4a8636' : '#a4d468'); } };
+const chioma = (e: (x: number, y: number, a: number, b: number, c: string) => void, x: number, y: number, a: number, b: number) => { e(x, y, a, b, '#35682c'); e(x - .5, y - 1, a * .85, b * .8, '#4a8636'); e(x - 1.5, y - 2, a * .6, b * .5, '#6fb048'); e(x - 2.5, y - 3, a * .28, b * .25, '#8cc858'); };
+const colombo = (r: R, x: number, y: number, v = 0) => { const c = v ? '#c9cdd8' : '#ffffff'; r(x, y, 2.5, 1.5, c); r(x + (v ? -.5 : 2), y - 1, 1, 1.5, c); r(x + (v ? -1 : 3), y - .5, .5, .5, '#e08a3a'); r(x + .5, y + 1, 1.5, .5, '#a9afbf'); };
+/** Casale Palombara: il casale di pietra con la torre dei colombi. */
+export const casalePalombara = () => telaF(68, 62, (r, e) => {
+  chioma(e, 60, 36, 8, 10); r(59.5, 44, 2, 9, '#6a4a34'); erba(r, e, 34, 56, 33, 4);
+  // il corpo del casale, con la scala esterna e la stalla
+  muro(r, 24, 34, 32, 21, '#d8b98a', 3); coppi(r, 22, 26, 36, 9, '#c07a50'); r(22, 35, 36, 1, '#00000040');
+  for (const x of [29, 38, 47]) finestra(r, x, 38, 3, 3.5);
+  e(50, 49, 4, 4, '#8a6a4a'); r(46, 49, 8, 6, '#8a6a4a'); e(50, 49, 3, 3, '#33262c'); r(47, 49, 6, 6, '#33262c'); r(47, 52, 6, .5, '#7a5638'); r(47, 53.5, 6, .5, '#7a5638');
+  r(37, 47, 5, 8, '#7a4a2c'); r(37.5, 47.5, 4, 7.5, '#96603a'); r(39.25, 47.5, .5, 7.5, '#5e3820'); r(36.5, 46.5, 6, 1, '#efdcb4'); r(40.5, 51, .5, .5, '#f0d060');
+  r(51, 21.5, 4, 6, '#b99566'); r(50.5, 20.5, 5, 1.5, '#8d6a52'); r(51, 22, 1, 5, '#d8b98a');
+  // la torre: buche dei colombi in fila sotto il tetto a punta
+  muro(r, 7, 17, 17, 38, '#cfa878', 8); r(6, 29, 19, 1.5, '#efdcb4'); r(6, 30.5, 19, .5, '#8a6a4a');
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { r(9 + i * 3.5, 18.5 + j * 3.5, 2, 2, '#3a2a30'); r(9 + i * 3.5, 20.5 + j * 3.5, 2.5, .5, '#efdcb4'); }
+  for (let j = 0; j < 20; j++) { const q = 1 + j * .52; for (let i = -q * 2; i < q * 2; i++) { const X = Math.round(i) / 2, t = Math.abs(Math.round(i + j * .3)) % 5; r(15.5 + X, 7 + j / 2, .5, .5, tono('#b5533f', j % 5 === 4 ? -.3 : t === 4 ? -.24 : X < -q * .3 ? .24 : .02)); } } r(5, 17, 21, .5, '#5e2c24');
+  r(15, 2, .5, 5.5, '#3a3040'); r(13, 3, 4, 1, '#3a3040'); r(16.5, 2, 1.5, 1, '#3a3040');
+  finestra(r, 14, 34, 3, 4); r(12.5, 45, 6, 10, '#7a4a2c'); r(13, 45.5, 5, 9.5, '#96603a'); r(15.25, 45.5, .5, 9.5, '#5e3820'); r(12, 44, 7, 1, '#efdcb4');
+  // i colombi
+  colombo(r, 26, 24.5); colombo(r, 32, 24.5, 1); colombo(r, 41, 24.5); colombo(r, 9.5, 15.5, 1); colombo(r, 28, 57); colombo(r, 33, 58.5, 1); colombo(r, 24, 59);
+  for (const [x, y] of [[29, 10], [36, 5], [41, 13]]) { r(x, y, 2, 1, '#ffffff'); r(x - 1.5, y - 1, 2, 1, '#ffffff'); r(x + 1.5, y - 1.5, 2, 1, '#e4e7ef'); r(x + 2, y + .5, 1, .5, '#a9afbf'); }
+  // balla di fieno
+  e(60, 54, 4.5, 4, '#b98a2c'); e(60, 53.5, 4, 3.5, '#e2b84a'); e(60, 53.5, 2.5, 2, '#c99c34'); e(60, 53.5, 1.2, 1, '#f0d078');
+});
+/** Monte Cavallo: la salita a scalini tra le case, con il cavallo legato alla fontanella. */
+export const monteCavallo = () => telaF(56, 60, (r, e) => {
+  erba(r, e, 28, 55, 27, 4);
+  // il poggio di tufo su cui sta il vicolo
+  for (let j = 0; j < 36; j++) { const q = 12 + j * .4; r(28 - q, 36 + j / 2, q * 2, .5, tono('#b98d5c', (caso(j * 3) - .5) * .18)); } for (let i = 0; i < 40; i++) r(6 + caso(i * 3) * 44, 40 + caso(i * 5 + 1) * 13, 1.5, .5, i % 2 ? '#94683e' : '#dcb888');
+  // due case alte ai lati dell'arco
+  muro(r, 8, 17, 15, 27, '#e0a878', 2); coppi(r, 6.5, 11, 18, 6.5, '#b86a48'); finestra(r, 11, 21, 3, 4); finestra(r, 17, 21, 3, 4); finestra(r, 11, 31, 3, 4);
+  muro(r, 34, 13, 15, 31, '#e8d0a0', 5); coppi(r, 32.5, 7, 18, 6.5, '#c07a50'); finestra(r, 37, 17, 3, 4); finestra(r, 43, 17, 3, 4); finestra(r, 43, 28, 3, 4);
+  for (const x of [37, 43]) for (let i = 0; i < 5; i++) r(x - .5 + i, 20.5, 1, 1, ['#e0405a', '#f59ac0', '#ffffff', '#e0405a', '#ffd23f'][i]);
+  muro(r, 23, 21, 11, 9, '#cfa878', 4); coppi(r, 22.5, 18, 12, 3, '#b86a48'); e(28.5, 31, 4.5, 5, '#6b4a3a'); r(24, 31, 9, 6, '#6b4a3a'); e(28.5, 31.5, 3.5, 4, '#f2dfae'); r(25, 31, 7, 7, '#f2dfae'); r(25, 34, 7, 4, '#c8b48a');
+  // gli scalini, sempre più larghi verso il basso
+  for (let k = 0; k < 9; k++) { const y = 37 + k * 2, q = 4.5 + k * .85; r(28.5 - q, y, q * 2, 2, '#b8b0ac'); r(28.5 - q, y, q * 2, .5, '#e4ded8'); r(28.5 - q, y + 1.5, q * 2, .5, '#7c7478'); for (let i = 0; i < 3; i++) r(28.5 - q + caso(k * 7 + i) * q * 2, y + .5, .5, 1, '#948c90'); }
+  // la fontanella con l'abbeveratoio
+  r(6, 44, 4, 9, '#8f8a95'); r(6, 44, 4, 1, '#c4bfcc'); r(6.5, 45, .5, 7, '#b8b3bb'); r(10, 46, 2, .5, '#4a4450'); r(11.5, 46.5, .5, 3.5, '#9adcf4'); r(9, 50, 9, 4, '#7f7a86'); r(9, 50, 9, .5, '#c4bfcc'); r(9.5, 50.5, 8, 1, '#58b4d8'); r(11, 50.5, 2, .5, '#d8f4fc');
+  // il cavallo, di profilo, col muso verso l'acqua
+  const c = '#8a5230', s = '#5e3420', l = '#b0744a'; e(41.5, 46, 6.5, 3.6, s); e(41.5, 45.6, 6.2, 3.2, c); r(37, 43, 8, 1, l); e(46.5, 45.5, 2.6, 3, c);
+  for (let i = 0; i < 9; i++) { const x = 37.5 - i * .5, y = 44 - i * .75; r(x - 1.5, y, 4, 2, c); r(x + 1.5, y - .5, 1.5, 2, '#2f1c18'); } r(29.5, 37, 5, 2.5, c); r(28.5, 38.5, 2.5, 2, c); r(28.5, 40, 2.5, .5, '#e8c8a8'); r(33, 35.5, 1, 2, c); r(34.5, 35.5, 1, 2, s); r(32, 37.5, .5, .5, '#160c14'); r(30.5, 37, .5, 3.5, '#c0303a'); r(29, 38, 5, .5, '#c0303a'); r(30, 37, 3, .5, l);
+  for (const [x, h] of [[37, 0], [39.5, .5], [44.5, .5], [46.5, 0]]) { r(x, 48, 1.5, 6 - h, h ? s : c); r(x, 53.5 - h, 1.5, 1, '#241824'); } for (let i = 0; i < 14; i++) r(48.5 + Math.sin(i * .3) * .9, 43.5 + i * .5, 1.5, .5, i % 3 ? '#2f1c18' : '#4e3028');
+});
+/** Casalini: tre casette basse attorno all'aia, il pozzo e il pagliaio. */
+export const casalini = () => telaF(74, 50, (r, e) => {
+  chioma(e, 8, 17, 7, 9); r(7.5, 24, 2, 9, '#6a4a34'); chioma(e, 66, 16, 7, 9); r(65.5, 23, 2, 8, '#6a4a34'); erba(r, e, 37, 44, 36, 4.5); e(38, 43.5, 21, 4, '#d9bf8d'); e(37, 43, 17, 2.8, '#e8d2a4');
+  const casetta = (x: number, y: number, w: number, h: number, m: string, t: string, n: number, d: number) => { muro(r, x, y, w, h, m, n); coppi(r, x - 1.5, y - 6, w + 3, 6.5, t); r(x, y + .5, w, .5, '#00000038'); r(x + w * d, y + h - 7, 4, 7, '#6a3c24'); r(x + w * d + .5, y + h - 6.5, 3, 6.5, '#8e5834'); r(x + w * d - .5, y + h - 7.5, 5, .5, '#efdcb4'); finestra(r, x + (d < .5 ? w - 5.5 : 2.5), y + 4, 3, 3); };
+  r(20, 9, 3, 6, '#b99566'); r(19.5, 8.5, 4, 1, '#8d6a52'); for (const [x, y, q] of [[21, 6, 1.5], [22.5, 3.5, 2], [25, 1.5, 1.5]]) e(x, y, q, q * .8, '#e4e2e8c0');
+  casetta(12, 20, 18, 14, '#d8b98a', '#c07a50', 2, .55); casetta(44, 19, 19, 14, '#e4c79a', '#b86a48', 6, .2); casetta(30, 17, 15, 14, '#cfa878', '#c98a5c', 9, .36);
+  // panni stesi
+  r(28, 33, .5, 7, '#6a4a34'); r(14, 35, .5, 6, '#6a4a34'); r(14, 35, 14, .5, '#efe6d4'); for (const [x, c, h] of [[16, '#ffffff', 4], [20, '#e0405a', 3], [24, '#6fc3ea', 3.5]] as [number, string, number][]) { r(x, 35.5, 3, h, c); r(x + 2.5, 35.5, .5, h, tono(c, -.2)); }
+  // il pozzo
+  r(35, 33, 1, 7, '#6a4a34'); r(43, 33, 1, 7, '#6a4a34'); for (let j = 0; j < 6; j++) r(39.5 - 2 - j, 30 + j / 2, 4 + j * 2, .5, tono('#b5533f', j % 2 ? -.12 : .12)); r(36, 34.5, 7, .5, '#4a3424'); r(39, 35, .5, 3, '#cfc2a4'); r(38.5, 37.5, 1.5, 1.5, '#8a8494');
+  e(39.5, 43, 5, 2.5, '#7c7478'); r(34.5, 39.5, 10, 3.5, '#a39aa0'); for (let i = 0; i < 9; i++) r(35 + i * 1.1, 40 + (i % 3), .5, 1, '#7c7478'); e(39.5, 39.5, 5, 1.8, '#c8c0c4'); e(39.5, 39.5, 3.6, 1.1, '#2a2432');
+  // il pagliaio
+  for (let j = 0; j < 26; j++) { const q = Math.min(6, .8 + j * .42); r(60 - q, 29 + j / 2, q * 2, .5, tono('#e2b84a', (caso(j * 5) - .5) * .2)); } for (let i = 0; i < 34; i++) { const j = 4 + caso(i * 3) * 21, q = Math.min(5.5, .8 + j * .42); r(60 + (caso(i * 7) * 2 - 1) * q, 29 + j / 2, .5, 1.5, i % 2 ? '#b98a2c' : '#f6dc8c'); } r(59.75, 26, .5, 4, '#6a4a34');
+  // due galline
+  for (const [x, y, c] of [[27, 44, '#ffffff'], [49, 45, '#b5653a']] as [number, number, string][]) { r(x, y, 3, 2, c); r(x + 2.5, y - 1, 1, 1.5, c); r(x + 2.5, y - 1.5, 1, .5, '#e0303a'); r(x + 3.5, y - .5, .5, .5, '#f0b030'); r(x - .5, y - .5, 1, 1, tono(c, -.15)); r(x + 1, y + 2, .5, 1, '#d8902c'); }
+});

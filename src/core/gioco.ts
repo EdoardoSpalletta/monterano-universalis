@@ -41,7 +41,7 @@ export function nuovaPartita(io: number, diff: Difficolta, seme: number, modo: M
   g.terr = TERRITORI.map(t => {
     const u: Unita[] = [];
     if (t.tipo === 'selvaggio' && !t.speciale) for (let i = 0; i < 4; i++) u.push(nuova(g, 'cinghiale'));
-    else for (let i = 0; i < (t.speciale ? 5 : 3); i++) u.push(nuova(g, BASE[(i + (caso(g) * 3 | 0)) % 3]));
+    else for (let i = 0; i < (t.presidio ?? (t.speciale ? 5 : 3)); i++) u.push(nuova(g, BASE[(i + (caso(g) * 3 | 0)) % 3]));
     if (t.guardia) { u.splice(0, t.guardia === 'bernini' ? 9 : 2); u.push(nuova(g, t.guardia)); } // il Leone sta da solo
     return { di: -1, tipo: t.tipo, u, sagra: false, riposo: 0, vuoto: 0 };
   });

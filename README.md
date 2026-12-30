@@ -56,12 +56,12 @@ L'APK è firmato con una chiave privata che sta solo nei segreti di GitHub e nel
 | Battaglia | `src/core/battaglia.ts` |
 | Turni, soldi, movimento, aste, Palio | `src/core/gioco.ts` |
 | Avversari | `src/core/ia.ts` |
-| Mappa: caselle e chi confina con chi | `mappa/gioco.json`, poi `npm run caselle` (scrive `src/core/caselle.json`) |
+| Mappa: caselle e chi confina con chi | `mappa/confini.txt`, poi `npm run caselle` (scrive `src/core/caselle.json`) |
 | Personaggi in pixel art | `src/ui/sprite.ts` |
 | Mappa disegnata: case, alberi, confini | `src/ui/mappa.ts` |
 | Sfondi di battaglia, corsa e titolo | `src/ui/scenari.ts` |
 | Schermate | `src/ui/main.ts`, `src/ui/finestre.ts`, `public/stile.css` |
 
-Per aggiungere un territorio: una riga in fondo a `TERRITORI`, la sua forma e i suoi vicini in `mappa/gioco.json`, poi `npm run caselle`, che corregge le caselle finché i confini disegnati sono quelli delle regole. Dopo, rilancia `npm run sim`. `npm run sim -- 90 tara` propone le casse di contrada per riequilibrare.
+Per aggiungere un territorio: una riga in fondo a `TERRITORI`, la sua lettera e le sue caselle in `mappa/confini.txt`, poi `npm run caselle`: i vicini li ricava dal disegno. Dopo, rilancia `npm run sim`. `npm run sim -- 90 tara` propone le casse di contrada per riequilibrare.
 
 Confini comunali: ISTAT, via openpolis. Posizioni dei luoghi: © contributori di OpenStreetMap.

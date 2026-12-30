@@ -2,7 +2,7 @@ import { CONTRADE, TERRITORI, UNITA } from '../core/dati.ts';
 import { posti, vitaDi } from '../core/battaglia.ts';
 import CASELLE from '../core/caselle.json' with { type: 'json' };
 import { SPECIALI, VICINI, èCasa, type Partita } from '../core/gioco.ts';
-import { disegno, K, passoMappa, tono, tela } from './sprite.ts'; import { meraviglia } from './figure.ts'; import { alberoF, bancoF, bottegaF, negozioF, campanileF, casaF, fontanaF, granoF, municipioF, olmoF, pollaF, sassoF } from './dettagli.ts'; import { convento, diosilla, eremo, sanBonaventura, madonnella, santEgidio, campoSportivo, mola, castelletto } from './luoghi.ts';
+import { disegno, K, passoMappa, tono, tela } from './sprite.ts'; import { meraviglia } from './figure.ts'; import { alberoF, bancoF, bottegaF, negozioF, campanileF, casaF, fontanaF, granoF, municipioF, olmoF, pollaF, sassoF } from './dettagli.ts'; import { convento, diosilla, eremo, sanBonaventura, madonnella, santEgidio, campoSportivo, mola, castelletto, casalePalombara, monteCavallo, casalini } from './luoghi.ts';
 /** Quanti pixel veri per ogni pixel della mappa: 2 = terreno, case e alberi col doppio del dettaglio. */
 const Q = 2, f2 = (v: number) => Math.round(v * Q) / Q;
 const S = 16, C0 = CASELLE.c as number[][];
@@ -22,17 +22,17 @@ const PIAZZA = TERRITORI.findIndex(t => t.nome === 'Piazza del Campo'), MUNICIPI
 /** Le Olmate: le truppe a sinistra, il viale libero a destra. */
 const OLMATE = TERRITORI.findIndex(t => t.nome === 'Le Olmate'); CENTRO[OLMATE] = casella(59, 17);
 const T_ = (n: string) => TERRITORI.findIndex(t => t.nome === n), EREMO = T_('Eremo'), CONVENTO = T_('Il Convento'), MVIRGINIO = T_('Montevirginio'), ROVINE = T_('Rovine di Monterano'), SOLFATARA = T_('Solfatara'), VALLE = T_('Valle del Mignone'), MADONNELLA = T_('Madonnella');
-CENTRO[EREMO] = casella(44, 24); CENTRO[CONVENTO] = casella(57, 13); CENTRO[MVIRGINIO] = casella(58, 22); CENTRO[ROVINE] = casella(12, 39); CENTRO[T_('Palazzo Altieri')] = casella(63, 7); CENTRO[SOLFATARA] = casella(17, 45); CENTRO[MADONNELLA] = casella(13, 60); CENTRO[T_('La Mola')] = casella(41, 8); CENTRO[T_('Ghetto')] = [CENTRO[T_('Ghetto')][0], CENTRO[T_('Ghetto')][1] - 1];
+CENTRO[EREMO] = casella(44, 24); CENTRO[CONVENTO] = casella(57, 13); CENTRO[MVIRGINIO] = casella(58, 22); CENTRO[ROVINE] = casella(12, 39); CENTRO[T_('Palazzo Altieri')] = casella(63, 7); CENTRO[SOLFATARA] = casella(17, 45); CENTRO[MADONNELLA] = casella(13, 60); CENTRO[T_('Casale Palombara')] = casella(28, 31); CENTRO[T_('Monte Cavallo')] = casella(36, 41); CENTRO[T_('Casalini')] = casella(54, 16); CENTRO[T_('La Mola')] = casella(41, 8); CENTRO[T_('Ghetto')] = [CENTRO[T_('Ghetto')][0], CENTRO[T_('Ghetto')][1] - 1];
 const PX = CENTRO.map(([x, y], t) => [t === CORSO ? fx(33.5) * S : x * S + (t === PIAZZA ? 14 : t === OLMATE ? 13 : 8), y * S + 13] as [number, number]);
 /** Curva morbida per i punti dati (in caselle), un punto ogni pochi pixel. */
 const curva = (l: number[][]) => { const p = l.map(qui), o: [number, number][] = []; for (let i = 0; i < p.length - 1; i++) { const [a, b, c, d] = [p[i - 1] ?? p[i], p[i], p[i + 1], p[i + 2] ?? p[i + 1]], n = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * S / 2); for (let k = 0; k < n; k++) { const t = k / n, f = (q: number) => .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t ** 3); o.push([f(0) * S, f(1) * S]); } } return o; };
 /** La strada principale: dritta sul Corso, a nord per la Carraiola fino a Montevirginio, a sud dal Frantoio al Vicinato. */
-const STRADONE = [curva([[33.5, 34.9], [33.5, 33.2], [34.2, 31.8], [36.5, 30.8], [40, 30.2], [44.5, 30], [49, 29], [53, 27.6], [56, 26.4], [58.2, 24.6], [59.6, 22.6]]), Array.from({ length: 161 }, (_, k) => [fx(33.5) * S, (fy(34.9) + (fy(46.1) - fy(34.9)) * k / 160) * S] as [number, number]), curva([[33.5, 46.1], [33.9, 46.9], [35.4, 47.7], [38, 48], [42, 48.2], [46.5, 47.4], [51, 46.2], [55, 45], [58, 43.6]])];
+const STRADONE = [curva([[33.5, 34.9], [33.5, 33.6], [34.4, 32.7], [36.6, 32.2], [39.6, 32], [43, 31.4], [48, 29.6], [53, 27.6], [56, 26.4], [58.2, 24.6], [59.6, 22.6]]), Array.from({ length: 161 }, (_, k) => [fx(33.5) * S, (fy(34.9) + (fy(46.1) - fy(34.9)) * k / 160) * S] as [number, number]), curva([[33.5, 46.1], [33.9, 46.9], [35.4, 47.7], [38, 48], [42, 48.2], [46.5, 47.4], [51, 46.2], [55, 45], [58, 43.6]])];
 /** Il Mignone: solo grafica. Scende dalla Mola, attraversa la valle e passa a ovest delle Rovine. */
 const FIUME = curva([[35, 10.3], [35.2, 11], [35, 12], [33.5, 14], [29, 14.6], [25.5, 16.8], [21, 16], [17.5, 17.6], [15.6, 21], [12, 22.6], [10.6, 26], [7.4, 28.6], [8.2, 32], [6, 35], [6.8, 38.5], [4.4, 41.4], [2.4, 42.4], [-1, 43.2]]);
 /** Le Olmate: il viale da Montevirginio al Convento, due file di olmi e un po' di pianura verso il Poggiaccio. */
 const POGGIACCIO = TERRITORI.findIndex(t => t.nome === 'Poggiaccio');
-const VIALE = curva([[61.3, 23.8], [61.6, 21.4], [62, 18.6], [62.2, 16], [62.2, 13.4]]);
+const VIALE = curva([[61.5, 22.6], [61.7, 21], [62, 18.6], [62.2, 16], [62.2, 13.4]]);
 /** Il Bicione: scende lungo le case di Canale, fa il salto della Diosilla in basso a destra della Solfatara e gira sotto Monterano fino al Mignone. */
 const BICIONE = [curva([[19.6, 34], [18.4, 35], [18, 37], [18.8, 39.4], [20, 41.6], [20, 44], [21, 46], [22.8, 47.2], [23.6, 48.6]]), curva([[23.4, 50.9], [21.4, 51.3], [18.8, 50.6], [16, 49.5], [13.6, 49], [11.4, 48.8], [8.8, 48.2], [7.4, 46.2], [6.6, 44.2], [5, 42.4], [4.2, 41.6]])];
 /** Quale versione del castelletto del Ghetto si vede. */
@@ -48,6 +48,9 @@ const POSTI_VERI: Posto[] = [
   { t: T_('Ghetto'), x: PX[T_('Ghetto')][0] + 3, y: PX[T_('Ghetto')][1] + 83, w: 66, h: 60, f: () => pezzo('castelletto' + GHETTO, castelletto(GHETTO)) },
   { t: T_('Campo Sportivo'), x: PX[T_('Campo Sportivo')][0] - 39, y: PX[T_('Campo Sportivo')][1] + 60, w: 50, h: 38, f: () => pezzo('campo', campoSportivo) },
   { t: T_('La Mola'), x: fx(35) * S, y: fy(11.05) * S, w: 76, h: 70, f: () => pezzo('mola', mola) },
+  { t: T_('Casale Palombara'), x: fx(24.7) * S, y: fy(33.7) * S, w: 68, h: 62, f: () => pezzo('palombara', casalePalombara) },
+  { t: T_('Monte Cavallo'), x: fx(36.7) * S, y: fy(45.4) * S, w: 56, h: 60, f: () => pezzo('cavallo', monteCavallo) },
+  { t: T_('Casalini'), x: fx(49.6) * S, y: fy(17.4) * S, w: 74, h: 50, f: () => pezzo('casalini', casalini) },
   { t: MADONNELLA, x: fx(17.9) * S, y: fy(63.9) * S, w: 60, h: 52, f: () => pezzo('madonnella', madonnella) }];
 /** Vero se un oggetto con la base in questa casella finirebbe sopra o sotto uno dei posti veri. */
 const occupata = (i: number, j: number, m = 8) => { const X = i * S + 8, Y = j * S + 11; return POSTI_VERI.some(p => Math.abs(X - p.x) < p.w / 2 + m && Y > p.y - p.h + 6 && Y < p.y + 26); };
@@ -195,7 +198,7 @@ export class Mappa {
       if (D.speciale === 'caldara') { if (R < .3) metti(polla(), X + 8); else if (R > .92) metti(sasso(), X + 8); continue; }
       if (D.speciale === 'rovine') { if (R > .82 && su) metti(albero(1, (i + j) % 3), X + 8, Y, 7); continue; }
       if (T.tipo === 'selvaggio') { const rado = t === EREMO ? .42 : t === SOLFATARA ? .5 : .74; if (t === SOLFATARA && R > .82 && R < .9 && TORR[j][i] < 7) { metti(polla(), X + 8); continue; } if (R < rado && su) metti(albero(rnd(i, j, 4) < .55 ? 0 : 1, rnd(i, j, 12) * 3 | 0), X + 8 + (st(1, 0) && st(-1, 0) ? (rnd(i, j, 7) * 7 | 0) - 3 : 0), Y, 7); else if (R > .9) metti(sasso(), X + 8); }
-      else if (T.tipo === 'agricolo') { if (st(1, 0) && st(-1, 0) && su && st(0, 1) && ((i >> 2) + (j >> 2)) % 2 === 0) og.push([Y - 14, () => x.drawImage(grano(((i >> 2) * 7 + (j >> 2) * 3) % 3), X, j * S, S, S)]); else if (R > .82 && su) metti(albero(R > .94 ? 2 : 1, (i + j) % 3), X + 8, Y, 7); else if (POSTI[t].has(j * N + i) && R < .8) metti(casa(tettoDi(T.di, 1), 1, true), X + 16, Y, 15); }
+      else if (T.tipo === 'agricolo') { if (st(1, 0) && st(-1, 0) && su && st(0, 1) && ((i >> 2) + (j >> 2)) % 2 === 0) og.push([Y - 14, () => x.drawImage(grano(((i >> 2) * 7 + (j >> 2) * 3) % 3), X, j * S, S, S)]); else if (R > .82 && su && ![-1, 0, 1].some(d => [-1, 0, 1, 2].some(q => { const k = (j + d) * N + i - q; return POSTI[t].has(k) && rnd(i - q, j + d) < .8; }))) metti(albero(R > .94 ? 2 : 1, (i + j) % 3), X + 8, Y, 7); else if (POSTI[t].has(j * N + i) && R < .8) metti(casa(tettoDi(T.di, 1), 1, true), X + 16, Y, 15); }
       else if (T.tipo === 'commerciale' && R < .13 && su && (i + j) % 2 === 0 && ![0, 1, 2].some(b => [-2, -1, 0, 1].some(h => POSTI[t].has((j - 1 + b) * N + i + h)))) metti(banco(T.di < 0 ? '#c0303a' : tettoDi(T.di, 1)), X + 8, Y, 9);
       else if (POSTI[t].has(j * N + i) && T.tipo === 'commerciale') metti(bottega(tettoDi(T.di, rnd(i, j, 8)), rnd(i, j, 3) * 4 | 0), X + 16, Y, 15);
       else if (POSTI[t].has(j * N + i)) metti(casa(tettoDi(T.di, rnd(i, j, 8)), rnd(i, j, 3) * 3 | 0, R < .5), X + 16, Y, 15);

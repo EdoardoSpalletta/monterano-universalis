@@ -49,17 +49,17 @@ export interface Contrada {
   euro: number; truppe: number; truppeAltri: number;
 }
 export const CONTRADE: Contrada[] = [
-  { id: 'carraiola', nome: 'Carraiola', di: 'della Carraiola', colori: ['#1f8a4c', '#111111'], speciale: 'leone', sagra: 'Sagra del cinghiale', bonus: 'Attacco +10%', effettoSagra: 'un Contadino gratis', casa: 'Carraiola', altri: ['Crete', 'Giglio'], cassa: 111, lunga: { totale: 96, dominio: 111 }, euro: 150, truppe: 5, truppeAltri: 2 },
-  { id: 'casenove', nome: 'Casenove', di: 'delle Casenove', colori: ['#6fc3ea', '#ffffff'], speciale: 'castello', sagra: 'Sagra delle fettuccine', bonus: 'Difesa +10%', effettoSagra: '+20 € di incasso', casa: 'Marioni', altri: ['Ghetto', 'Campo Sportivo', 'Fornaci'], cassa: 122, lunga: { totale: 82, dominio: 98 }, euro: 150, truppe: 5, truppeAltri: 2 },
-  { id: 'castagno', nome: 'Castagno', di: 'del Castagno', colori: ['#ffc61a', '#c8202c'], speciale: 'supercastagnaro', sagra: 'Sagra degli gnocchi', bonus: 'Pischelli a -10 €', effettoSagra: 'le truppe del posto tornano a vita piena', casa: 'Castagno', altri: ['Frantoio Comunale'], cassa: 170, lunga: { totale: 164, dominio: 160 }, euro: 150, truppe: 5, truppeAltri: 2 },
-  { id: 'centro', nome: 'Centro', di: 'del Centro', colori: ['#23201f', '#d3202c'], speciale: 'aquila', sagra: 'Sagra delle pappardelle', bonus: '+5 € a turno', effettoSagra: 'la cucina riapre un turno prima', casa: 'Corso della Repubblica', altri: ['Piazza del Campo', 'I Bravi'], cassa: 130, lunga: { totale: 104, dominio: 95 }, euro: 150, truppe: 5, truppeAltri: 2 },
-  { id: 'montevirginio', nome: 'Montevirginio', di: 'del Montevirginio', colori: ['#ffffff', '#d3202c'], speciale: 'orso', sagra: 'Sagra della ciccia', bonus: 'Contadini a -10 €', effettoSagra: 'attacco +10% nel turno in cui incassi', casa: 'Montevirginio', altri: ['La Piana'], cassa: 22, lunga: { totale: 16, dominio: 27 }, euro: 60, truppe: 4, truppeAltri: 2 },
-  { id: 'stigliano', nome: 'Stigliano', di: 'di Stigliano', colori: ['#c8202c', '#1f8a4c'], speciale: 'spruzzatore', sagra: 'Sagra dei lombrichelli', bonus: 'Alle terme si guarisce il doppio', effettoSagra: 'mentre si cucina la difesa non cala', casa: 'Stigliano', altri: ['Prati Lunghi', 'Madonnella'], cassa: 30, lunga: { totale: 74, dominio: 98 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'carraiola', nome: 'Carraiola', di: 'della Carraiola', colori: ['#1f8a4c', '#111111'], speciale: 'leone', sagra: 'Sagra del cinghiale', bonus: 'Attacco +10%', effettoSagra: 'un Contadino gratis', casa: 'Carraiola', altri: ['Crete', 'Giglio'], cassa: 148, lunga: { totale: 118, dominio: 121 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'casenove', nome: 'Casenove', di: 'delle Casenove', colori: ['#6fc3ea', '#ffffff'], speciale: 'castello', sagra: 'Sagra delle fettuccine', bonus: 'Difesa +10%', effettoSagra: '+20 € di incasso', casa: 'Marioni', altri: ['Ghetto', 'Campo Sportivo', 'Fornaci', 'Casale Palombara'], cassa: 163, lunga: { totale: 90, dominio: 112 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'castagno', nome: 'Castagno', di: 'del Castagno', colori: ['#ffc61a', '#c8202c'], speciale: 'supercastagnaro', sagra: 'Sagra degli gnocchi', bonus: 'Pischelli a -10 €', effettoSagra: 'le truppe del posto tornano a vita piena', casa: 'Castagno', altri: ['Frantoio Comunale'], cassa: 211, lunga: { totale: 206, dominio: 203 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'centro', nome: 'Centro', di: 'del Centro', colori: ['#23201f', '#d3202c'], speciale: 'aquila', sagra: 'Sagra delle pappardelle', bonus: '+5 € a turno', effettoSagra: 'la cucina riapre un turno prima', casa: 'Corso della Repubblica', altri: ['Piazza del Campo', 'I Bravi', 'Monte Cavallo'], cassa: 173, lunga: { totale: 106, dominio: 60 }, euro: 150, truppe: 5, truppeAltri: 2 },
+  { id: 'montevirginio', nome: 'Montevirginio', di: 'del Montevirginio', colori: ['#ffffff', '#d3202c'], speciale: 'orso', sagra: 'Sagra della ciccia', bonus: 'Contadini a -10 €', effettoSagra: 'attacco +10% nel turno in cui incassi', casa: 'Montevirginio', altri: ['La Piana', 'Casalini'], cassa: 2, lunga: { totale: 0, dominio: 9 }, euro: 60, truppe: 4, truppeAltri: 2 },
+  { id: 'stigliano', nome: 'Stigliano', di: 'di Stigliano', colori: ['#c8202c', '#1f8a4c'], speciale: 'spruzzatore', sagra: 'Sagra dei lombrichelli', bonus: 'Alle terme si guarisce il doppio', effettoSagra: 'mentre si cucina la difesa non cala', casa: 'Stigliano', altri: ['Prati Lunghi', 'Madonnella'], cassa: 69, lunga: { totale: 104, dominio: 144 }, euro: 150, truppe: 5, truppeAltri: 2 },
 ];
 
 export interface Territorio {
   nome: string; comune: 'canale' | 'manziana' | 'oriolo'; tipo: Tipo;
-  speciale?: 'rovine' | 'caldara' | 'altieri'; guardia?: UnitaId;
+  speciale?: 'rovine' | 'caldara' | 'altieri'; guardia?: UnitaId; /** Truppe libere che lo difendono all'inizio, se non sono le solite 3. */ presidio?: number;
 }
 /** Forme e confini stanno in caselle.json. I nuovi territori vanno in fondo: le partite salvate usano l'ordine. */
 export const TERRITORI: Territorio[] = [
@@ -95,10 +95,13 @@ export const TERRITORI: Territorio[] = [
   { nome: 'Frantoio Comunale', comune: 'canale', tipo: 'agricolo' },
   { nome: 'Eremo', comune: 'canale', tipo: 'selvaggio' },
   { nome: "Laghetto dell'Americana", comune: 'manziana', tipo: 'selvaggio' },
-  { nome: 'Le Olmate', comune: 'oriolo', tipo: 'agricolo' },
-  { nome: 'Il Convento', comune: 'oriolo', tipo: 'urbanizzato' },
+  { nome: 'Le Olmate', comune: 'oriolo', tipo: 'agricolo', presidio: 5 },
+  { nome: 'Il Convento', comune: 'oriolo', tipo: 'urbanizzato', presidio: 5 },
   { nome: 'Il Vicinato', comune: 'manziana', tipo: 'urbanizzato' },
   { nome: 'Madonnella', comune: 'canale', tipo: 'agricolo' },
+  { nome: 'Casale Palombara', comune: 'canale', tipo: 'agricolo' },
+  { nome: 'Monte Cavallo', comune: 'canale', tipo: 'urbanizzato' },
+  { nome: 'Casalini', comune: 'canale', tipo: 'agricolo' },
 ];
 export const RENDITA: Record<Tipo, number> = { commerciale: 40, urbanizzato: 30, agricolo: 20, selvaggio: 0 };
 export const REGOLE = {
