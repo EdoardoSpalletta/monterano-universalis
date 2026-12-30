@@ -2,7 +2,7 @@ import { CONTRADE, TERRITORI, UNITA } from '../core/dati.ts';
 import { posti, vitaDi } from '../core/battaglia.ts';
 import CASELLE from '../core/caselle.json' with { type: 'json' };
 import { SPECIALI, VICINI, èCasa, type Partita } from '../core/gioco.ts';
-import { disegno, K, passoMappa, tono, tela } from './sprite.ts'; import { meraviglia } from './figure.ts'; import { alberoF, bancoF, bottegaF, negozioF, campanileF, casaF, fontanaF, granoF, municipioF, olmoF, pollaF, sassoF } from './dettagli.ts'; import { convento, diosilla, eremo, sanBonaventura, madonnella, santEgidio, campoSportivo, mola, castelletto, casalePalombara, monteCavallo, casalini } from './luoghi.ts';
+import { disegno, K, passoMappa, tono, tela } from './sprite.ts'; import { meraviglia } from './figure.ts'; import { alberoF, bancoF, bottegaF, negozioF, campanileF, casaF, fontanaF, granoF, municipioF, olmoF, pollaF, sassoF } from './dettagli.ts'; import { convento, diosilla, eremo, sanBonaventura, madonnella, santEgidio, campoSportivo, mola, castelletto, chiesaCorso, stagno } from './luoghi.ts';
 /** Quanti pixel veri per ogni pixel della mappa: 2 = terreno, case e alberi col doppio del dettaglio. */
 const Q = 2, f2 = (v: number) => Math.round(v * Q) / Q;
 const S = 16, C0 = CASELLE.c as number[][];
@@ -18,11 +18,11 @@ const LISTA = TERRITORI.map((_, t) => { const l: [number, number][] = []; for (l
 /** La casella più lontana dai confini: lì stanno le truppe e il nome. */
 const CENTRO = LISTA.map((l, t) => { let b = l[0], m = -1e9; const mx = l.reduce((a, p) => a + p[0], 0) / l.length, my = l.reduce((a, p) => a + p[1], 0) / l.length; for (const [x, y] of l) { let r = 0; for (let d = 1; d < 7; d++) { let ok = true; for (let a = -d; a <= d && ok; a++) for (let q = -d; q <= d; q++) if (at(x + a, y + q) !== t) { ok = false; break; } if (!ok) break; r = d; } const v = r * 3 - Math.hypot(x - mx, y - my) * .55; if (v > m) { m = v; b = [x, y]; } } return b; });
 /** Piazza del Campo: truppe a ovest, municipio a est, fontana davanti. */
-const PIAZZA = TERRITORI.findIndex(t => t.nome === 'Piazza del Campo'), MUNICIPIO = [fx(37.3) * S, fy(38.7) * S], FONTANA = [fx(37.75) * S, fy(39.8) * S]; CENTRO[PIAZZA] = casella(35, 38); const CORSO = TERRITORI.findIndex(t => t.nome === 'Corso della Repubblica'); CENTRO[CORSO] = casella(33, 39);
+const PIAZZA = TERRITORI.findIndex(t => t.nome === 'Piazza del Campo'), MUNICIPIO = [fx(37.3) * S, fy(38.7) * S], FONTANA = [fx(37.75) * S, fy(39.8) * S]; CENTRO[PIAZZA] = casella(35, 38); const CORSO = TERRITORI.findIndex(t => t.nome === 'Corso della Repubblica'); CENTRO[CORSO] = casella(33, 41);
 /** Le Olmate: le truppe a sinistra, il viale libero a destra. */
 const OLMATE = TERRITORI.findIndex(t => t.nome === 'Le Olmate'); CENTRO[OLMATE] = casella(59, 17);
 const T_ = (n: string) => TERRITORI.findIndex(t => t.nome === n), EREMO = T_('Eremo'), CONVENTO = T_('Il Convento'), MVIRGINIO = T_('Montevirginio'), ROVINE = T_('Rovine di Monterano'), SOLFATARA = T_('Solfatara'), VALLE = T_('Valle del Mignone'), MADONNELLA = T_('Madonnella');
-CENTRO[EREMO] = casella(44, 24); CENTRO[CONVENTO] = casella(57, 13); CENTRO[MVIRGINIO] = casella(58, 22); CENTRO[ROVINE] = casella(12, 39); CENTRO[T_('Palazzo Altieri')] = casella(63, 7); CENTRO[SOLFATARA] = casella(17, 45); CENTRO[MADONNELLA] = casella(13, 60); CENTRO[T_('Casale Palombara')] = casella(28, 31); CENTRO[T_('Monte Cavallo')] = casella(36, 41); CENTRO[T_('Casalini')] = casella(54, 16); CENTRO[T_('La Mola')] = casella(41, 8); CENTRO[T_('Ghetto')] = [CENTRO[T_('Ghetto')][0], CENTRO[T_('Ghetto')][1] - 1];
+CENTRO[EREMO] = casella(44, 24); CENTRO[CONVENTO] = casella(57, 13); CENTRO[MVIRGINIO] = casella(58, 22); CENTRO[ROVINE] = casella(12, 39); CENTRO[T_('Palazzo Altieri')] = casella(63, 7); CENTRO[SOLFATARA] = casella(17, 45); CENTRO[MADONNELLA] = casella(13, 60); CENTRO[T_("Laghetto dell'Americana")] = casella(50, 52); CENTRO[T_('La Mola')] = casella(41, 8); CENTRO[T_('Ghetto')] = [CENTRO[T_('Ghetto')][0], CENTRO[T_('Ghetto')][1] - 1];
 const PX = CENTRO.map(([x, y], t) => [t === CORSO ? fx(33.5) * S : x * S + (t === PIAZZA ? 14 : t === OLMATE ? 13 : 8), y * S + 13] as [number, number]);
 /** Curva morbida per i punti dati (in caselle), un punto ogni pochi pixel. */
 const curva = (l: number[][]) => { const p = l.map(qui), o: [number, number][] = []; for (let i = 0; i < p.length - 1; i++) { const [a, b, c, d] = [p[i - 1] ?? p[i], p[i], p[i + 1], p[i + 2] ?? p[i + 1]], n = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * S / 2); for (let k = 0; k < n; k++) { const t = k / n, f = (q: number) => .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t ** 3); o.push([f(0) * S, f(1) * S]); } } return o; };
@@ -48,9 +48,7 @@ const POSTI_VERI: Posto[] = [
   { t: T_('Ghetto'), x: PX[T_('Ghetto')][0] + 3, y: PX[T_('Ghetto')][1] + 83, w: 66, h: 60, f: () => pezzo('castelletto' + GHETTO, castelletto(GHETTO)) },
   { t: T_('Campo Sportivo'), x: PX[T_('Campo Sportivo')][0] - 39, y: PX[T_('Campo Sportivo')][1] + 60, w: 50, h: 38, f: () => pezzo('campo', campoSportivo) },
   { t: T_('La Mola'), x: fx(35) * S, y: fy(11.05) * S, w: 76, h: 70, f: () => pezzo('mola', mola) },
-  { t: T_('Casale Palombara'), x: fx(24.7) * S, y: fy(33.7) * S, w: 68, h: 62, f: () => pezzo('palombara', casalePalombara) },
-  { t: T_('Monte Cavallo'), x: fx(36.7) * S, y: fy(45.4) * S, w: 56, h: 60, f: () => pezzo('cavallo', monteCavallo) },
-  { t: T_('Casalini'), x: fx(49.6) * S, y: fy(17.4) * S, w: 74, h: 50, f: () => pezzo('casalini', casalini) },
+  { t: T_("Laghetto dell'Americana"), x: fx(48.8) * S, y: fy(56.8) * S, w: 56, h: 30, f: () => pezzo('stagno', stagno) },
   { t: MADONNELLA, x: fx(17.9) * S, y: fy(63.9) * S, w: 60, h: 52, f: () => pezzo('madonnella', madonnella) }];
 /** Vero se un oggetto con la base in questa casella finirebbe sopra o sotto uno dei posti veri. */
 const occupata = (i: number, j: number, m = 8) => { const X = i * S + 8, Y = j * S + 11; return POSTI_VERI.some(p => Math.abs(X - p.x) < p.w / 2 + m && Y > p.y - p.h + 6 && Y < p.y + 26); };
@@ -206,7 +204,7 @@ export class Mappa {
     }
     for (const [f, [a, b], l] of [[municipio(), MUNICIPIO, 20], [fontana(), FONTANA, 10]] as [HTMLCanvasElement, number[], number][]) og.push([b, () => { ombra(x, a, b, l, 3); x.drawImage(f, Math.round(a - L(f) / 2), Math.round(b - A(f) + 2), L(f), A(f)); }]);
     // i negozi del Corso, in fila ai due lati della strada; a metà, a sinistra, c'è il campanile
-    for (const v of [-1, 1]) for (let k = 0; k < 7; k++) { const T = g.terr[CORSO], X = fx(33.5) * S + v * 23, Y = fy(35) * S + 39 + k * 37; if (v < 0 && k === 2) { og.push([Y, () => { ombra(x, X, Y, 9, 3); const c = èCasa(g, CORSO) ? campanile(tettoDi(T.di, 1), coloriDi(T.di)[1]) : negozio(tettoDi(T.di, .3), 3); x.drawImage(c, Math.round(X - L(c) / 2), Math.round(Y - A(c) + 2), L(c), A(c)); }]); continue; } og.push([Y, () => { const c = negozio(tettoDi(T.di, rnd(k, v + 3, 8)), (k * 2 + (v > 0 ? 1 : 0)) % 4); ombra(x, X, Y, 11, 3); x.drawImage(c, Math.round(X - L(c) / 2), Math.round(Y - A(c) + 2), L(c), A(c)); }]); }
+    for (const v of [-1, 1]) for (let k = 0; k < 7; k++) { const T = g.terr[CORSO], X = fx(33.5) * S + v * 23, Y = fy(35) * S + 39 + k * 37; if (v < 0 && k === 1) continue; if (v < 0 && k === 2) { og.push([Y, () => { const b = èCasa(g, CORSO) ? coloriDi(T.di) : undefined, c = pezzo('chiesa' + (b ?? ''), () => chiesaCorso(b)); ombra(x, X - 1, Y, 16, 3); x.drawImage(c, Math.round(X - 1 - L(c) / 2), Math.round(Y - A(c) + 2), L(c), A(c)); }]); continue; } og.push([Y, () => { const c = negozio(tettoDi(T.di, rnd(k, v + 3, 8)), (k * 2 + (v > 0 ? 1 : 0)) % 4); ombra(x, X, Y, 11, 3); x.drawImage(c, Math.round(X - L(c) / 2), Math.round(Y - A(c) + 2), L(c), A(c)); }]); }
     // il viale delle Olmate passa sopra i confini: è una strada sola
     const strada = (a: number, c: string) => { x.fillStyle = c; for (const p of VIALE) for (let q = -4; q <= 4; q++) { const l = a * Math.sqrt(1 - (q / 5) ** 2); x.fillRect(Math.round(p[0] - l), Math.round(p[1] + q), Math.round(2 * l), 1); } };
     strada(9, '#a8794a'); strada(7.6, '#e6c78f'); VIALE.forEach((p, k) => { if (k % 5 === 0) { r(Math.round(p[0]) - 4, Math.round(p[1]), 2, 1, '#c79b62'); r(Math.round(p[0]) + 3, Math.round(p[1]) + 2, 2, 1, '#f3dcae'); } });
