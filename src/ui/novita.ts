@@ -11,12 +11,10 @@ interface Scheda { titolo: string; testo: string; figura: string }
 const schede = (): Scheda[] => [
   { titolo: tr`La mappa è tutta nuova`, testo: tr`${TERRITORI.length} territori e confini ridisegnati. Arrivano Madonnella, Casale Palombara, Monte Cavallo e Casalini.`, figura: `<img class="quadro" src="${MAPPA}" alt="">` },
   { titolo: tr`I posti sono quelli veri`, testo: tr`La chiesa sul Corso, il castelletto del Ghetto, la Mola con la cascata, la chiesetta della Madonnella. Cercali sulla mappa.`, figura: luoghiVeri() },
-  { titolo: tr`Arriva l'Oste`, testo: tr`La quarta truppa per tutti. Picchia col vassoio, ma cura chi gli sta accanto a ogni turno e offre un giro dopo la battaglia.`, figura: fila([['contadino', 0], ['oste', 0], ['buttero', 0]]) },
   { titolo: tr`Truppe esperte`, testo: tr`Dopo ${R.esperienza} battaglie Contadini, Butteri e Pischelli possono salire di grado: ${R.grado * 100}% in più di vita e attacco, e la divisa nuova.`, figura: fila([['contadino', 2, 1], ['buttero', 2, 1], ['festaiolo', 2, 1]]) },
   { titolo: tr`Tutti rifatti da capo`, testo: tr`Truppe, eroi e stemmi hanno disegni nuovi. Il Castello tira ai vicini e lo Spruzzatore è diventato il Bagnino delle Terme.`, figura: fila([['leone', 0], ['castello', 1], ['spruzzatore', 5]]) },
   { titolo: tr`Il Palio dura quattro giorni`, testo: tr`Dopo la Provaccia c'è il Corteo storico, e dopo la Corsa del Bigonzo quella del Caratello: la barella la portano i bambini.`, figura: quadro('caratello', 3) },
   { titolo: tr`Eventi nuovi, tutti disegnati`, testo: tr`Alcuni ti chiedono di scegliere. Quali sono non te lo diciamo: succedono quando meno te lo aspetti.`, figura: quadro('sorpresa', 0) },
-  { titolo: tr`Si gioca insieme`, testo: tr`Fino a sei persone, ognuna dal suo telefono, anche da lontano. Uno crea la stanza e manda il codice agli altri.`, figura: fila([['bigonzo', 0], ['bigonzo', 1], ['bigonzo', 2]]) },
   { titolo: tr`E poi`, testo: tr`Lingua e suoni nelle Impostazioni, il cestino per la partita salvata, il riepilogo che si chiude e un tasto per mandare a casa le truppe di troppo.`, figura: fila([['umbertino', 4], ['zampa', 4], ['lillo', 4]]) },
 ];
 export async function mostraNovità(): Promise<void> {

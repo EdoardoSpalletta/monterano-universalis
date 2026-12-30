@@ -708,8 +708,6 @@ export const EN: Record<string, string> = {
   "{0} territori e confini ridisegnati. Arrivano Madonnella, Casale Palombara, Monte Cavallo e Casalini.": "{0} territories and redrawn borders. Madonnella, Casale Palombara, Monte Cavallo and Casalini join the map.",
   "I posti sono quelli veri": "The places are real",
   "La chiesa sul Corso, il castelletto del Ghetto, la Mola con la cascata, la chiesetta della Madonnella. Cercali sulla mappa.": "The church on the Corso, the little castle of the Ghetto, the Mola with its waterfall, the chapel of the Madonnella. Look for them on the map.",
-  "Arriva l'Oste": "Meet the Innkeeper",
-  "La quarta truppa per tutti. Picchia col vassoio, ma cura chi gli sta accanto a ogni turno e offre un giro dopo la battaglia.": "The fourth troop, for everyone. He fights with a tray, but heals those beside him every turn and buys a round after the battle.",
   "Truppe esperte": "Veteran troops",
   "Dopo {0} battaglie Contadini, Butteri e Pischelli possono salire di grado: {1}% in più di vita e attacco, e la divisa nuova.": "After {0} battles Farmers, Butteri and Lads can be promoted: {1}% more health and attack, plus a new uniform.",
   "Tutti rifatti da capo": "Everyone redrawn",
@@ -718,8 +716,6 @@ export const EN: Record<string, string> = {
   "Dopo la Provaccia c'è il Corteo storico, e dopo la Corsa del Bigonzo quella del Caratello: la barella la portano i bambini.": "After the Provaccia comes the historical parade, and after the Bigonzo race the Caratello race: the stretcher is carried by children.",
   "Eventi nuovi, tutti disegnati": "New events, all illustrated",
   "Alcuni ti chiedono di scegliere. Quali sono non te lo diciamo: succedono quando meno te lo aspetti.": "Some ask you to choose. We won't say which ones: they happen when you least expect it.",
-  "Si gioca insieme": "Play together",
-  "Fino a sei persone, ognuna dal suo telefono, anche da lontano. Uno crea la stanza e manda il codice agli altri.": "Up to six people, each on their own phone, even far apart. One creates the room and sends the code to the others.",
   "E poi": "And also",
   "Lingua e suoni nelle Impostazioni, il cestino per la partita salvata, il riepilogo che si chiude e un tasto per mandare a casa le truppe di troppo.": "Language and sound in Settings, a bin for the saved game, a summary you can close and a button to send surplus troops home.",
 };

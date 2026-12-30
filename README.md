@@ -41,7 +41,7 @@ L'italiano è nel codice, dentro `tr`. L'inglese è in `src/lingue/en.ts`. `node
 A ogni push su `main` GitHub (flusso `Rilascio`) prova il gioco, compila l'APK, crea una release e scrive il gioco nuovo nel ramo `aggiornamenti`. Servono i segreti `FIRMA_JKS` e `FIRMA_PASSWORD`. Aggiornamenti e sito funzionano solo con il repository pubblico.
 
 - I telefoni guardano il ramo `aggiornamenti` all'apertura e quando l'app torna in primo piano. Dal menu passano subito alla versione nuova; a partita o stanza aperta aspettano che si torni al menu. La partita salvata resta.
-- Il numero di versione è `0.2` dal `package.json` più il numero di build di GitHub, ad esempio `0.2.7`. Si legge in basso a destra nel menu.
+- Il numero di versione è `0.3` dal `package.json` più il numero di build di GitHub, ad esempio `0.3.19`. Si legge in basso a destra nel menu.
 - Se cambi la cartella `android/` o un plugin, aumenta `NATIVA` in `src/versione.ts`: chi ha il vecchio APK vedrà il pulsante per installare quello nuovo.
 - In locale serve Android Studio: `npm run android`, poi apri la cartella `android`.
 
