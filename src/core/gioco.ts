@@ -19,7 +19,7 @@ export const MODI: Modo[] = ['palio', 'totale', 'dominio'];
 export type Difficolta = 'facile' | 'normale' | 'difficile';
 
 export interface StatoTerr { di: number; tipo: Tipo; u: Unita[]; sagra: boolean; riposo: number; vuoto: number }
-export interface Giocatore { euro: number; fuori: boolean; car: Carattere; carica: number; ruggito: number; tempo: number; tris: number; /** Quanto ha incassato a inizio turno. */ incasso?: number }
+export interface Giocatore { euro: number; fuori: boolean; car: Carattere; carica: number; ruggito: number; tempo: number; tris: number; /** Sa già che nelle terre selvagge si perde un turno: non glielo si dice più. */ saSelva?: boolean; /** Quanto ha incassato a inizio turno. */ incasso?: number }
 export interface Partita {
   v: 1; seme: number; turno: number; io: number; /** Nelle partite insieme: le contrade giocate da persone. */ umani?: number[]; diff: Difficolta; modo: Modo; terr: StatoTerr[]; gioc: Giocatore[]; prossimoId: number;
   evento: EventoId | null; prossimo: EventoId | null; /** Sensi unici in vigore: si passa solo dal primo territorio al secondo. */ sensi?: [number, number][]; /** Chi ha vinto l'ultimo Bando regionale. */ bando?: number[]; /** A chi è toccato l'ultimo evento che pesca una truppa a caso. */ toccato?: { p: number; i: number; t: UnitaId }; asteAl: [number, UnitaId][]; coppie: number[][]; cronaca: { t: number; x: string; p?: number }[];
@@ -174,6 +174,10 @@ export function primo(g: Partita): number {
   const n = g.gioc.map((_, p) => miei(g, p).length), m = Math.max(...n), k = n.indexOf(m), sec = Math.max(...n.filter((_, i) => i !== k));
   return m >= 5 && m >= sec + 2 ? k : -1;
 }
+/** Fra quanti turni ruggisce il Leone delle Rovine per questa contrada: 0 se è pronto. */
+export const ruggitoFra = (g: Partita, p: number) => Math.max(0, g.gioc[p].ruggito + R.ruggito - g.turno);
+/** Chi, tra queste truppe, perde il prossimo turno andando lì: chi entra in una terra selvaggia, tranne Il Verolano. Chi tira resta a casa, a meno che non ci sia nessuno. */
+export const siFerma = (g: Partita, a: number, u: Unita[]) => (g.terr[a].tipo !== 'selvaggio' ? [] : u.filter(x => x.t !== 'verolano' && !(tira(x) && g.terr[a].u.length && g.terr[a].di !== g.io)));
 export const puòMuovere = (u: Unita) => !u.mossa && u.ferma <= 0 && u.t !== 'castello';
 export function mete(g: Partita, da: number, u: Unita[]): number[] {
   if (!u.length) return []; const v = new Set(VICINI[da]);
@@ -188,7 +192,7 @@ export function opzioni(g: Partita, p: number, j: number, ordine?: Ordine): Opzi
     attA: lancia(p) * slancio(g, p) * (g.evento === 'cacciarella' && x.di < 0 && x.u.some(u => u.t === 'cinghiale') ? 1 + R.cacciarellaDanni : 1) * (TERRITORI[j].speciale === 'caldara' ? .8 : 1),
     attD: lancia(q) * (x.tipo === 'urbanizzato' ? 1.15 : 1) * (èCasa(g, j) ? difesaCasa(g) : 1) * (q >= 0 && CONTRADE[q].id === 'casenove' ? 1.1 : 1) * (x.sagra && q >= 0 && CONTRADE[q].id !== 'stigliano' ? R.sagraDifesa : 1),
     ordine, corsa: g.evento === 'corsa', birra: g.evento === 'birra', bosco: x.tipo === 'selvaggio',
-    ruggitoA: rov === p && g.turno - g.gioc[p].ruggito >= 4, ruggitoD: q >= 0 && rov === q && g.turno - g.gioc[q].ruggito >= 4,
+    ruggitoA: rov === p && !ruggitoFra(g, p), ruggitoD: q >= 0 && rov === q && !ruggitoFra(g, q),
   };
 }
 export const previsione = (g: Partita, p: number, u: Unita[], j: number, ordine?: Ordine, n = 200) => probabilita(u, g.terr[j].u, () => Math.random(), opzioni(g, p, j, ordine), n);
@@ -201,12 +205,12 @@ export function muovi(g: Partita, da: number, a: number, ids: number[], ordine?:
   const m: Mossa = { p, da, a, contro: D.di, esito: null, presa: false, rubata: false, prima: { a: u.map(x => ({ ...x })), d: D.u.map(x => ({ ...x })) }, sagra: D.sagra };
   for (const x of u) { x.mossa = true; x.trincea = 0; if (g.evento === 'corsa' && x.t === 'bigonzo' && x.bis !== g.turno) { x.bis = g.turno; x.mossa = false; } }
   const casello = g.terr[OLMATE].di; if (casello >= 0 && casello !== p && VICINI[OLMATE].includes(a)) { const q = Math.min(R.pedaggio, Math.max(0, g.gioc[p].euro)); if (q) { g.gioc[p].euro -= q; g.gioc[casello].euro += q; m.pedaggio = q; } }
-  const entra = (l: Unita[]) => { D.u.push(...l); if (D.tipo === 'selvaggio') for (const x of l) if (x.t !== 'verolano') x.ferma = Math.max(x.ferma, 1); };
+  const entra = (l: Unita[]) => { D.u.push(...l); if (D.tipo === 'selvaggio') for (const x of l) if (x.t !== 'verolano') { x.ferma = Math.max(x.ferma, 1); x.riposo = 'selva'; } };
   if (D.di === p) { entra(u); return m; }
   if (D.u.length) {
     const o = opzioni(g, p, a, ordine), e = (m.esito = battaglia(u, D.u, () => caso(g), o, registra));
-    if (o.ruggitoA) g.gioc[p].ruggito = g.turno; if (o.ruggitoD) g.gioc[D.di].ruggito = g.turno;
-    const postumi = (l: Unita[], nemici: Unita[]) => { for (const x of l) { if (x.t === 'umbertino') x.ferma = 1; if (nemici.some(n => n.t === 'porcino')) x.ferma = Math.max(x.ferma, 1); } };
+    if (!u.every(tira)) { if (o.ruggitoA) g.gioc[p].ruggito = g.turno; if (o.ruggitoD) g.gioc[D.di].ruggito = g.turno; } // da lontano non si spaventa nessuno: il ruggito resta per la prossima mischia
+    const postumi = (l: Unita[], nemici: Unita[]) => { for (const x of l) { if (x.t === 'umbertino') { x.ferma = 1; x.riposo = 'postumi'; } if (nemici.some(n => n.t === 'porcino')) { x.ferma = Math.max(x.ferma, 1); x.riposo = 'spore'; } } };
     // chi sopravvive a una mischia fa esperienza; una scarica da lontano e basta non conta, se no si imparerebbe a spese dei cinghiali
     if (!u.every(tira)) for (const x of [...e.a, ...e.d]) if (BASE.includes(x.t) && !x.liv) x.esp = Math.min(R.esperienza, (x.esp ?? 0) + 1);
     postumi(e.a, m.prima.d); postumi(e.d, m.prima.a);
@@ -263,7 +267,7 @@ export function iniziaGiocatore(g: Partita, p: number): { incasso: number; sagra
     for (const u of t.u) {
       const V = vitaDi(u), q = id === 'stigliano' ? R.cura * 2 : R.cura; u.h = Math.min(V, u.h + V * q);
       if (!u.mossa) u.trincea = Math.min(R.trinceaMax, (u.trincea ?? 0) + 1); // ferma da un turno intero: si trincera
-      u.mossa = u.ferma > 0; if (u.ferma > 0) u.ferma--;
+      u.mossa = u.ferma > 0; if (u.ferma > 0) u.ferma--; else delete u.riposo;
     }
   }
   G.euro += sagra; if (sagra) nota(g, tr`${CONTRADE[p].nome} incassa ${sagra} € con la sagra.`, p);

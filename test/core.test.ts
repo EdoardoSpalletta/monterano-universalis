@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../src/core/dati.ts';
 import { battaglia, dopoRound, posti, probabilita, vitaDi, type Unita } from '../src/core/battaglia.ts';
-import { congeda, corri, opzioni, aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, promuovi, pronta, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
+import { congeda, ruggitoFra, siFerma, corri, opzioni, aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, promuovi, pronta, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
 import { turnoIA } from '../src/core/ia.ts'; import { EVENTI, rispondi, type EventoId } from '../src/core/eventi.ts';
 import CASELLE from '../src/core/caselle.json' with { type: 'json' };
 let n = 1; const U = (t: UnitaId): Unita => ({ id: n++, t, h: UNITA[t].vita, ferma: 0, mossa: false }), L = (...t: UnitaId[]) => t.map(U), r = Math.random;
@@ -166,4 +166,13 @@ test('mandare a casa le truppe: solo le proprie, solo quelle scelte, senza rimbo
   assert.deepEqual(congeda(g, 0, j, g.terr[j].u.map(u => u.id)), []); assert.ok(g.terr[j].u.length);
   assert.deepEqual(congeda(g, 0, i, [a.id, b.id, 99999]).map(u => u.id), [a.id, b.id]); assert.equal(g.terr[i].u.length, n - 2); assert.equal(g.gioc[0].euro, e); assert.equal(g.terr[i].di, 0);
   congeda(g, 0, i, g.terr[i].u.map(u => u.id)); assert.equal(g.terr[i].u.length, 0); assert.equal(g.terr[i].di, 0, 'il territorio resta suo');
+});
+
+test('terra selvaggia: si sa chi si ferma e perché, e il turno dopo ancora riparte', () => {
+  const g = avvio(), i = T('Carraiola'), v = T('Monte Calvario'), b = T('Crete'); g.terr[v].u = []; const u = nuova(g, 'buttero'), w = nuova(g, 'verolano'); g.terr[i].u = [u, w]; assert.deepEqual(siFerma(g, v, [u, w]), [u]); assert.deepEqual(siFerma(g, b, [u, w]), []);
+  muovi(g, i, v, [u.id, w.id]); assert.equal(u.riposo, 'selva'); assert.equal(w.riposo, undefined); iniziaGiocatore(g, 0); assert.ok(!puòMuovere(u) && puòMuovere(w)); assert.equal(u.riposo, 'selva'); iniziaGiocatore(g, 0); assert.ok(puòMuovere(u)); assert.equal(u.riposo, undefined);
+});
+test('ruggito delle Rovine: si consuma in mischia, non tirando da lontano, e torna dopo quattro turni', () => {
+  const g = avvio(), i = T('Carraiola'), j = VICINI[i].find(k => g.terr[k].di > 0)!; g.turno = 12; g.terr[T('Rovine di Monterano')].di = 0; assert.equal(ruggitoFra(g, 0), 0);
+  const p = nuova(g, 'festaiolo'), c = nuova(g, 'contadino'); g.terr[i].u = [p, c]; g.terr[j].u = [nuova(g, 'bigonzo')]; muovi(g, i, j, [p.id]); assert.equal(ruggitoFra(g, 0), 0); muovi(g, i, j, [c.id]); assert.equal(ruggitoFra(g, 0), 4); g.turno = 16; assert.equal(ruggitoFra(g, 0), 0);
 });

@@ -117,7 +117,7 @@ export const REGOLE = {
   gradoBigonzo: .25, forestieri: 150, forestieriNuovo: 500,
   /** Il computer lo mette solo dove ci sono almeno osteEsercito truppe, o un'unità speciale con osteScorta compagni. osteIA: quanto spesso. */
   osteEsercito: 5, osteScorta: 2, osteIA: .6,
-  turni: 20, postiMax: 10, colonizza: 60, sagraCosto: 40, sagraIncasso: 100, sagraRiposo: 4,
+  /** Ogni quanti turni ruggisce il Leone delle Rovine. */ ruggito: 4, turni: 20, postiMax: 10, colonizza: 60, sagraCosto: 40, sagraIncasso: 100, sagraRiposo: 4,
   /** Quanto resta dell'attacco di chi difende un posto in sagra. */ sagraDifesa: .8, sagraRubata: 50, turniRitornoCinghiali: 3, provaccia: 8, corteo: 9, corsa: 10, caratello: 11, /** Quanto rende ogni tipo di truppa che sfila al corteo. */ figurante: 10, premioCaratello: 50, offertaMin: 100, premioCorsa: 100, difesaCasa: 1.6, vittoGratis: 12, vittoPosto: 6, finePatto: 5, pedaggio: 10,
   /** Tiro: quante scariche spara da casa sua chi combatte a distanza. Entra solo la mischia, a meno che il territorio non sia già vuoto. */
   scariche: 1, scudoBigonzo: .25, colpoLillo: 1.5, aquilaTiro: 1.5, scudoAquila: .25, pietra: .5, canto: 1.25, boscoVerolano: 2, turniDominio: 2, bottino: 60, slancioPasso: .05, slancioMax: 1, slancioDominio: .25,
