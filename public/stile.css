@@ -93,3 +93,7 @@ button[aria-disabled=true]{filter:grayscale(.75);opacity:.6}button[aria-pressed=
 .fine .vita,.fine .prob,.fine .st i{border-width:1px;box-shadow:0 0 0 1px #2b1a2655}.fine .vita i{box-shadow:inset 0 1px #ffffff88,inset 0 -1px #00000033}.fine .terreno{border-width:1px;box-shadow:inset 0 1px #fff6da,0 1px #fff6da}
 .fine #avviso div{border-image:var(--bt) 9;border:0;background:#2b1a26f0;box-shadow:inset 0 0 0 1px #c98a4b,0 1px #0006;padding:6px 10px 7px}
 .fine #basso button::before,.fine #hud .g .n::before{content:"";display:inline-block;width:20px;height:20px;margin-right:5px;vertical-align:-3px;background:var(--i-giornale) 0 0/20px 20px;image-rendering:pixelated}.fine #basso #aiuto::before{background-image:var(--i-libro)}.fine #basso #fine::before{background-image:var(--i-bandiera)}.fine #hud .g .n::before{background-image:var(--i-moneta);width:24px;height:24px;background-size:24px 24px}.fine #basso button{white-space:nowrap}@media(max-width:370px){.fine #basso button::before{display:none!important}}
+/* riepilogo chiuso: la mappa prende tutto il posto */
+#foglio .giu{float:right;justify-self:end;width:46px;min-height:44px;margin:0 0 4px 10px}#foglio:has(>.giu){display:block}#foglio:has(>.giu)>*+*{margin-top:9px}#foglio:has(>.giu)>.giu+*{margin-top:0}#foglio .classifica{clear:both}
+#gioco.largo #foglio{display:none}#gioco.largo{grid-template:auto 1fr auto/1fr}#gioco.largo #hud{grid-column:1}#gioco.largo #mappa{grid-row:2}
+#apri{position:absolute;right:8px;bottom:8px;min-height:44px;padding:0 10px;font-size:22px}#apri[hidden]{display:none}

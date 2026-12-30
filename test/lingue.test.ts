@@ -1,6 +1,9 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { chiavi } from '../scripts/chiavi.mjs'; import { DIZIONARI, LINGUE, lingua, mancanti, scegliLingua, tr } from '../src/lingue/testi.ts';
-import { CONTRADE, UNITA } from '../src/core/dati.ts'; import { CAPITOLI, SCHEDE, USA } from '../src/ui/manuale.ts';
+import { CONTRADE, UNITA } from '../src/core/dati.ts'; 
+// il manuale si porta dietro la mappa, che nel browser usa Path2D: qui basta un segnaposto
+(globalThis as any).Path2D = class { rect() {} moveTo() {} lineTo() {} };
+const { CAPITOLI, SCHEDE, USA } = await import('../src/ui/manuale.ts');
 test('ogni frase ha la traduzione in ogni lingua, con gli stessi valori', () => {
   const segni = (x: string) => [...new Set(x.match(/\{\d+\}/g) ?? [])].sort().join();
   for (const l of LINGUE) { const d = DIZIONARI[l]; if (!d) continue; const no = [...chiavi()].filter((k: string) => d[k] === undefined); assert.deepEqual(no, [], l);

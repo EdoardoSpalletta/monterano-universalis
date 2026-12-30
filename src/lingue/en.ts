@@ -111,7 +111,7 @@ export const EN: Record<string, string> = {
   "Oggi il Bigonzo è scontato. Senza, resti fuori dalla Corsa.": "The Bigonzo is on sale today. Without one you miss the Race.",
   "Chi resta fermo si trincera e difende meglio, un gradino a turno. Lascia qualcuno di guardia sui confini.": "Units that stay put dig in and defend better, one step per turn. Leave someone guarding your borders.",
   "Prima di attaccare guarda chi hai davanti: il triangolo raddoppia i danni.": "Look who you're facing before you attack: the triangle doubles damage.",
-  "Prossimo turno:": "Next turn:",
+  "Riepilogo": "Summary",
   "Sfide della Corsa:": "Race heats:",
   "{0} da sola": "{0} alone",
   "Terra selvaggia": "Wild land",
