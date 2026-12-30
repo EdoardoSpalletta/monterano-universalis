@@ -29,17 +29,28 @@ const MODO: Record<Modo, [string, string]> = { palio: ['Palio', 'Venti turni: vi
 function avviso(x: string, ms = 2600) { const d = document.createElement('div'); d.textContent = x; const a = $('#avviso'); a.append(d); while (a.children.length > 3) a.firstChild!.remove(); setTimeout(() => d.remove(), ms); }
 
 /* ---------- lingua ---------- */
-function cambiaLingua(l: Lingua) { scegliLingua(l); try { localStorage.setItem('mu-lingua', l); } catch { /* vale solo per questa volta */ } document.querySelectorAll<HTMLElement>('[data-t]').forEach(e => (e.textContent = tr(e.dataset.t!))); }
+function cambiaLingua(l: Lingua) { scegliLingua(l); document.documentElement.lang = l; try { localStorage.setItem('mu-lingua', l); } catch { /* vale solo per questa volta */ } document.querySelectorAll<HTMLElement>('[data-t]').forEach(e => (e.textContent = tr(e.dataset.t!))); }
 function linguaSalvata(): Lingua { try { const l = localStorage.getItem('mu-lingua') as Lingua; return LINGUE.includes(l) ? l : 'it'; } catch { return 'it'; } }
 
+const NOMI: Record<Lingua, string> = { it: 'Italiano', en: 'English' };
+/** Lingua e suoni. Ogni lingua ha nome scritto e bandiera, così si trova anche senza capire il resto. Si apre dal titolo e da Notizie. */
+async function impostazioni() {
+  for (;;) {
+    const r = await finestra(`<h2>${tr`Impostazioni`}</h2><div role="group" aria-labelledby="t-lingua"><h3 id="t-lingua">${tr`Lingua`}</h3><div class="lingue">${LINGUE.map(l => `<button data-r="l-${l}" lang="${l}" aria-pressed="${l === lingua()}"><span>${NOMI[l]}</span>${bandiera(l, 36)}</button>`).join('')}</div></div>
+      <div role="group" aria-labelledby="t-suoni"><h3 id="t-suoni">${tr`Suoni`}</h3><div class="fila"><button data-r="si-suoni" aria-pressed="${!muto}">${tr`Accesi`}</button><button data-r="no-suoni" aria-pressed="${muto}">${tr`Spenti`}</button></div></div><button class="si" data-r="no">${tr`Chiudi`}</button>`);
+    if (r.startsWith('l-')) cambiaLingua(r.slice(2) as Lingua); else if (r === 'si-suoni') { if (muto) { cambiaMuto(); suona('tocco'); } } else if (r === 'no-suoni') { if (!muto) cambiaMuto(); } else return;
+  }
+}
+
 /* ---------- schermata iniziale ---------- */
-const CESTINO = '<svg viewBox="0 0 16 18" width="26" height="29" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M5 0h6v2h4v3H1V2h4zM2 6h12v12H2z"/><path fill="#f1d69b" d="M5 8h1v8H5zM8 8h1v8H8zM11 8h1v8h-1z"/></svg>';
+const INGRANAGGIO = '<svg viewBox="0 0 16 16" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b1a26" d="M6 0h4v2h1V1h3v1h1v3h-1v1h2v4h-2v1h1v3h-1v1h-3v-1h-1v2H6v-2H5v1H2v-1H1v-3h1v-1H0V6h2V5H1V2h1V1h3v1h1z"/><path fill="#a9713f" d="M7 1h2v2h2V2h2v1h1v2h-1v2h2v2h-2v2h1v2h-1v1h-2v-1H9v2H7v-2H5v1H3v-1H2v-2h1V9H1V7h2V5H2V3h1V2h2v1h2z"/><path fill="#2b1a26" d="M6 5h4v1h1v4h-1v1H6v-1H5V6h1z"/><path fill="#f1d69b" d="M7 6h2v1h1v2H9v1H7V9H6V7h1z"/></svg>';
+const CESTINO = '<svg viewBox="0 0 16 18" width="20" height="22" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M5 0h6v2h4v3H1V2h4zM2 6h12v12H2z"/><path fill="#f1d69b" d="M5 8h1v8H5zM8 8h1v8H8zM11 8h1v8h-1z"/></svg>';
 let statoVersione = '', nuovoApk: { v: string; url: string } | null = null;
 const scriviVersione = () => { const e = document.getElementById('versione'); if (e) e.textContent = statoVersione || 'v' + VERSIONE; };
 const mostraApk = () => { const d = document.querySelector('#titolo .dentro'); if (!d || !nuovoApk || document.getElementById('nuovoapk')) return; const a = document.createElement('a'); a.id = 'nuovoapk'; a.className = 'si'; a.href = nuovoApk.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = tr`Installa la versione ${nuovoApk.v}`; d.children[0].after(a); };
 function titolo() {
-  $('#gioco').hidden = true; const t = $('#titolo'); t.hidden = false; const s = leggi(); let diff: Difficolta = 'normale', modo: Modo = 'palio'; const altra: Lingua = LINGUE[(LINGUE.indexOf(lingua()) + 1) % LINGUE.length];
-  t.innerHTML = `<div class="scena" style="background-image:${scenaTitolo()}"></div><button id="lingua" aria-label="${altra === 'en' ? 'Switch to English' : 'Passa all\'italiano'}">${bandiera(altra)}</button>
+  $('#gioco').hidden = true; const t = $('#titolo'); t.hidden = false; const s = leggi(); let diff: Difficolta = 'normale', modo: Modo = 'palio';
+  t.innerHTML = `<div class="scena" style="background-image:${scenaTitolo()}"></div><button id="opzioni" aria-label="${tr`Impostazioni`}">${INGRANAGGIO}</button>
     <div class="dentro"><div><h1>Monterano Universalis</h1><p class="sotto">Age of Bigonzo</p><p>${tr`Sei contrade, un paese, troppo vino. Prendi territori, fai sagre e porta il Bigonzo alla vittoria.`}</p></div>
     ${s ? `<div class="salvata"><button class="si" id="continua">${tr`Continua con ${CONTRADE[s.io].nome}, turno ${s.turno}`}</button><button id="cestino" aria-label="${tr`Cancella la partita salvata`}">${CESTINO}</button></div>` : ''}<button id="insieme">${tr`Gioca insieme`}</button><div><h2>${tr`Modalità`}</h2><div class="fila modi">${MODI.map(d => `<button data-m="${d}" aria-pressed="${d === modo}">${tr(MODO[d][0])}</button>`).join('')}</div><p id="modo" class="nota">${tr(MODO[modo][1])}</p></div><h2>${tr`Scegli la contrada`}</h2>
     <div class="contrade">${CONTRADE.map((c, i) => `<button data-c="${i}">${stemma(...c.colori, 46)}<b>${c.nome}</b><small>${c.bonus}. ${UNITA[c.speciale].nome}.</small></button>`).join('')}</div>
@@ -52,7 +63,7 @@ function titolo() {
     const r = await finestra(`<div class="testa">${stemma(...c.colori, 66)}<div><h2>${c.nome}</h2><p>${tr`Parti da ${[c.casa, ...c.altri].join(', ')}.`}</p></div></div><div class="testa">${svg(c.speciale, ...c.colori, 92)}<div><b>${U.nome}</b><p>${U.nota}</p></div></div><p><b>Bonus:</b> ${c.bonus}.</p><p><b>${c.sagra}:</b> ${c.effettoSagra}.</p>${s ? `<p class="nota">${tr`La partita salvata andrà persa.`}</p>` : ''}<div class="fila"><button data-r="no">${tr`Indietro`}</button><button class="si" data-r="si">${tr`Gioca`}</button></div>`);
     if (r === 'si') { g = nuovaPartita(i, diff, (Math.random() * 2 ** 31) | 0, modo); entra(); await nuovoTurno(); }
   }));
-  $('#lingua').onclick = () => { suona('tocco'); cambiaLingua(altra); titolo(); };
+  $('#opzioni').onclick = async () => { suona('tocco'); await impostazioni(); titolo(); $('#opzioni').focus({ preventScroll: true }); };
   $('#reg').onclick = () => void manuale(); $('#insieme').onclick = () => { suona('tocco'); void apriInsieme(); }; if (s) {
     $('#continua').onclick = () => { suona('tocco'); g = s; entra(); disegna(); };
     $('#cestino').onclick = async () => { suona('tocco'); const r = await finestra(`<h2>${tr`Butti la partita?`}</h2><p>${tr`${CONTRADE[s.io].nome}, turno ${s.turno}. Una volta cancellata non si recupera.`}</p><div class="fila"><button data-r="no">${tr`La tengo`}</button><button class="si" data-r="si">${tr`Cancella`}</button></div>`); if (r === 'si') { scorda(); titolo(); } };
@@ -245,8 +256,8 @@ async function fine() {
 }
 $('#fine').onclick = () => void fineTurno(); $('#aiuto').onclick = () => void manuale(); $('#apri').onclick = () => { suona('tocco'); abbassa(false); };
 $('#notizie').onclick = async () => {
-  const r = await finestra(`<h2>${tr`Notizie dal paese`}</h2><div class="notizie">${[...g.cronaca].reverse().slice(0, 40).map(c => `<div><span>${tr`Turno ${c.t}`}</span><p></p></div>`).join('') || `<p>${tr`Ancora niente. Strano.`}</p>`}</div><div class="fila"><button data-r="suoni">${muto ? tr`Suoni: spenti` : tr`Suoni: accesi`}</button><button data-r="esci">Menu</button><button class="si" data-r="ok">${tr`Chiudi`}</button></div>`, '', m => { const l = [...g.cronaca].reverse(); m.querySelectorAll('.notizie p').forEach((x, i) => { if (l[i]) x.textContent = l[i].x; }); });
-  if (r === 'suoni') cambiaMuto(); if (r === 'esci' && insieme) { const q = await finestra(`<h2>${tr`Lasci la partita?`}</h2><p>${insieme.ospito ? tr`Sei tu che ospiti: si ferma per tutti. Potrai riprenderla da Gioca insieme.` : tr`Al tuo posto giocherà il computer. Puoi rientrare quando vuoi con lo stesso nome.`}</p><div class="fila"><button data-r="no">${tr`Resto`}</button><button class="si" data-r="si">${tr`Esci`}</button></div>`); if (q === 'si') { insieme?.esci(); insieme = null; aspetto = ''; titolo(); } } else if (r === 'esci' && !occupato) titolo();
+  const r = await finestra(`<h2>${tr`Notizie dal paese`}</h2><div class="notizie">${[...g.cronaca].reverse().slice(0, 40).map(c => `<div><span>${tr`Turno ${c.t}`}</span><p></p></div>`).join('') || `<p>${tr`Ancora niente. Strano.`}</p>`}</div><div class="fila"><button data-r="opz">${tr`Impostazioni`}</button><button data-r="esci">Menu</button><button class="si" data-r="ok">${tr`Chiudi`}</button></div>`, '', m => { const l = [...g.cronaca].reverse(); m.querySelectorAll('.notizie p').forEach((x, i) => { if (l[i]) x.textContent = l[i].x; }); });
+  if (r === 'opz') { await impostazioni(); mappa.disegna(); const s = $('#foglio').scrollTop; disegna(); $('#foglio').scrollTop = s; } if (r === 'esci' && insieme) { const q = await finestra(`<h2>${tr`Lasci la partita?`}</h2><p>${insieme.ospito ? tr`Sei tu che ospiti: si ferma per tutti. Potrai riprenderla da Gioca insieme.` : tr`Al tuo posto giocherà il computer. Puoi rientrare quando vuoi con lo stesso nome.`}</p><div class="fila"><button data-r="no">${tr`Resto`}</button><button class="si" data-r="si">${tr`Esci`}</button></div>`); if (q === 'si') { insieme?.esci(); insieme = null; aspetto = ''; titolo(); } } else if (r === 'esci' && !occupato) titolo();
 };
 cambiaLingua(linguaSalvata()); titolo(); const invito = new URLSearchParams(location.search).get('stanza'); if (invito) { history.replaceState(null, '', location.pathname); void apriInsieme(undefined, invito); } else void salaQui().then(q => { if (q?.nome) void apriInsieme(q); });
 const nelMenu = () => !$('#titolo').hidden && !!$('#velo').hidden; avviaWeb(nelMenu); tastiera(() => mappa); tastoIndietro();

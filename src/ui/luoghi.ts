@@ -74,3 +74,30 @@ export const diosilla = () => telaF(62, 52, (r, e) => {
   for (const [x, y, q] of [[7, 41, 5], [54, 42, 5], [46, 36, 4], [16, 37, 4], [49, 47, 3.500], [13, 47, 3]]) { e(x, y, q, q * .7, '#6f655f'); e(x - .5, y - .5, q * .86, q * .55, '#8f847c'); e(x - 1, y - 1, q * .6, q * .32, '#b9aea4'); e(x - 1.5, y - 1.5, q * .25, q * .12, '#dcd2c8'); r(x + 1, y - .5, .5, 1.5, '#6f655f'); r(x + 1.5, y + 1, 1.5, .5, '#6f655f'); r(x - 2, y + 1.5, 3, .5, '#c9783a'); }
   for (const x of [5, 19, 42, 57]) { r(x, 33, 1, 5, '#8ccf52'); r(x + 2, 32, 1, 6, '#5fa53e'); r(x - 2, 34, 1, 4, '#5fa53e'); }
 });
+/** La chiesetta della Madonnella: muro bianco a capanna, portone rosso, oblò e finestre di peperino, le rose che si arrampicano. */
+export const madonnella = () => telaF(60, 52, (r, e) => {
+  const m = '#f4f0e6', p = '#6b615c', alto = (x: number) => 14 + Math.abs(x - 29) * .6;
+  for (const [x, y, a, b] of [[44, 15, 9, 7], [50, 24, 7, 8], [52, 36, 6, 7]]) { e(x, y, a, b, '#4a8636'); e(x - 1, y - 1.5, a * .7, b * .6, '#6fb048'); e(x - 2, y - 3, a * .35, b * .3, '#8cc858'); }
+  e(30, 48, 29, 3.500, '#6fb048');
+  for (let i = 0; i < 23; i++) { const x = 34 + i, y = 50.5 - i * i * .004; r(x, y - .5, 1, 1.5, i % 4 ? '#e6dcc4' : '#cfc2a4'); }
+  for (let i = 0; i < 72; i++) { const x = 11 + i / 2, y = Math.round(alto(x) * 2) / 2; r(x, y, .5, 47 - y, m); r(x, y + 2, .5, 1.5, '#b9b2ad'); }
+  for (let i = 0; i < 34; i++) { const x = 12 + caso(i * 3 + 1) * 33, y = 28 + caso(i * 7 + 2) * 17; r(x, y, 1 + caso(i) * 2, .5, caso(i * 5) < .6 ? '#dcd6c8' : '#ffffff'); }
+  r(46, 25, 1, 22, '#cdc6ba'); r(11, 45, 36, 2, '#a39a8e'); r(11, 45, 36, .5, '#c4bbae'); for (let i = 0; i < 7; i++) r(13 + i * 5, 45.5, .5, 1.5, '#857c72');
+  // tetto: travetti scuri sotto, coppi chiari sopra, sporge ai lati
+  for (let i = 0; i < 88; i++) { const x = 7 + i / 2, y = Math.round((alto(x) - 1.5) * 2) / 2, t = i % 5; r(x, y, .5, 2, t === 4 ? '#8d6a52' : t === 1 ? '#e6c3a0' : caso((i / 5 | 0) * 9) < .4 ? '#c99a78' : '#b98a6c'); r(x, y + 2, .5, .5, '#4f3d3a'); if (i % 14 < 4) r(x, y + 2.5, .5, 1.5, '#4f3d3a'); }
+  r(28, 11, 2.5, 2.5, '#a39a8e'); r(29, 4.5, .5, 7, '#3a3040'); r(27.5, 6.5, 3.5, .5, '#3a3040');
+  const pietra = (x: number, y: number, w: number, h: number) => { r(x, y, w, h, p); for (let i = 0; i < w * h / 4; i++) r(x + caso(i * 3 + x) * (w - 1), y + caso(i * 5 + y) * (h - .5), 1, .5, i % 2 ? '#857a74' : '#554b48'); r(x, y, w, .5, '#92877f'); };
+  // oblò
+  e(28.500, 22.500, 3.200, 3.200, p); e(28.500, 22.500, 2.200, 2.200, '#2f2a38'); r(28.5, 20.5, .5, 4.5, '#857a74'); r(26.5, 22.5, 4.5, .5, '#857a74');
+  // finestre con la grata
+  for (const x of [15, 37]) { pietra(x, 31, 6, 8); r(x + 1.5, 33, 3, 4, '#241f2c'); r(x + 2.75, 33, .5, 4, '#7b7f8c'); r(x + 1.5, 34.75, 3, .5, '#7b7f8c'); r(x + .5, 39, 5.5, .5, '#cdc6ba'); }
+  // portone
+  pietra(23.5, 28.5, 12, 17.500); r(25.5, 31, 8, 15, '#b0503c'); r(29.25, 31, .5, 15, '#6e2c24'); for (let y = 32.5; y < 45; y += 2) { r(25.5, y, 8, .5, '#8a3a2c'); r(26, y + .5, 3, .5, '#cf6e54'); r(30, y + .5, 3, .5, '#cf6e54'); } r(25.5, 31, 8, .5, '#6e2c24'); r(30.25, 38, .5, 1, '#f0d060'); r(24, 45.5, 11, 1.500, '#c4bbae');
+  // rose rampicanti: due ceppi ai lati della porta, si incontrano sopra
+  const ramo = (l: number[][], n: number) => { for (let k = 0; k < l.length - 1; k++) for (let i = 0; i < 24; i++) { const t = i / 24, x = l[k][0] + (l[k + 1][0] - l[k][0]) * t, y = l[k][1] + (l[k + 1][1] - l[k][1]) * t; r(x, y, .5, .5, '#6a4a34'); const q = caso(i * 7 + k * 31 + n * 97); if (k && q < .62) { const a = (caso(i * 11 + n + k * 5) - .5) * 5, b = (caso(i * 13 + n * 3 + k) - .5) * 4; r(x + a, y + b, q < .3 ? 1.5 : 1, 1, q < .2 ? '#6fb048' : q < .42 ? '#4a8636' : '#35682c'); if (q < .06) r(x + a + 1, y + b, 1, 1, '#f08aa0'); } } };
+  ramo([[21, 46], [20.5, 39], [20.5, 30], [22, 24], [25, 19.5], [29, 18]], 1); ramo([[20, 46], [17.5, 41], [21.5, 29], [18, 25.5]], 2); ramo([[37, 46], [36, 38], [36, 30], [36.5, 24], [33, 20], [30, 18.5]], 3); ramo([[38, 46], [40.5, 41], [37, 30], [41, 27], [45, 29.5]], 4);
+  // il lauro a sinistra, davanti alla facciata, e i pali a destra
+  r(7, 34, 2, 14, '#5f4430'); r(7, 34, .5, 14, '#8a6648'); for (const [x, y, a, b] of [[8, 22, 6.500, 10], [12, 17, 6, 6], [7, 31, 6, 5], [13, 25, 4, 4]]) { e(x, y, a, b, '#2f6b3c'); e(x - .5, y - 1.5, a * .72, b * .66, '#3f7a38'); e(x - 1.5, y - 3, a * .4, b * .34, '#5a9a3c'); }
+  for (const [x, y] of [[50.5, 35], [56, 33]]) { r(x, y, 1.5, 48 - y, '#8d8378'); r(x, y, .5, 48 - y, '#b9afa2'); r(x, y, 1.5, .5, '#c9c0b4'); } r(52, 37, 4, 1, '#8d8378'); r(52, 42, 4, 1, '#8d8378'); r(52, 37, 4, .5, '#b9afa2');
+  for (let i = 0; i < 22; i++) r(5 + caso(i * 9) * 46, 46.5 + caso(i * 4) * 2, .5, 1, i % 2 ? '#4a8636' : '#a6d860');
+});
