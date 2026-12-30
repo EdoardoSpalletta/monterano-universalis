@@ -101,3 +101,5 @@ button[aria-disabled=true]{filter:grayscale(.75);opacity:.6}button[aria-pressed=
 #foglio #chiudi{flex:none;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;font-size:20px;line-height:1;display:grid;place-items:center}#foglio #chiudi,#cestino{position:relative}#foglio #chiudi::after,#cestino::after{content:"";position:absolute;inset:-9px}#cestino::after{inset:-4px}
 .lingue{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.lingue button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px}.lingue svg{flex:none}#modale [role=group]{display:grid;gap:6px;width:100%}
 .rendite th{white-space:normal}.rendite .ora{background:#ffe08a;color:var(--k)}.rendite th.ora{background:var(--rosso);color:#fff6da}
+
+.vincitori{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 18px;margin:10px 0}.vincitori div{display:grid;justify-items:center;gap:2px;min-width:84px}.vincitori span{color:#1f6a34}

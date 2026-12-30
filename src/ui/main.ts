@@ -167,8 +167,14 @@ const classificaVuota = () => g.gioc.every((x, p) => p === g.io || x.fuori);
 async function annunci() {
   const E = g.evento && EVENTI[g.evento], mia = !!E?.scelte && !g.gioc[g.io].fuori;
   if (E && !(mia && insieme)) { suona('banda'); const k = await mostraEvento(g, mia); if (mia) await raccontaScelta(rispondi(g, g.io, k)); } // insieme la scelta la chiede chi ospita
+  if (g.evento === 'bando') await graduatoria();
   if (g.modo !== 'palio' && g.turno === REGOLE.turni + 1) await finestra(`<h2>${tr`È finita la pazienza`}</h2>${svg('bigonzo', ...CONTRADE[g.io].colori, 130)}<p>${tr`Da ora chi ha più territori attacca ogni turno più forte, e le case si difendono sempre meno. Chi scappa vince, chi aspetta perde.`}</p><button class="si" data-r="ok">${tr`Va bene`}</button>`, 'evento centro');
   const re = g.modo === 'dominio' ? g.gioc.findIndex(x => x.tris > 0) : -1; if (re >= 0) { suona(re === g.io ? 'vinta' : 'persa'); await finestra(`<h2>${tr`Tre meraviglie su tre`}</h2><div class="meraviglie">${SPECIALI.map(i => `<div>${meravigliaSvg(TERRITORI[i].speciale!, 96)}</div>`).join('')}</div><p>${re === g.io ? tr`Le tieni tutte. Resisti fino alla fine di questo turno e hai vinto.` : tr`Le tiene tutte ${CONTRADE[re].nome}. Se non gliene togli almeno una in questo turno, vince.`}</p><button class="si" data-r="ok">${tr`Va bene`}</button>`, 'centro'); }
+}
+/** Chi ha vinto il Bando regionale. */
+async function graduatoria() {
+  const l = g.bando ?? [], io = l.includes(g.io), fuori = g.gioc[g.io].fuori; if (!fuori) suona(io ? 'soldi' : 'no');
+  await finestra(`<h2>${tr`La graduatoria del bando`}</h2>${l.length ? `<div class="vincitori">${l.map(p => `<div>${stemma(...CONTRADE[p].colori, 56)}<b>${CONTRADE[p].nome}</b><span>+50 €</span></div>`).join('')}</div>` : `<p>${tr`Non vince nessuno: moduli tutti sbagliati.`}</p>`}${fuori ? '' : `<p>${io ? tr`Ci sei anche tu: tre copie, tre timbri, tutto in regola.` : tr`Tu no: il modulo era quello dell'anno scorso.`}</p>`}<button class="si" data-r="ok">${tr`Va bene`}</button>`, 'evento centro');
 }
 async function raccontaScelta(x: string) {
   disegna(); const s = g.evento === 'autovelox' && risposta === 1 ? sentenza(g) : null; if (s) suona(s === 'accolto' ? 'vinta' : 'persa');

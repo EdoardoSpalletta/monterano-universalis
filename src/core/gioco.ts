@@ -22,7 +22,7 @@ export interface StatoTerr { di: number; tipo: Tipo; u: Unita[]; sagra: boolean;
 export interface Giocatore { euro: number; fuori: boolean; car: Carattere; carica: number; ruggito: number; tempo: number; tris: number; /** Quanto ha incassato a inizio turno. */ incasso?: number }
 export interface Partita {
   v: 1; seme: number; turno: number; io: number; /** Nelle partite insieme: le contrade giocate da persone. */ umani?: number[]; diff: Difficolta; modo: Modo; terr: StatoTerr[]; gioc: Giocatore[]; prossimoId: number;
-  evento: EventoId | null; prossimo: EventoId | null; /** Sensi unici in vigore: si passa solo dal primo territorio al secondo. */ sensi?: [number, number][]; asteAl: [number, UnitaId][]; coppie: number[][]; cronaca: { t: number; x: string; p?: number }[];
+  evento: EventoId | null; prossimo: EventoId | null; /** Sensi unici in vigore: si passa solo dal primo territorio al secondo. */ sensi?: [number, number][]; /** Chi ha vinto l'ultimo Bando regionale. */ bando?: number[]; asteAl: [number, UnitaId][]; coppie: number[][]; cronaca: { t: number; x: string; p?: number }[];
   finita: null | { chi: number; come: 'territori' | 'luoghi' | 'solo' | 'umani' };
 }
 

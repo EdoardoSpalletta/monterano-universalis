@@ -35,8 +35,11 @@ for (let y = 12; y < 15; y++) riga(y, 67, 70, 'Monte Raschio'); riga(15, 66, 70,
 // terza mano: Madonnella tra Stigliano e Caldara, e la valle dietro il palazzo delle Rovine
 for (let y = 58; y <= 64; y++) for (let x = 10; x <= (y < 60 ? 21 : y < 63 ? 20 : 19); x++) if (['Macchia Grande', 'Caldara'].includes(TERRITORI[at(x, y)]?.nome)) metti(x, y, TT('Madonnella'));
 for (let y = 35; y <= 37; y++) for (let x = 11; x <= 13; x++) if (at(x, y) === TT('Rovine di Monterano')) metti(x, y, TT('Valle del Mignone'));
+// quarta mano: il Corso dritto e largo tre caselle, la piazza spostata a est, I Bravi attorno
+for (let y = 35; y <= 45; y++) riga(y, 32, 34, 'Corso della Repubblica'); riga(35, 35, 37, 'I Bravi'); riga(36, 35, 40, 'I Bravi');
+for (let y = 37; y <= 39; y++) { riga(y, 35, 39, 'Piazza del Campo'); riga(y, 40, 40, 'I Bravi'); } riga(40, 40, 40, 'I Bravi');
 const lega = (a: string, b: string, sì: boolean) => { const p = TT(a), q = TT(b); for (const [u, w] of [[p, q], [q, p]]) VICINI[u] = VICINI[u].filter(v => v !== w).concat(sì ? w : []).sort((m, n) => m - n); if (sì) voluti.add(K(p, q)); else voluti.delete(K(p, q)); };
-for (const n of ['Stigliano', 'Prati Lunghi', 'Macchia Grande', 'Caldara']) lega('Madonnella', n, true); lega('Stigliano', 'Macchia Grande', false);
+for (const n of ['Stigliano', 'Prati Lunghi', 'Macchia Grande', 'Caldara']) lega('Madonnella', n, true); lega('Stigliano', 'Macchia Grande', false); lega('Corso della Repubblica', 'Frantoio Comunale', true);
 const manca = [...voluti].filter(k => !lati.get(k)), troppi = [...lati].filter(([k, n]) => n > 0 && !voluti.has(k)).map(q => q[0]), nome = (k: number) => TERRITORI[(k / 100) | 0].nome + '–' + TERRITORI[k % 100].nome;
 console.log('costo finale', costo().toFixed(1), '| mancano', manca.map(nome), '| di troppo', troppi.map(nome), '| spezzati', TERRITORI.filter((_, i) => pezzi(i).length !== 1).map(t => t.nome), '| più piccoli', area.map((a, i) => [a, TERRITORI[i].nome] as const).sort((a, b) => a[0] - b[0]).slice(0, 5).join(' '));
 writeFileSync('src/core/caselle.json', '{"N":' + N + ',"M":' + M + ',"v":' + JSON.stringify(VICINI) + ',"c":[\n' + c.map(r => JSON.stringify(r)).join(',\n') + '\n]}\n');

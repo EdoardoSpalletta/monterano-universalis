@@ -30,7 +30,7 @@ test('le caselle disegnate confinano come dicono le regole', () => { const v = T
 test('una partita salvata prima dei Prati Lunghi si apre ancora', () => { const g = avvio(), i = T('Prati Lunghi'); g.terr.length = i; aggiornaSalvataggio(g); assert.equal(g.terr.length, TERRITORI.length); assert.equal(CONTRADE[g.terr[i].di].nome, 'Stigliano'); const id = g.terr.flatMap(t => t.u.map(u => u.id)); assert.equal(new Set(id).size, id.length); });
 test('confini voluti: il Corso, i Prati Lunghi, il Centro circondato, le Olmate tra i due paesi', () => {
   const v = (n: string) => VICINI[T(n)].map(i => TERRITORI[i].nome).sort();
-  assert.deepEqual(v('Corso della Repubblica'), ['Carraiola', 'Fornaci', 'Ghetto', 'I Bravi', 'Marioni', 'Piazza del Campo']);
+  assert.deepEqual(v('Corso della Repubblica'), ['Carraiola', 'Fornaci', 'Frantoio Comunale', 'Ghetto', 'I Bravi', 'Marioni', 'Piazza del Campo']);
   assert.deepEqual(v('Piazza del Campo'), ['Corso della Repubblica', 'I Bravi']); assert.ok(!v('Montevirginio').includes('Il Convento') && v('Le Olmate').includes('Montevirginio') && v('Le Olmate').includes('Il Convento'));
   for (const n of ['Corso della Repubblica', 'Piazza del Campo', 'I Bravi']) for (const k of VICINI[T(n)]) assert.notEqual(TERRITORI[k].tipo, 'selvaggio');
   for (const n of ['Fornaci', 'Frantoio Comunale', 'Solfatara']) assert.ok(v('Prati Lunghi').includes(n));
