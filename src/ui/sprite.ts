@@ -1,11 +1,11 @@
 // Personaggi in pixel art, disegnati con forme piene: il contorno scuro si aggiunge da solo.
-import type { UnitaId } from '../core/dati.ts'; import { bigonzoCorsa, leoneBernini, leoneRampante } from './figure.ts'; import { TRUPPE } from './truppe.ts';
+import type { UnitaId } from '../core/dati.ts'; import { bigonzoCorsa, leoneBernini, leoneRampante } from './figure.ts'; import { TRUPPE } from './truppe.ts'; import { STEMMI } from './stemmi.ts';
 export const K = '#2b1a26';
 const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 export const mescola = (a: string, b: string, k: number) => { const A = hex(a), B = hex(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
 /** Schiarisce (k > 0) o scurisce (k < 0) verso toni caldi e viola, come nella pixel art classica. */
 export const tono = (a: string, k: number) => (k < 0 ? mescola(a, '#1c1026', -k) : mescola(a, '#fff4c8', k));
-export type R = (x: number, y: number, w: number, h: number, c: string) => void; type E = (cx: number, cy: number, rx: number, ry: number, c: string) => void;
+export type R = (x: number, y: number, w: number, h: number, c: string) => void; export type E = (cx: number, cy: number, rx: number, ry: number, c: string) => void;
 export function tela(w: number, h: number, f: (r: R, e: E, x: CanvasRenderingContext2D) => void, contorno = true): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true })!;
   const r: R = (a, b, l, t, col) => { x.fillStyle = col; x.fillRect(a, b, l, t); };
@@ -39,27 +39,10 @@ export const comeImg = (c: HTMLCanvasElement, k: string) => { let u = url.get(k)
 export function svg(t: UnitaId, a = '#cc9988', b = '#ffffff', dim = 64, liv = 0): string {
   const c = disegno(t, a, b, liv), S = Math.max(30, c.width, c.height); return `<svg viewBox="0 0 ${S} ${S}" width="${dim}" height="${dim}" aria-hidden="true"><ellipse cx="${S / 2}" cy="${S - 2}" rx="${c.width * .4}" ry="2" fill="#2b1a2644"/><image href="${comeImg(c, t + a + b + (liv ? '+' : ''))}" x="${(S - c.width) >> 1}" y="${S - c.height - 1}" width="${c.width}" height="${c.height}" style="image-rendering:pixelated"/></svg>`;
 }
-/** Simboli delle contrade, dagli stemmi veri del paese: leone rampante, castello, castagno, aquila, orso degli Orsini, fontana delle terme. */
-const SIMBOLI: Record<string, [Record<string, string>, string[]]> = {
-  '#1f8a4c#111111': [{ g: '#ffd23f', o: '#d8962a', r: '#e2483d' }, [ // Carraiola
-    '....ggg.......', '...ggggg...gg.', '..gKggogg...gg', '.gggggoog...gg', 'rggggooog..gg.', '...ggogg..gg..', 'gg.ggggg..g...', '.gggggggg.gg..', '..ggggggggog..', 'gg..gggggggo..', '.ggggogggggo..', '......gggogg..', '.....ggo..gg..', '....ggg..ggg..', '...ggg..gggg..']],
-  '#6fc3ea#ffffff': [{ g: '#a39aa8', o: '#7a7088', l: '#cfc8d6', k: '#2b1a26', r: '#e2483d' }, [ // Casenove
-    '......r.......', '......rrr.....', '......k.......', '.....l.l.l....', '.....lgggo....', 'l.l..lgkgo.l.l', 'lgo..lgkgo.lgo', 'lggl.lgggollgo', 'lgkggggggggkgo', 'lgggggggggggoo', 'lggggokkkgggoo', 'lgkggkkkkkgkgo', 'lggggkkkkkggoo', 'lggggkkkkkggoo', 'llllllllllllll']],
-  '#ffc61a#c8202c': [{ g: '#3a8a3f', o: '#2a6a34', l: '#7cc257', b: '#7a4a2c', c: '#a26a3e' }, [ // Castagno
-    '.....gggg.....', '...gglggggg...', '..gllggglggo..', '.gglgggllgggo.', '.gggglggggggo.', 'ggllggggllggoo', 'gglggoggglgggo', 'ggggggggggggoo', '.gglgggglgggo.', '..ggoggbggoo..', '...oobcbboo...', '......cb......', '......cb......', '.....ccbb.....', '...cccbbbbb...']],
-  '#23201f#d3202c': [{ g: '#f6e8c8', o: '#cbb892', y: '#ffd23f' }, [ // Centro
-    '......gg......', '.....ggKg.....', 'g....yggg....g', 'gg....yg....gg', 'ggg..gggg..ggg', 'gggg.gggg.gggg', 'goggggooggggog', 'gogggoggoggggo', '.gogggooggggo.', '..go.gggg.og..', '...o.goog.o...', '.....gggg.....', '....yy..yy....', '.....gggg.....', '....g.gg.g....']],
-  '#ffffff#d3202c': [{ g: '#8a5a38', o: '#5e3a26', l: '#b98050', r: '#e2483d' }, [ // Montevirginio
-    '...gg...gg....', '...gggggg.....', '..ggKggggg....', '.llgggggggo...', 'Kllgggggggo...', '.lrggggggo....', '...gggggggo...', 'gg.ggggggggo..', '.ggggggggggo..', '...lllggggggo.', 'gg.lllgggggoo.', '.ggllllggggoo.', '...gglggggggo.', '...ggg..gggoo.', '..gggg.ggggo..']],
-  '#c8202c#1f8a4c': [{ g: '#e6dcc4', o: '#a89c84', w: '#8fdcf0', b: '#4f9cc8', x: '#ffffff' }, [ // Stigliano
-    '......x.......', '....w.w.w.....', '...w..w..w....', '..w...w...w...', '..w.gggggg.w..', '..w..oggo..w..', '..w...gg...w..', '.xw...go...wx.', '.gwwwwwwwwwwo.', '..gggggggggo..', '....oggggo....', '......go......', '.....gggo.....', '....ggggoo....', '..gggggggooo..']],
-};
+/** Stemma di una contrada, dai suoi due colori. */
 export function stemma(a: string, b: string, dim = 40): string {
-  const k = 's' + a + b, W = 22, H = 25; let c = memo.get(k);
-  if (!c) memo.set(k, (c = tela(W, H, (r, _e, x) => {
-    for (let j = 0; j < H - 2; j++) { const m = j < 12 ? 0 : Math.round((j - 11) ** 1.7 / 7.6); for (let i = m; i < W - 2 - m; i++) { const f = i < (W - 2) / 2 ? a : b; r(i + 1, j + 1, 1, 1, i === m || !j ? tono(f, .3) : i === W - 3 - m ? tono(f, -.25) : f); } }
-    const s = SIMBOLI[a + b]; if (!s) return; const im = tela(16, 17, q => s[1].forEach((l, y) => [...l].forEach((z, i) => { if (z !== '.') q(i + 1, y + 1, 1, 1, z === 'K' ? K : s[0][z]); }))); x.drawImage(im, 3, 3);
-  }))); return `<svg viewBox="0 0 ${W} ${H}" width="${dim}" height="${Math.round(dim * H / W)}" aria-hidden="true"><image href="${comeImg(c, k)}" width="${W}" height="${H}" style="image-rendering:pixelated"/></svg>`;
+  const k = 's' + a + b; let c = memo.get(k); if (!c) memo.set(k, (c = STEMMI[a + b]())); const W = c.width, H = c.height;
+  return `<svg viewBox="0 0 ${W} ${H}" width="${dim}" height="${Math.round(dim * H / W)}" aria-hidden="true"><image href="${comeImg(c, k)}" width="${W}" height="${H}" style="image-rendering:pixelated"/></svg>`;
 }
 /** Bandierine per il tasto della lingua. */
 export function bandiera(l: 'it' | 'en', dim = 42): string {
