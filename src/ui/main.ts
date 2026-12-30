@@ -44,7 +44,7 @@ async function impostazioni() {
 }
 
 /* ---------- schermata iniziale ---------- */
-const INGRANAGGIO = '<svg viewBox="0 0 16 16" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b1a26" d="M6 0h4v2h1V1h3v1h1v3h-1v1h2v4h-2v1h1v3h-1v1h-3v-1h-1v2H6v-2H5v1H2v-1H1v-3h1v-1H0V6h2V5H1V2h1V1h3v1h1z"/><path fill="#a9713f" d="M7 1h2v2h2V2h2v1h1v2h-1v2h2v2h-2v2h1v2h-1v1h-2v-1H9v2H7v-2H5v1H3v-1H2v-2h1V9H1V7h2V5H2V3h1V2h2v1h2z"/><path fill="#2b1a26" d="M6 5h4v1h1v4h-1v1H6v-1H5V6h1z"/><path fill="#f1d69b" d="M7 6h2v1h1v2H9v1H7V9H6V7h1z"/></svg>';
+const INGRANAGGIO = '<svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b1a26" d="M6 0h4v2h1V1h3v1h1v3h-1v1h2v4h-2v1h1v3h-1v1h-3v-1h-1v2H6v-2H5v1H2v-1H1v-3h1v-1H0V6h2V5H1V2h1V1h3v1h1z"/><path fill="#a9713f" d="M7 1h2v2h2V2h2v1h1v2h-1v2h2v2h-2v2h1v2h-1v1h-2v-1H9v2H7v-2H5v1H3v-1H2v-2h1V9H1V7h2V5H2V3h1V2h2v1h2z"/><path fill="#2b1a26" d="M6 5h4v1h1v4h-1v1H6v-1H5V6h1z"/><path fill="#f1d69b" d="M7 6h2v1h1v2H9v1H7V9H6V7h1z"/></svg>';
 const CESTINO = '<svg viewBox="0 0 16 18" width="20" height="22" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M5 0h6v2h4v3H1V2h4zM2 6h12v12H2z"/><path fill="#f1d69b" d="M5 8h1v8H5zM8 8h1v8H8zM11 8h1v8h-1z"/></svg>';
 let statoVersione = '', nuovoApk: { v: string; url: string } | null = null;
 const scriviVersione = () => { const e = document.getElementById('versione'); if (e) e.textContent = statoVersione || 'v' + VERSIONE; };
@@ -52,11 +52,11 @@ const mostraApk = () => { const d = document.querySelector('#titolo .dentro'); i
 function titolo() {
   $('#gioco').hidden = true; const t = $('#titolo'); t.hidden = false; const s = leggi(); let diff: Difficolta = 'normale', modo: Modo = 'palio';
   t.innerHTML = `<div class="scena" style="background-image:${scenaTitolo()}"></div>
-    <div class="dentro"><div><button id="opzioni" aria-label="${tr`Impostazioni`}">${INGRANAGGIO}</button><h1>Monterano Universalis</h1><p class="sotto">Age of Bigonzo</p><p>${tr`Sei contrade, un paese, troppo vino. Prendi territori, fai sagre e porta il Bigonzo alla vittoria.`}</p></div>
+    <div class="dentro"><div><h1>Monterano Universalis</h1><p class="sotto">Age of Bigonzo</p><p>${tr`Sei contrade, un paese, troppo vino. Prendi territori, fai sagre e porta il Bigonzo alla vittoria.`}</p></div>
     ${s ? `<div class="salvata"><button class="si" id="continua">${tr`Continua con ${CONTRADE[s.io].nome}, turno ${s.turno}`}</button><button id="cestino" aria-label="${tr`Cancella la partita salvata`}">${CESTINO}</button></div>` : ''}<button id="insieme">${tr`Gioca insieme`}</button><div><h2>${tr`Modalità`}</h2><div class="fila modi">${MODI.map(d => `<button data-m="${d}" aria-pressed="${d === modo}">${tr(MODO[d][0])}</button>`).join('')}</div><p id="modo" class="nota">${tr(MODO[modo][1])}</p></div><h2>${tr`Scegli la contrada`}</h2>
     <div class="contrade">${CONTRADE.map((c, i) => `<button data-c="${i}">${stemma(...c.colori, 46)}<b>${c.nome}</b><small>${c.bonus}. ${UNITA[c.speciale].nome}.</small></button>`).join('')}</div>
     <div><p style="margin-bottom:6px">${tr`Avversari`}</p><div class="fila">${(['facile', 'normale', 'difficile'] as Difficolta[]).map(d => `<button data-d="${d}" aria-pressed="${d === diff}">${tr(d[0].toUpperCase() + d.slice(1))}</button>`).join('')}</div></div>
-    <button id="reg">${tr`Manuale di gioco`}</button></div><div id="versione">${statoVersione || 'v' + VERSIONE}</div>`; if (nuovoApk) mostraApk();
+    <div class="fila"><button id="reg">${tr`Manuale di gioco`}</button><button id="opzioni">${tr`Impostazioni`}${INGRANAGGIO}</button></div></div><div id="versione">${statoVersione || 'v' + VERSIONE}</div>`; if (nuovoApk) mostraApk();
   t.querySelectorAll<HTMLElement>('[data-d]').forEach(b => (b.onclick = () => { diff = b.dataset.d as Difficolta; suona('tocco'); t.querySelectorAll('[data-d]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
   t.querySelectorAll<HTMLElement>('[data-m]').forEach(b => (b.onclick = () => { modo = b.dataset.m as Modo; suona('tocco'); t.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('#modo').textContent = tr(MODO[modo][1]); }));
   t.querySelectorAll<HTMLElement>('[data-c]').forEach(b => (b.onclick = async () => {
@@ -64,7 +64,7 @@ function titolo() {
     const r = await finestra(`<div class="testa">${stemma(...c.colori, 66)}<div><h2>${c.nome}</h2><p>${tr`Parti da ${[c.casa, ...c.altri].join(', ')}.`}</p></div></div><div class="testa">${svg(c.speciale, ...c.colori, 92)}<div><b>${U.nome}</b><p>${U.nota}</p></div></div><p><b>Bonus:</b> ${c.bonus}.</p><p><b>${c.sagra}:</b> ${c.effettoSagra}.</p>${s ? `<p class="nota">${tr`La partita salvata andrà persa.`}</p>` : ''}<div class="fila"><button data-r="no">${tr`Indietro`}</button><button class="si" data-r="si">${tr`Gioca`}</button></div>`);
     if (r === 'si') { g = nuovaPartita(i, diff, (Math.random() * 2 ** 31) | 0, modo); entra(); await nuovoTurno(); }
   }));
-  $('#opzioni').onclick = async () => { suona('tocco'); await impostazioni(); titolo(); $('#opzioni').focus({ preventScroll: true }); };
+  $('#opzioni').onclick = async () => { suona('tocco'); const y = t.scrollTop; await impostazioni(); titolo(); t.scrollTop = y; $('#opzioni').focus({ preventScroll: true }); };
   $('#reg').onclick = () => void manuale(); $('#insieme').onclick = () => { suona('tocco'); void apriInsieme(); }; if (s) {
     $('#continua').onclick = () => { suona('tocco'); g = s; entra(); disegna(); };
     $('#cestino').onclick = async () => { suona('tocco'); const r = await finestra(`<h2>${tr`Butti la partita?`}</h2><p>${tr`${CONTRADE[s.io].nome}, turno ${s.turno}. Una volta cancellata non si recupera.`}</p><div class="fila"><button data-r="no">${tr`La tengo`}</button><button class="si" data-r="si">${tr`Cancella`}</button></div>`); if (r === 'si') { scorda(); titolo(); } };
