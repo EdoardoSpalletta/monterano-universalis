@@ -305,7 +305,7 @@ function accoppia(g: Partita) {
 /** Dà il premio della sfida di oggi e lo scrive nelle notizie. */
 export function premia(g: Partita, v: number, solo = false) {
   const bimbi = g.evento === 'caratello', n = (bimbi ? R.premioCaratello : R.premioCorsa) / (solo ? 2 : 1), c = CONTRADE[v].nome; g.gioc[v].euro += n;
-  nota(g, bimbi ? (solo ? tr`Al Caratello ${c} corre da sola e guadagna ${n} €.` : tr`${c} vince la sfida del Caratello e guadagna ${n} €.`) : solo ? tr`${c} corre da sola, che tristezza, e guadagna ${n} €.` : tr`${c} vince la sfida della Corsa e guadagna ${n} €.`, v);
+  nota(g, bimbi ? (solo ? tr`Al Caratello ${c} corre da sola e guadagna ${n} €.` : tr`${c} vince la sfida del Caratello e guadagna ${n} €.`) : solo ? tr`${c} corre da sola, che tristezza, e guadagna solo ${n} €.` : tr`${c} vince la sfida della Corsa e guadagna ${n} €.`, v);
 }
 /** Corre una sfida tra computer. Se alla fine c'è uno solo in coppia, corre da solo per mezzo premio. */
 export function corri(g: Partita, coppia: number[], tempoMio?: number): number {

@@ -18,7 +18,7 @@ export const EVENTI: Record<EventoId, Evento> = {
   riarto: { nome: 'Riarto dei Butteri', testo: 'Tutti a cavallo: Butteri a 25 €.' },
   birra: { nome: 'Sagra della birra', testo: 'Pischelli a 30 €, ma un tiro su dieci finisce sugli amici.' },
   attrezzi: { nome: 'Sconti da Martelli', testo: 'Attrezzi in saldo: Contadini a 25 €.' },
-  orgoglio: { nome: 'Orgoglio di contrada', testo: 'Unità speciale a 80 €, solo per questo turno.' },
+  orgoglio: { nome: 'Orgoglio di contrada', testo: 'Unità speciale a 80 €, solo per questo turno!' },
   zanzare: { nome: 'Zanzare dal lago', testo: 'Nessuno ha dormito: tutte le unità perdono 2 punti vita.', effetto: g => { for (const t of g.terr) for (const u of t.u) u.h = Math.max(1, u.h - 2); } },
   consiglio: { nome: 'Consiglio comunale fiume', testo: 'Si discute ancora il punto uno. Niente nuove sagre per questo turno.' },
   fl3: { nome: 'Guasto sulla FL3', testo: 'Treni fermi, tanto per cambiare: si recluta solo nel territorio di casa.' },
@@ -31,7 +31,7 @@ export const EVENTI: Record<EventoId, Evento> = {
   bando: { nome: 'Bando regionale', testo: 'Domanda in triplice copia. Metà delle contrade riceve 50 €, le altre hanno sbagliato il modulo.', effetto: g => ognuno(g, p => { if (caso(g) < .5) g.gioc[p].euro += 50; }) },
   sensounico: { nome: 'Nuovo senso unico', testo: 'Ordinanza del sindaco, valida fino a fine partita.', effetto: g => { const l = stradeLibere(g); if (l.length) (g.sensi ??= []).push(scegli(g, l)); }, dettaglio: g => { const s = g.sensi?.at(-1); return s ? tr`Da ${TERRITORI[s[0]].nome} si va a ${TERRITORI[s[1]].nome}, ma non si torna indietro.` : ''; } },
   cacciarella: { nome: 'Cacciarella', testo: 'Battuta al cinghiale: per questo turno chi attacca i cinghiali fa il ' + REGOLE.cacciarellaDanni * 100 + '% di danni in più. Chi conquista una terra selvaggia prende ' + REGOLE.cacciarella + ' €.' },
-  pizzeria: { nome: 'In fila in pizzeria', testo: 'Sabato sera, un\'ora e mezza di attesa. Tutto il paese è in fila: per questo turno nessuno attacca.' },
+  pizzeria: { nome: 'In fila in pizzeria', testo: 'Sabato sera, du\' ore e mezza di attesa. Tutto il paese è in fila: per questo turno nessuno attacca.' },
   cantine: { nome: 'Cantine aperte', testo: 'Osti a ' + REGOLE.osteCantine + ' €. E per questo turno versano senza misura: le loro cure non hanno il limite dei ' + REGOLE.osteMax + ' punti.' },
   forestieri: { nome: 'Assoldare i forestieri', testo: 'Quattro portatori da fuori, i più veloci in circolazione. I nostri hanno il fiatone solo a guardarli.', scelte: [
     { testo: '', dice: (g, p) => { const b = bigonzo(g, p); return b?.liv ? tr`Il tuo Bigonzo ha già i portatori forestieri` : b ? tr`Ingaggiali per ${REGOLE.forestieri} €: il tuo Bigonzo guarisce e diventa più forte del ${REGOLE.gradoBigonzo * 100}%` : tr`Ingaggiali per ${REGOLE.forestieriNuovo} €: arriva a casa tua un Bigonzo già più forte del ${REGOLE.gradoBigonzo * 100}%`; },
