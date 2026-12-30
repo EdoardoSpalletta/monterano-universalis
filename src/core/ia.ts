@@ -59,7 +59,7 @@ function valore(g: Partita, p: number, j: number): number {
 }
 /** Gioca il turno di una contrada, una mossa alla volta, così lo schermo può mostrarle. */
 export function* turnoIA(g: Partita, p: number, registra = false): Generator<Mossa> {
-  spese(g, p); const soglia = stanchi(g) ? Math.max(R.sogliaStanca, R.sogliaIA - .02 * (g.turno - R.turni)) : R.sogliaIA;
+  spese(g, p); const soglia = g.modo !== 'palio' && g.turno > R.assaltoFinale ? R.sogliaAssalto : stanchi(g) ? Math.max(R.sogliaStanca, R.sogliaIA - .02 * (g.turno - R.turni)) : R.sogliaIA;
   // assedio, nelle partite lunghe: chi tira spara da tutti i lati sullo stesso bersaglio, poi entra la mischia
   const luogo = (k: number) => g.modo === 'dominio' && !!TERRITORI[k].speciale, conta = (k: number) => (g.terr[k].di < 0 ? 99 : miei(g, g.terr[k].di).length);
   if (stanchi(g) && g.evento !== 'corsa') for (const i of miei(g, p)) { const tir = g.terr[i].u.filter(u => puòMuovere(u) && tira(u)); if (tir.length < 2) continue; const j = mete(g, i, tir).filter(k => g.terr[k].di !== p && (g.terr[k].di >= 0 || luogo(k))).sort((a, b) => +luogo(b) - +luogo(a) || conta(a) - conta(b) || a - b)[0]; if (j !== undefined) { const m = muovi(g, i, j, tir.map(u => u.id), 'tieni', registra); if (m) yield m; } }

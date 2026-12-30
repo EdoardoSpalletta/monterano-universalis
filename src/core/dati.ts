@@ -122,5 +122,5 @@ export const REGOLE = {
   /** Tiro: quante scariche spara da casa sua chi combatte a distanza. Entra solo la mischia, a meno che il territorio non sia già vuoto. */
   scariche: 1, scudoBigonzo: .25, colpoLillo: 1.5, aquilaTiro: 1.5, scudoAquila: .25, pietra: .5, canto: 1.25, boscoVerolano: 2, turniDominio: 2, bottino: 60, slancioPasso: .05, slancioMax: 1, slancioDominio: .25,
   /** Trincea: chi resta fermo subisce meno danni in difesa, un gradino in più a ogni turno. */
-  trinceaPasso: .2, trinceaMax: 3, tiroCastello: 7, bigonzoProvaccia: 220, sogliaIA: .65, attesaLeone: 5, sogliaStanca: .4, guardieIA: .5, guardieCasa: 4, tuttiIA: .1,
+  trinceaPasso: .2, trinceaMax: 3, tiroCastello: 7, bigonzoProvaccia: 220, sogliaIA: .65, attesaLeone: 5, sogliaStanca: .4, /** Da questo turno il computer si butta anche contro pronostico, sennò una fortezza può tenere in piedi la partita per sempre. */ assaltoFinale: 60, sogliaAssalto: .05, guardieIA: .5, guardieCasa: 4, tuttiIA: .1,
 };
