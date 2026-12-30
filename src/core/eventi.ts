@@ -11,7 +11,7 @@ export const EVENTI: Record<EventoId, Evento> = {
   provaccia: { nome: 'Provaccia', testo: 'Si prova di notte: Bigonzo a ' + REGOLE.bigonzoProvaccia + ' €. Chi ne ha uno a fine turno lo fa correre, e il tempo decide gli accoppiamenti della Corsa. Senza Bigonzo si guarda e basta.' },
   corsa: { nome: 'Corsa del Bigonzo', testo: 'Paese in festa: attaccano solo i Bigonzi, e colpiscono due nemici a round.' },
   riarto: { nome: 'Riarto dei Butteri', testo: 'Tutti a cavallo: Butteri a 25 €.' },
-  birra: { nome: 'Festa della birra', testo: 'Festaioli a 25 €, ma un tiro su dieci finisce sugli amici.' },
+  birra: { nome: 'Festa della birra', testo: 'Pischelli a 25 €, ma un tiro su dieci finisce sugli amici.' },
   attrezzi: { nome: 'Fiera degli attrezzi', testo: 'Forconi in saldo: Contadini a 25 €.' },
   orgoglio: { nome: 'Orgoglio di contrada', testo: 'Unità speciale a 80 €, solo per questo turno.' },
   zanzare: { nome: 'Zanzare dal lago', testo: 'Nessuno ha dormito: tutte le unità perdono 2 punti vita.', effetto: g => { for (const t of g.terr) for (const u of t.u) u.h = Math.max(1, u.h - 2); } },
@@ -38,7 +38,7 @@ export const EVENTI: Record<EventoId, Evento> = {
     { testo: 'Paghi subito: 40 €', fai: (g, p) => tr`Pagati ${paga(g, p, 40)} €. Almeno dormi tranquillo.` },
     { testo: 'Fai ricorso: metà delle volte non paghi niente, l\'altra metà paghi 90 €', ia: g => caso(g) < .5, fai: (g, p) => (caso(g) < .5 ? tr`Ricorso accolto: la foto era mossa. Non paghi niente.` : tr`Ricorso respinto, e pure le spese: paghi ${paga(g, p, 90)} €.`) }] },
   comitato: { nome: 'Il comitato bussa alla porta', testo: 'Mancano i soldi per i fuochi d\'artificio. Come l\'anno scorso.', scelte: [
-    { testo: 'Dai 50 €: due Festaioli si trasferiscono a casa tua', puo: (g, p) => g.gioc[p].euro >= 50 && g.terr[casaDi(p)].di === p && posti(g.terr[casaDi(p)].u) + 2 <= REGOLE.postiMax, ia: (g, p) => g.gioc[p].euro >= 90, fai: (g, p) => { paga(g, p, 50); for (let k = 0; k < 2; k++) g.terr[casaDi(p)].u.push(nuova(g, 'festaiolo')); return tr`Sono arrivati due Festaioli, con le bottiglie.`; } },
+    { testo: 'Dai 50 €: due Pischelli si trasferiscono a casa tua', puo: (g, p) => g.gioc[p].euro >= 50 && g.terr[casaDi(p)].di === p && posti(g.terr[casaDi(p)].u) + 2 <= REGOLE.postiMax, ia: (g, p) => g.gioc[p].euro >= 90, fai: (g, p) => { paga(g, p, 50); for (let k = 0; k < 2; k++) g.terr[casaDi(p)].u.push(nuova(g, 'festaiolo')); return tr`Sono arrivati due Pischelli, con le bottiglie.`; } },
     { testo: 'Luci spente e zitti: non paghi, ma le truppe a casa ci restano male e perdono 3 punti vita', fai: (g, p) => { const t = g.terr[casaDi(p)]; if (t.di === p) for (const u of t.u) u.h = Math.max(1, u.h - 3); return tr`Se ne sono andati. Ma ti hanno visto dalla finestra.`; } }] },
 };
 /** Applica la risposta k di p all'evento con scelta di questo turno. Se non se la può permettere vale l'altra. */

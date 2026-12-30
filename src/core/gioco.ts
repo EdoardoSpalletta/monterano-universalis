@@ -255,7 +255,6 @@ export function iniziaGiocatore(g: Partita, p: number): { incasso: number; sagra
       if (id === 'castagno') for (const u of t.u) u.h = vitaDi(u);
       if (id === 'montevirginio') G.carica = g.turno;
     } else if (t.riposo > 0) t.riposo--;
-    t.u = t.u.filter(u => { if (u.scade !== undefined && --u.scade < 0) { nota(g, tr`${UNITA[u.t].nome} torna al bar.`, p); return false; } return true; });
     offre(g, t.u, R.osteTurno);
     for (const u of t.u) {
       const V = vitaDi(u), q = id === 'stigliano' ? R.cura * 2 : R.cura; u.h = Math.min(V, u.h + V * q);
@@ -263,8 +262,6 @@ export function iniziaGiocatore(g: Partita, p: number): { incasso: number; sagra
       u.mossa = u.ferma > 0; if (u.ferma > 0) u.ferma--;
     }
   }
-  const casa = T(CONTRADE[p].casa), tc = g.terr[casa];
-  if (tc.di === p && !stanchi(g) && posti(tc.u) < R.postiMax && miei(g, p).reduce((n, i) => n + posti(g.terr[i].u), 0) < R.leva) tc.u.push(nuova(g, scegli(g, BASE))); // leva di popolo: conta tutto l'esercito, così svuotare la casa non porta truppe gratis
   G.euro += sagra; if (sagra) nota(g, tr`${CONTRADE[p].nome} incassa ${sagra} € con la sagra.`, p);
   let tiro: Tiro | null = null;
   for (const i of miei(g, p)) if (g.terr[i].u.some(u => u.t === 'castello')) {
@@ -290,7 +287,7 @@ export const classifica = (g: Partita) => g.gioc.map((_, i) => i).sort((a, b) =>
 export function chiudiAsta(g: Partita, t: UnitaId, offerte: number[]): number {
   const l = offerte.map((o, p) => ({ o, p })).filter(x => x.o >= R.offertaMin && x.o <= g.gioc[x.p].euro && !g.gioc[x.p].fuori && postoPer(g, x.p, t) >= 0).sort((a, b) => b.o - a.o || caso(g) - .5);
   if (!l.length) { nota(g, tr`Nessuno ha offerto abbastanza: ${UNITA[t].nome} resta al bar.`); return -1; }
-  const { o, p } = l[0]; g.gioc[p].euro -= o; const u = nuova(g, t); u.scade = R.turniEroe; g.terr[postoPer(g, p, t)].u.push(u);
+  const { o, p } = l[0]; g.gioc[p].euro -= o; const u = nuova(g, t); g.terr[postoPer(g, p, t)].u.push(u);
   nota(g, tr`${CONTRADE[p].nome} ingaggia ${UNITA[t].nome} per ${o} €.`, p); return p;
 }
 export function postoPer(g: Partita, p: number, t: UnitaId): number {

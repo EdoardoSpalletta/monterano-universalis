@@ -57,7 +57,7 @@ export async function mostraBattaglia(m: Mossa, io: number): Promise<void> {
 
 export function chiediOfferta(g: Partita, t: UnitaId): Promise<number> {
   const e = g.gioc[g.io].euro, U = UNITA[t], puo = e >= REGOLE.offertaMin; let o = puo ? REGOLE.offertaMin : 0;
-  return finestra(`<h2>${tr`C'è uno in piazza`}</h2>${svg(t, ...CONTRADE[g.io].colori, 150)}<h3>${U.nome}</h3><p class="storia">${tr(SCHEDE[t].storia)}</p><p>${U.nota} ${tr`Vita ${U.vita}, attacco ${attaccoDi(t)}. Resta ${REGOLE.turniEroe} turni, poi torna al bar.`}</p>
+  return finestra(`<h2>${tr`C'è uno in piazza`}</h2>${svg(t, ...CONTRADE[g.io].colori, 150)}<h3>${U.nome}</h3><p class="storia">${tr(SCHEDE[t].storia)}</p><p>${U.nota} ${tr`Vita ${U.vita}, attacco ${attaccoDi(t)}. Resta finché non viene sconfitto.`}</p>
     ${puo ? `<p class="nota">${tr`Offerta segreta: vince chi paga di più. Hai ${e} €, compreso l'incasso di questo turno.`}</p><div class="offerta"><button data-d="-50" aria-label="Meno 50">−50</button><button data-d="-10" aria-label="Meno 10">−</button><output></output><button data-d="10" aria-label="Più 10">+</button><button data-d="50" aria-label="Più 50">+50</button></div>` : `<p>${tr`Servono almeno ${REGOLE.offertaMin} € e tu ne hai ${e}. Peccato.`}</p>`}
     <div class="fila" style="width:100%"><button data-r="0">${tr`Passo`}</button>${puo ? `<button class="si" data-r="ok">${tr`Offri`}</button>` : ''}</div>`, 'centro', m => { const q = () => { const x = m.querySelector('output'); if (x) x.textContent = o + ' €'; }; m.querySelectorAll<HTMLElement>('[data-d]').forEach(b => (b.onclick = () => { o = Math.max(REGOLE.offertaMin, Math.min(e, o + +b.dataset.d!)); suona('tocco'); q(); })); q(); }).then(r => (r === 'ok' ? o : 0));
 }
