@@ -98,7 +98,7 @@ export class Regia {
       // contro una persona si corre insieme: davanti si vede il fantasma del suo tempo alla Provaccia
       const corrono = vive.filter(c => c.length > 1).flat().filter(p => this.chi(p)), r = await this.chiedi(corrono, p => { const v = vive.find(c => c.includes(p))!.find(q => q !== p)!; return { cosa: 'corsa', r: v, tempo: T.get(v) ?? (g.gioc[v].tempo || 10.5) }; });
       for (const p of corrono) T.set(p, r.get(p) || tempoComputer(g, p));
-      const sfide = vive.filter(c => c.length).map((c): Sfida => { if (c.length < 2) return { c, tempi: [], v: corri(g, c) }; const v = T.get(c[0])! <= T.get(c[1])! ? c[0] : c[1]; g.gioc[v].euro += REGOLE.premioCorsa; nota(g, tr`${CONTRADE[v].nome} vince la sfida della Corsa e prende ${REGOLE.premioCorsa} €.`, v); return { c, tempi: c.map(p => T.get(p)!), v }; });
+      const sfide = vive.filter(c => c.length).map((c): Sfida => { if (c.length < 2) return { c, tempi: [], v: corri(g, c) }; const v = T.get(c[0])! <= T.get(c[1])! ? c[0] : c[1]; g.gioc[v].euro += REGOLE.premioCorsa; nota(g, tr`${CONTRADE[v].nome} vince la sfida della Corsa e guadagna ${REGOLE.premioCorsa} €.`, v); return { c, tempi: c.map(p => T.get(p)!), v }; });
       this.tutti({ k: 'corsa', sfide, g });
     }
     // chi gioca comincia a rotazione, i computer dopo e in ordine sparso

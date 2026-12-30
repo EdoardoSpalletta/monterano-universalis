@@ -1,5 +1,5 @@
 import { REGOLE, UNITA, type UnitaId } from './dati.ts';
-export interface Unita { id: number; t: UnitaId; h: number; ferma: number; mossa: boolean; /** gradini di trincea, 0-3 */ trincea?: number; /** 1 per le truppe base esperte e per il Bigonzo coi portatori forestieri. */ liv?: number; /** battaglie sopravvissute, solo per le truppe base */ esp?: number }
+export interface Unita { id: number; t: UnitaId; h: number; ferma: number; mossa: boolean; /** Turno della Corsa in cui un Bigonzo ha già fatto la prima delle sue due mosse. */ bis?: number; /** gradini di trincea, 0-3 */ trincea?: number; /** 1 per le truppe base esperte e per il Bigonzo coi portatori forestieri. */ liv?: number; /** battaglie sopravvissute, solo per le truppe base */ esp?: number }
 export const grado = (u: { t: UnitaId; liv?: number }) => 1 + (u.liv ?? 0) * (u.t === 'bigonzo' ? REGOLE.gradoBigonzo : REGOLE.grado);
 /** Vita massima di questa truppa, gradi compresi. */
 export const vitaDi = (u: { t: UnitaId; liv?: number }) => UNITA[u.t].vita * grado(u);

@@ -10,13 +10,9 @@ export const VICINI: number[][] = CASELLE.v;
 export const T = (nome: string) => TERRITORI.findIndex(t => t.nome === nome);
 /** Il viale conteso tra Montevirginio e Oriolo: chi lo tiene fa pagare chi passa lì intorno. */
 export const OLMATE = T('Le Olmate');
-/** Il punto di mezzo di ogni territorio, in caselle: serve per dire se una mossa va a nord o a est. */
-const MEZZO = (() => { const s = TERRITORI.map(() => [0, 0, 0]); CASELLE.c.forEach((r, y) => r.forEach((t, x) => { if (t >= 0) { s[t][0] += x; s[t][1] += y; s[t][2]++; } })); return s.map(q => [q[0] / q[2], q[1] / q[2]]); })();
-/** Senso unico: 0 nord, 1 est, 2 sud, 3 ovest. */
-export const direzione = (da: number, a: number) => { const x = MEZZO[a][0] - MEZZO[da][0], y = MEZZO[a][1] - MEZZO[da][1]; return Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : y > 0 ? 2 : 0; };
-export const contromano = (g: Partita, da: number, a: number) => g.evento === 'sensounico' && direzione(da, a) === g.verso;
+export const contromano = (g: Partita, da: number, a: number) => !!g.sensi?.some(([x, y]) => x === a && y === da);
 export const SPECIALI = TERRITORI.map((t, i) => (t.speciale ? i : -1)).filter(i => i >= 0);
-export type Carattere = 'campanilista' | 'sagrarolo' | 'geometra';
+export type Carattere = 'campanilista' | 'sagrarolo' | 'geometra' | 'naturalista';
 /** Palio: 20 turni. Totale: finché resta una contrada sola. Dominio: i tre luoghi con la meraviglia. */
 export type Modo = 'palio' | 'totale' | 'dominio';
 export const MODI: Modo[] = ['palio', 'totale', 'dominio'];
@@ -26,7 +22,7 @@ export interface StatoTerr { di: number; tipo: Tipo; u: Unita[]; sagra: boolean;
 export interface Giocatore { euro: number; fuori: boolean; car: Carattere; carica: number; ruggito: number; tempo: number; tris: number; /** Quanto ha incassato a inizio turno. */ incasso?: number }
 export interface Partita {
   v: 1; seme: number; turno: number; io: number; /** Nelle partite insieme: le contrade giocate da persone. */ umani?: number[]; diff: Difficolta; modo: Modo; terr: StatoTerr[]; gioc: Giocatore[]; prossimoId: number;
-  evento: EventoId | null; prossimo: EventoId | null; /** La direzione vietata dal senso unico. */ verso?: number; asteAl: [number, UnitaId][]; coppie: number[][]; cronaca: { t: number; x: string; p?: number }[];
+  evento: EventoId | null; prossimo: EventoId | null; /** Sensi unici in vigore: si passa solo dal primo territorio al secondo. */ sensi?: [number, number][]; asteAl: [number, UnitaId][]; coppie: number[][]; cronaca: { t: number; x: string; p?: number }[];
   finita: null | { chi: number; come: 'territori' | 'luoghi' | 'solo' | 'umani' };
 }
 
@@ -41,7 +37,7 @@ export const nota = (g: Partita, x: string, p?: number) => { g.cronaca.push({ t:
 
 export function nuovaPartita(io: number, diff: Difficolta, seme: number, modo: Modo = 'palio'): Partita {
   const g: Partita = { v: 1, seme, turno: 0, io, diff, modo, terr: [], gioc: [], prossimoId: 1, evento: null, prossimo: null, asteAl: [], coppie: [], cronaca: [], finita: null };
-  const car: Carattere[] = ['campanilista', 'sagrarolo', 'geometra'];
+  const car: Carattere[] = ['campanilista', 'sagrarolo', 'geometra', 'naturalista'];
   g.terr = TERRITORI.map(t => {
     const u: Unita[] = [];
     if (t.tipo === 'selvaggio' && !t.speciale) for (let i = 0; i < 4; i++) u.push(nuova(g, 'cinghiale'));
@@ -50,7 +46,7 @@ export function nuovaPartita(io: number, diff: Difficolta, seme: number, modo: M
     return { di: -1, tipo: t.tipo, u, sagra: false, riposo: 0, vuoto: 0 };
   });
   CONTRADE.forEach((c, p) => {
-    g.gioc.push({ euro: c.euro, fuori: false, car: car[(p + (caso(g) * 3 | 0)) % 3], carica: 0, ruggito: -9, tempo: 0, tris: 0 });
+    g.gioc.push({ euro: c.euro, fuori: false, car: scegli(g, car), carica: 0, ruggito: -9, tempo: 0, tris: 0 });
     for (const [n, k] of [[c.casa, c.truppe], ...c.altri.map(a => [a, c.truppeAltri])] as [string, number][]) {
       const t = g.terr[T(n)]; t.di = p; t.u = []; for (let i = 0; i < k; i++) t.u.push(nuova(g, BASE[i % 3]));
     }
@@ -71,12 +67,14 @@ export function aggiornaSalvataggio(g: Partita): Partita {
 }
 
 /* ---------- economia ---------- */
+/** Quanto rende un territorio a chi lo tiene, luoghi speciali compresi. */
+export const renditaDi = (g: Partita, i: number) => { const s = TERRITORI[i].speciale; return RENDITA[g.terr[i].tipo] + (s === 'altieri' ? R.renditaAltieri : s === 'rovine' ? R.renditaRovine : 0); };
 export const cassaDi = (g: Partita, p: number) => (g.modo === 'palio' ? CONTRADE[p].cassa : CONTRADE[p].lunga[g.modo]);
 export function rendita(g: Partita, p: number): number {
   let e = CONTRADE[p].id === 'centro' ? 5 : 0;
   // nelle partite lunghe la cassa di contrada va a chi tiene la casa; nel Palio resta sempre al suo proprietario
   if (g.modo === 'palio') e += cassaDi(g, p); else CONTRADE.forEach((c, k) => { if (g.terr[T(c.casa)].di === p) e += k === p ? cassaDi(g, k) : Math.max(R.bottino, cassaDi(g, k)); });
-  for (const i of miei(g, p)) { e += RENDITA[g.terr[i].tipo]; if (TERRITORI[i].speciale === 'altieri') e += 20; }
+  for (const i of miei(g, p)) e += renditaDi(g, i);
   if (g.umani ? !g.umani.includes(p) : p !== g.io && g.io >= 0) e *= { facile: .75, normale: 1, difficile: 1.25 }[g.diff];
   return Math.round(e);
 }
@@ -88,7 +86,7 @@ export function prezzo(g: Partita, p: number, t: UnitaId): number {
   let c = UNITA[t].costo; const id = CONTRADE[p].id;
   if (t === 'bigonzo' && g.evento === 'provaccia') c = R.bigonzoProvaccia;
   if (t === 'buttero' && g.evento === 'riarto') c = 25;
-  if (t === 'festaiolo' && g.evento === 'birra') c = 25;
+  if (t === 'festaiolo' && g.evento === 'birra') c = 30;
   if (t === 'contadino' && g.evento === 'attrezzi') c = 25;
   if (t === 'oste' && g.evento === 'cantine') c = R.osteCantine;
   if (t === CONTRADE[p].speciale && g.evento === 'orgoglio') c = 80;
@@ -175,13 +173,13 @@ export function mete(g: Partita, da: number, u: Unita[]): number[] {
   if (!u.length) return []; const v = new Set(VICINI[da]);
   if (u.every(x => x.t === 'aquila')) for (const a of VICINI[da]) for (const b of VICINI[a]) if (b !== da) v.add(b);
   const p = g.terr[da].di;
-  return [...v].filter(j => !contromano(g, da, j) && (g.terr[j].di === p ? posti(g.terr[j].u) + posti(u) <= R.postiMax : !protetta(g, j) && !(g.evento === 'corsa' && !u.every(x => x.t === 'bigonzo'))));
+  return [...v].filter(j => !contromano(g, da, j) && (g.terr[j].di === p ? posti(g.terr[j].u) + posti(u) <= R.postiMax : !protetta(g, j) && g.evento !== 'pizzeria' && !(g.evento === 'corsa' && !u.every(x => x.t === 'bigonzo'))));
 }
 export function opzioni(g: Partita, p: number, j: number, ordine?: Ordine): Opzioni {
   const x = g.terr[j], q = x.di, lancia = (k: number) => (k < 0 ? 1 : (CONTRADE[k].id === 'carraiola' ? 1.1 : 1) * (g.gioc[k].carica >= g.turno ? 1.1 : 1));
   const rov = g.terr[T('Rovine di Monterano')].di;
   return {
-    attA: lancia(p) * slancio(g, p) * (TERRITORI[j].speciale === 'caldara' ? .8 : 1),
+    attA: lancia(p) * slancio(g, p) * (g.evento === 'cacciarella' && x.di < 0 && x.u.some(u => u.t === 'cinghiale') ? 1 + R.cacciarellaDanni : 1) * (TERRITORI[j].speciale === 'caldara' ? .8 : 1),
     attD: lancia(q) * (x.tipo === 'urbanizzato' ? 1.15 : 1) * (èCasa(g, j) ? difesaCasa(g) : 1) * (q >= 0 && CONTRADE[q].id === 'casenove' ? 1.1 : 1) * (x.sagra && q >= 0 && CONTRADE[q].id !== 'stigliano' ? R.sagraDifesa : 1),
     ordine, corsa: g.evento === 'corsa', birra: g.evento === 'birra', bosco: x.tipo === 'selvaggio',
     ruggitoA: rov === p && g.turno - g.gioc[p].ruggito >= 4, ruggitoD: q >= 0 && rov === q && g.turno - g.gioc[q].ruggito >= 4,
@@ -195,7 +193,7 @@ export function muovi(g: Partita, da: number, a: number, ids: number[], ordine?:
   if (p < 0 || !u.length || !mete(g, da, u).includes(a)) return null;
   S.u = S.u.filter(x => !u.includes(x));
   const m: Mossa = { p, da, a, contro: D.di, esito: null, presa: false, rubata: false, prima: { a: u.map(x => ({ ...x })), d: D.u.map(x => ({ ...x })) }, sagra: D.sagra };
-  for (const x of u) { x.mossa = true; x.trincea = 0; }
+  for (const x of u) { x.mossa = true; x.trincea = 0; if (g.evento === 'corsa' && x.t === 'bigonzo' && x.bis !== g.turno) { x.bis = g.turno; x.mossa = false; } }
   const casello = g.terr[OLMATE].di; if (casello >= 0 && casello !== p && VICINI[OLMATE].includes(a)) { const q = Math.min(R.pedaggio, Math.max(0, g.gioc[p].euro)); if (q) { g.gioc[p].euro -= q; g.gioc[casello].euro += q; m.pedaggio = q; } }
   const entra = (l: Unita[]) => { D.u.push(...l); if (D.tipo === 'selvaggio') for (const x of l) if (x.t !== 'verolano') x.ferma = Math.max(x.ferma, 1); };
   if (D.di === p) { entra(u); return m; }
@@ -264,7 +262,7 @@ export function iniziaGiocatore(g: Partita, p: number): { incasso: number; sagra
   }
   G.euro += sagra; if (sagra) nota(g, tr`${CONTRADE[p].nome} incassa ${sagra} € con la sagra.`, p);
   let tiro: Tiro | null = null;
-  for (const i of miei(g, p)) if (g.terr[i].u.some(u => u.t === 'castello')) {
+  if (g.evento !== 'pizzeria') for (const i of miei(g, p)) if (g.terr[i].u.some(u => u.t === 'castello')) {
     const b = VICINI[i].filter(j => g.terr[j].di !== p && g.terr[j].u.length).sort((x, y) => (g.terr[y].di >= 0 ? 20 : 0) + posti(g.terr[y].u) - (g.terr[x].di >= 0 ? 20 : 0) - posti(g.terr[x].u))[0];
     if (b !== undefined) { const l = g.terr[b].u, u = scegli(g, l), danno = R.tiroCastello * (u.t === 'bigonzo' ? 1 - R.scudoBigonzo : u.t === 'aquila' ? 1 - R.scudoAquila : u.t === 'bernini' ? R.pietra : 1); u.h -= danno; tiro = { da: i, a: b, morto: u.h <= 0, t: u.t, danno }; g.terr[b].u = l.filter(x => x.h > 0); }
   }
@@ -304,5 +302,5 @@ function accoppia(g: Partita) {
 export function corri(g: Partita, coppia: number[], tempoMio?: number): number {
   const l = coppia.filter(p => bigonzo(g, p) && !g.gioc[p].fuori); if (!l.length) return -1;
   const v = l.map(p => ({ p, t: p === g.io && tempoMio !== undefined ? tempoMio : tempoComputer(g, p) })).sort((a, b) => a.t - b.t)[0].p, premio = coppia.length > 1 ? R.premioCorsa : R.premioCorsa / 2;
-  g.gioc[v].euro += premio; nota(g, coppia.length > 1 ? tr`${CONTRADE[v].nome} vince la sfida della Corsa e prende ${premio} €.` : tr`${CONTRADE[v].nome} corre da sola e prende ${premio} €.`, v); return v;
+  g.gioc[v].euro += premio; nota(g, coppia.length > 1 ? tr`${CONTRADE[v].nome} vince la sfida della Corsa e guadagna ${premio} €.` : tr`${CONTRADE[v].nome} corre da sola, che tristezza, e guadagna ${premio} €.`, v); return v;
 }

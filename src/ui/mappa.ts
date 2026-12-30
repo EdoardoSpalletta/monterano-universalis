@@ -2,7 +2,7 @@ import { CONTRADE, TERRITORI, UNITA } from '../core/dati.ts';
 import { posti, vitaDi } from '../core/battaglia.ts';
 import CASELLE from '../core/caselle.json' with { type: 'json' };
 import { SPECIALI, VICINI, èCasa, type Partita } from '../core/gioco.ts';
-import { disegno, K, passoMappa, tono } from './sprite.ts'; import { meraviglia } from './figure.ts'; import { alberoF, bancoF, campanileF, casaF, fontanaF, granoF, municipioF, olmoF, pollaF, sassoF } from './dettagli.ts'; import { convento, diosilla, eremo, sanBonaventura, madonnella, santEgidio } from './luoghi.ts';
+import { disegno, K, passoMappa, tono, tela } from './sprite.ts'; import { meraviglia } from './figure.ts'; import { alberoF, bancoF, bottegaF, campanileF, casaF, fontanaF, granoF, municipioF, olmoF, pollaF, sassoF } from './dettagli.ts'; import { convento, diosilla, eremo, sanBonaventura, madonnella, santEgidio } from './luoghi.ts';
 /** Quanti pixel veri per ogni pixel della mappa: 2 = terreno, case e alberi col doppio del dettaglio. */
 const Q = 2, f2 = (v: number) => Math.round(v * Q) / Q;
 const S = 16, C0 = CASELLE.c as number[][];
@@ -61,6 +61,9 @@ const BORDI = LISTA.map((l, t) => { const p = new Path2D(); for (const [x, y] of
 /* pezzi della mappa, disegnati una volta e riusati */
 const pezzi = new Map<string, HTMLCanvasElement>(); const pezzo = (k: string, f: () => HTMLCanvasElement) => { let c = pezzi.get(k); if (!c) pezzi.set(k, (c = f())); return c; };
 const albero = (k: number, v = 0) => pezzo('a' + k + v, () => alberoF(k, v)), olmo = () => pezzo('olmo', olmoF), sasso = () => pezzo('sasso', sassoF), polla = () => pezzo('polla', pollaF), fontana = () => pezzo('fontana', fontanaF), municipio = () => pezzo('municipio', municipioF);
+/** Che faccia hanno le case dei territori commerciali: vedi bottegaF. */
+export let BOTTEGA = 1; export const cambiaBottega = (s: number) => { BOTTEGA = s; };
+const bottega = (tetto: string, m: number) => pezzo('n' + BOTTEGA + tetto + m, () => bottegaF(BOTTEGA, tetto, m));
 const casa = (tetto: string, m: number, camino: boolean) => pezzo('c' + tetto + m + camino, () => casaF(tetto, m, camino)), banco = (c: string) => pezzo('b' + c, () => bancoF(c)), campanile = (c: string, b: string) => pezzo('t' + c + b, () => campanileF(c, b)), grano = (k: number) => pezzo('g' + k, () => granoF(k));
 /** Il campanile che segna le case delle contrade, per il manuale. */
 export const campanileImg = () => `<img src="${campanile('#1f8a4c', '#111111').toDataURL()}" alt="">`;
@@ -176,6 +179,7 @@ export class Mappa {
       if (T.tipo === 'selvaggio') { const rado = t === EREMO ? .42 : t === SOLFATARA ? .5 : .74; if (t === SOLFATARA && R > .82 && R < .9 && TORR[j][i] < 7) { metti(polla(), X + 8); continue; } if (R < rado && su) metti(albero(rnd(i, j, 4) < .55 ? 0 : 1, rnd(i, j, 12) * 3 | 0), X + 8 + (st(1, 0) && st(-1, 0) ? (rnd(i, j, 7) * 7 | 0) - 3 : 0), Y, 7); else if (R > .9) metti(sasso(), X + 8); }
       else if (T.tipo === 'agricolo') { if (st(1, 0) && st(-1, 0) && su && st(0, 1) && ((i >> 2) + (j >> 2)) % 2 === 0) og.push([Y - 14, () => x.drawImage(grano(((i >> 2) * 7 + (j >> 2) * 3) % 3), X, j * S, S, S)]); else if (R > .82 && su) metti(albero(R > .94 ? 2 : 1, (i + j) % 3), X + 8, Y, 7); else if (POSTI[t].has(j * N + i) && R < .8) metti(casa(tettoDi(T.di, 1), 1, true), X + 16, Y, 15); }
       else if (T.tipo === 'commerciale' && R < .13 && su && (i + j) % 2 === 0 && ![0, 1, 2].some(b => [-2, -1, 0, 1].some(h => POSTI[t].has((j - 1 + b) * N + i + h)))) metti(banco(T.di < 0 ? '#c0303a' : tettoDi(T.di, 1)), X + 8, Y, 9);
+      else if (POSTI[t].has(j * N + i) && T.tipo === 'commerciale') metti(bottega(tettoDi(T.di, rnd(i, j, 8)), rnd(i, j, 3) * 4 | 0), X + 16, Y, 15);
       else if (POSTI[t].has(j * N + i)) metti(casa(tettoDi(T.di, rnd(i, j, 8)), rnd(i, j, 3) * 3 | 0, R < .5), X + 16, Y, 15);
       else if (R > .93 && su && !POSTI[t].has(j * N + i - 1) && !POSTI[t].has((j + 1) * N + i) && !POSTI[t].has((j + 1) * N + i - 1)) metti(albero(1, (i + j) % 3), X + 8, Y, 7);
     }
@@ -234,6 +238,7 @@ const im = meraviglia(TERRITORI[i].speciale!, s >= 1.15 && g.terr[i].u.some(v =>
       if (LISTA[i].length * s * s < 13 && i !== this.scelto) continue; const T = TERRITORI[i], nome = (T.speciale ? '★ ' : '') + (s < 2.2 && i !== this.scelto ? T.nome.replace(' della Repubblica', '').replace(' del Campo', '').replace(' di Monterano', '') : T.nome);
       c.font = F + 'px "Jersey 10",monospace'; const l = c.measureText(nome).width / 2, ly = y + F * .52; if (i !== this.scelto && usati.some(q => Math.abs(q[0] - x) < q[2] + l && Math.abs(q[1] - ly) < F * .8)) continue; usati.push([x, ly, l]); nomi.push(() => (i === this.scelto || !scatole.some(q => q[0] !== i && q[1] < x + l - 3 && q[3] > x - l + 3 && q[2] < ly + F * .3 && q[4] > ly - F * .3)) && testo(nome, x, ly, F, i === this.scelto ? '#ffe38a' : '#ffffff', 4.5));
     }
+    for (const [a, b] of g.sensi ?? []) { const [px, py, d] = varco(a, b), im = freccia(d), w = im.width * U * .8, x = Math.round(px * s + X0 - w / 2), y = Math.round(py * s + Y0 - w / 2); c.drawImage(im, x, y, Math.round(w), Math.round(w)); }
     nomi.forEach(f => f());
     if (this.pietra) {
       const { da, a, t } = this.pietra, A = PX[da], B = PX[a], q = Math.min(1, t / .88), x = (A[0] + (B[0] - A[0]) * q) * s + X0, y = (A[1] - 26 + (B[1] - 8 - A[1] + 26) * q) * s + Y0 - Math.sin(q * Math.PI) * 60, r = Math.max(8, 7 * U);
@@ -243,5 +248,14 @@ const im = meraviglia(TERRITORI[i].speciale!, s >= 1.15 && g.terr[i].u.some(v =>
     if (this.volo) { const { da, a, t, p } = this.volo, A = PX[da], B = PX[a], [k0, k1] = coloriDi(p), x = Math.round((A[0] + (B[0] - A[0]) * t) * s + X0), y = Math.round((A[1] + (B[1] - A[1]) * t) * s + Y0 - Math.abs(Math.sin(t * 12)) * 7); const im = disegno('contadino', k0, k1), z = passoMappa('contadino', im), w = im.width * U * z, h = im.height * U * z; c.drawImage(im, x - w / 2, y - h, w, h); }
   }
 }
+/** Dove si passa da un territorio all'altro: la coppia di caselle più a metà del confine, e da che parte si va (0 su, 1 destra, 2 giù, 3 sinistra). */
+const VARCHI = new Map<number, [number, number, number]>();
+function varco(a: number, b: number): [number, number, number] {
+  const k = a * 100 + b; let v = VARCHI.get(k); if (v) return v; const l: [number, number, number][] = [];
+  for (const [x, y] of LISTA[a]) [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([u, w], d) => { if (at(x + u, y + w) === b) l.push([(x + .5 + u / 2) * S, (y + .5 + w / 2) * S, d]); });
+  const mx = l.reduce((n, q) => n + q[0], 0) / l.length, my = l.reduce((n, q) => n + q[1], 0) / l.length; v = l.sort((p, q) => Math.hypot(p[0] - mx, p[1] - my) - Math.hypot(q[0] - mx, q[1] - my))[0] ?? [(PX[a][0] + PX[b][0]) / 2, (PX[a][1] + PX[b][1]) / 2, 1]; VARCHI.set(k, v); return v;
+}
+/** Cartello del senso unico: quadrato blu con la freccia bianca. */
+const freccia = (d: number) => pezzo('senso' + d, () => tela(34, 34, r => { const p = (x: number, y: number, w: number, h: number, c: string) => { const [X, Y, W2, H2] = d === 1 ? [x, y, w, h] : d === 3 ? [34 - x - w, y, w, h] : d === 2 ? [y, x, h, w] : [y, 34 - x - w, h, w]; r(X, Y, W2, H2, c); }; r(2, 2, 30, 30, '#ffffff'); r(4, 4, 26, 26, '#1f5fc8'); r(4, 4, 26, 2, '#5a92ea'); r(4, 28, 26, 2, '#143f8a'); p(8, 14, 11, 6, '#ffffff'); for (let i = 0; i < 9; i++) p(17 + i, 8 + i, 1, 18 - 2 * i, '#ffffff'); }));
 /** Dove va il campanile (o il palazzo): vicino al centro ma non addosso alle truppe. */
 const CASE = CENTRO.map(([x, y], t) => { const g = TERRITORI[t].speciale === 'altieri', o = g ? [[0, -3], [-3, -2], [3, -2], [-4, 0], [4, 0], [0, 3]] : [[-2, 0], [2, 0], [-2, -1], [2, -1], [-1, -1], [1, -1], [-2, 1], [2, 1], [-1, 1]]; const v = o.find(([a, b]) => at(x + a, y + b) === t && at(x + a, y + b - 1) === t && (!g || (at(x + a + 1, y + b) === t && at(x + a - 1, y + b) === t))) ?? o.find(([a, b]) => at(x + a, y + b) === t) ?? [0, 0]; return [x + v[0], y + v[1]]; });

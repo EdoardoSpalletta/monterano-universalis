@@ -92,8 +92,10 @@ export function manuale(cap = 'regole') {
 }
 export { stemma };
 /** L'evento del turno, col suo quadretto. Con le scelte restituisce la risposta, 0 o 1. */
+/** L'ultima risposta data a un evento: serve a sapere se si è andati dal giudice. */
+export let risposta = 1;
 export async function mostraEvento(g: Partita, scegli: boolean): Promise<number> {
   const E = EVENTI[g.evento!], S = scegli ? E.scelte : undefined;
   const r = await finestra(`<p>${tr`Turno ${g.turno}`}</p><h2>${E.nome}</h2>${quadro(g.evento!, g.io)}<p>${E.testo}${E.dettaglio ? ` <b>${E.dettaglio(g)}</b>` : ''}</p>${S ? `<div class="scelte">${S.map((s, i) => `<button data-r="s${i}" aria-disabled="${!!s.puo && !s.puo(g, g.io)}">${s.dice?.(g, g.io) ?? s.testo}</button>`).join('')}</div><p class="nota">${tr`Hai ${g.gioc[g.io].euro} €.`}</p>` : `<button class="si" data-r="ok">${tr`Va bene`}</button>`}`, 'evento centro');
-  return r === 's0' ? 0 : 1;
+  return (risposta = r === 's0' ? 0 : 1);
 }

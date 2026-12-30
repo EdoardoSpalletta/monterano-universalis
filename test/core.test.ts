@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../src/core/dati.ts';
 import { battaglia, dopoRound, posti, probabilita, vitaDi, type Unita } from '../src/core/battaglia.ts';
-import { aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, direzione, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, promuovi, pronta, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
+import { opzioni, aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, promuovi, pronta, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
 import { turnoIA } from '../src/core/ia.ts'; import { rispondi, type EventoId } from '../src/core/eventi.ts';
 import CASELLE from '../src/core/caselle.json' with { type: 'json' };
 let n = 1; const U = (t: UnitaId): Unita => ({ id: n++, t, h: UNITA[t].vita, ferma: 0, mossa: false }), L = (...t: UnitaId[]) => t.map(U), r = Math.random;
@@ -103,12 +103,14 @@ test('A inizio turno incassano tutti prima delle aste, e una volta sola', () => 
 });
 test('Eventi nuovi: senso unico, Cacciarella, pizzeria, cantine e scelte', () => {
   const con = (ev: EventoId, io = -1) => { const g = nuovaPartita(io, 'normale', 9); g.turno = 5; g.prossimo = ev; return g; };
-  let g = con('sensounico'); iniziaTurno(g); assert.ok(g.verso! >= 0 && g.verso! < 4); for (const [i, t] of g.terr.entries()) if (t.di >= 0) for (const j of mete(g, i, [t.u[0]])) assert.notEqual(direzione(i, j), g.verso); assert.equal(direzione(T('Stigliano'), T('La Mola')), 0);
-  g = con('cacciarella'); iniziaTurno(g); const b = T('Eremo'); assert.equal(g.terr[b].u.length, 2); const a = VICINI[b].find(k => TERRITORI[k].tipo !== 'selvaggio')!; g.terr[a].di = 0; g.terr[a].u = Array.from({ length: 8 }, () => nuova(g, 'buttero')); const e = g.gioc[0].euro, m = muovi(g, a, b, g.terr[a].u.map(u => u.id))!; assert.ok(m.presa); assert.equal(m.taglia, 40); assert.equal(g.gioc[0].euro, e + 40 - (m.pedaggio ?? 0));
-  g = con('pizzeria'); iniziaTurno(g); const c = T(CONTRADE[0].casa); iniziaGiocatore(g, 0); assert.equal(g.terr[c].u.filter(u => !puòMuovere(u)).length, 1);
+  let g = con('sensounico'); iniziaTurno(g); const [da, vs] = g.sensi![0]; assert.ok([da, vs].some(i => ['commerciale', 'urbanizzato'].includes(g.terr[i].tipo))); for (const i of [da, vs]) { g.terr[i].di = i === da ? 0 : 1; g.terr[i].u = [nuova(g, 'buttero')]; }
+  g.turno = 12; g.evento = null; assert.ok(mete(g, da, g.terr[da].u).includes(vs), 'si va'); assert.ok(!mete(g, vs, g.terr[vs].u).includes(da), 'non si torna, nemmeno nei turni dopo');
+  g = con('cacciarella'); iniziaTurno(g); const b = T('Eremo'); assert.equal(g.terr[b].u.length, 4); assert.ok(Math.abs(opzioni(g, 0, b).attA! / 1.1 - 1.5) < 1e-9); const a = VICINI[b].find(k => TERRITORI[k].tipo !== 'selvaggio')!; g.terr[a].di = 0; g.terr[a].u = Array.from({ length: 10 }, () => nuova(g, 'buttero')); const e = g.gioc[0].euro, m = muovi(g, a, b, g.terr[a].u.map(u => u.id))!; assert.ok(m.presa); assert.equal(m.taglia, 40); assert.equal(g.gioc[0].euro, e + 40 - (m.pedaggio ?? 0));
+  g = con('pizzeria'); iniziaTurno(g); const c = T(CONTRADE[0].casa); for (const [i, t] of g.terr.entries()) if (t.di >= 0) for (const j of mete(g, i, [t.u[0]])) assert.equal(g.terr[j].di, t.di, 'in pizzeria nessuno attacca');
+  g = con('nonna'); for (const u of g.terr[c].u) u.h = 1; g.terr[c].u.push(nuova(g, 'bigonzo')); g.terr[c].u.at(-1)!.h = 20; iniziaTurno(g); assert.equal(g.terr[c].u.at(-1)!.h, 30); assert.equal(g.terr[c].u[0].h, UNITA[g.terr[c].u[0].t].vita);
   g = con('cantine'); iniziaTurno(g); assert.equal(prezzo(g, 0, 'oste'), 30); g.terr[c].u = ['bigonzo', 'oste'].map(x => nuova(g, x as UnitaId)); g.terr[c].u[0].h = 1; iniziaGiocatore(g, 0); assert.equal(g.terr[c].u[0].h, 41);
-  g = con('autovelox', 0); g.gioc[0].euro = 500; iniziaTurno(g); const s = g.gioc[0].euro; assert.ok(rispondi(g, 0, 0)); assert.equal(g.gioc[0].euro, s - 40);
-  g = con('comitato', 0); g.gioc[0].euro = 0; iniziaTurno(g); g.gioc[0].euro = 10; const n = g.terr[c].u.length; rispondi(g, 0, 0); assert.equal(g.terr[c].u.length, n, 'senza soldi vale l\'altra risposta'); assert.equal(g.gioc[0].euro, 10); g.gioc[0].euro = 60; rispondi(g, 0, 0); assert.equal(g.terr[c].u.length, n + 2); assert.equal(g.gioc[0].euro, 10);
+  g = con('autovelox', 0); g.gioc[0].euro = 500; iniziaTurno(g); const s = g.gioc[0].euro; assert.ok(rispondi(g, 0, 0)); assert.equal(g.gioc[0].euro, s - 50); g.gioc[0].euro = 12; rispondi(g, 0, 0); assert.equal(g.gioc[0].euro, 0, 'chi non ce la fa paga quello che ha');
+  g = con('comitato', 0); g.gioc[0].euro = 0; iniziaTurno(g); g.gioc[0].euro = 10; const n = g.terr[c].u.length; rispondi(g, 0, 0); assert.equal(g.terr[c].u.length, n, 'senza soldi vale l\'altra risposta'); assert.equal(g.gioc[0].euro, 10); g.gioc[0].euro = 110; rispondi(g, 0, 0); assert.equal(g.terr[c].u.length, n + 2); assert.equal(g.gioc[0].euro, 10);
 });
 
 test('Mira: si cerca chi si batte meglio, e l\'Oste sta in seconda fila', () => {
@@ -132,3 +134,8 @@ test('Esperti: due mischie, un grado solo, metà prezzo, niente esperienza a chi
   b.esp = 2; g.gioc[0].euro = 24; assert.ok(!promuovi(g, 0, v, b.id)); g.gioc[0].euro = 60; b.h = 5; assert.ok(promuovi(g, 0, v, b.id)); assert.equal(g.gioc[0].euro, 35); assert.ok(Math.abs(b.h - 6.5) < 1e-9); assert.ok(Math.abs(vitaDi(b) - 11.5) < 1e-9); assert.ok(!promuovi(g, 0, v, b.id), 'una volta sola');
   let d = 0; for (let k = 0; k < 2000; k++) d += battaglia([b], L('bigonzo'), r, {}, true).round[0].colpi[0].danno; assert.ok(Math.abs(d / 2000 - 4.6) < .1);
 });
+test('Corsa: il Bigonzo si muove due volte, e solo quel giorno', () => {
+  const g = avvio(4), i = T(CONTRADE[0].casa), [a, b] = VICINI[i]; g.turno = 10; g.evento = 'corsa'; const B = nuova(g, 'bigonzo'); g.terr[i].u = [B]; for (const j of [a, b]) { g.terr[j].di = 0; g.terr[j].u = []; g.terr[j].tipo = 'agricolo'; }
+  assert.ok(muovi(g, i, a, [B.id])); assert.ok(puòMuovere(B)); assert.ok(muovi(g, a, i, [B.id])); assert.ok(!puòMuovere(B));
+});
+test('Le Rovine rendono 50 €', () => { const g = avvio(0), r = T('Rovine di Monterano'), prima = rendita(g, 0); g.terr[r].di = 0; assert.equal(rendita(g, 0), prima + 50); });

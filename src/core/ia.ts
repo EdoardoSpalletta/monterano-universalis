@@ -1,14 +1,14 @@
 // Avversari. Un solo cervello, tre caratteri che pesano diversamente le scelte.
-import { BASE, CONTRADE, REGOLE as R, RENDITA, TERRITORI, UNITA, type UnitaId } from './dati.ts';
+import { BASE, CONTRADE, REGOLE as R, TERRITORI, UNITA, type UnitaId } from './dati.ts';
 import { posti, tira, vitaDi, type Unita } from './battaglia.ts';
-import { stanchi, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, prezzoGrado, previsione, promuovi, pronta, puòMuovere, recluta, rendita, scegli, T, VICINI, vitto, type Mossa, type Partita } from './gioco.ts';
+import { stanchi, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, prezzoGrado, previsione, promuovi, pronta, puòMuovere, recluta, rendita, renditaDi, scegli, T, VICINI, vitto, type Mossa, type Partita } from './gioco.ts';
 
 /** Vale la pena portarsi dietro un Oste: esercito grosso, oppure un'unità di quelle care con un po' di scorta. */
 const daOste = (l: Unita[]) => { const c = l.filter(u => u.t !== 'oste'); return c.length >= R.osteEsercito || (c.length > R.osteScorta && c.some(u => !BASE.includes(u.t))); };
 const nemici = (g: Partita, p: number, i: number) => VICINI[i].filter(j => g.terr[j].di !== p);
 const minaccia = (g: Partita, p: number, i: number) => Math.max(0, ...VICINI[i].filter(j => g.terr[j].di >= 0 && g.terr[j].di !== p).map(j => posti(g.terr[j].u)));
 export function offertaIA(g: Partita, p: number): number {
-  const e = g.gioc[p].euro; if (e < R.offertaMin || caso(g) < .35) return 0; return Math.round((R.offertaMin + caso(g) * (e - R.offertaMin) * .6) / 5) * 5;
+  const e = g.gioc[p].euro; if (e < R.offertaMin || caso(g) < R.nienteOfferta) return 0; return Math.round((R.offertaMin + caso(g) * (e - R.offertaMin) * .6) / 5) * 5;
 }
 function spese(g: Partita, p: number) {
   const c = CONTRADE[p], G = g.gioc[p], car = G.car, L = () => miei(g, p), casa = T(c.casa);
@@ -48,8 +48,9 @@ function passi(g: Partita, p: number): number[] {
 }
 const luoghiDi = (g: Partita, p: number) => SPECIALI.filter(i => g.terr[i].di === p).length;
 function valore(g: Partita, p: number, j: number): number {
-  const t = g.terr[j], car = g.gioc[p].car; let v = 10 + RENDITA[t.tipo] / 4 + (t.sagra ? 8 : 0);
+  const t = g.terr[j], car = g.gioc[p].car; let v = 10 + renditaDi(g, j) / 4 + (t.sagra ? 8 : 0);
   if (j === OLMATE) v += 4; if (TERRITORI[j].speciale) v += car === 'geometra' ? 14 : 6;
+  if (t.di < 0 && t.tipo === 'selvaggio' && car === 'naturalista') v += 12;
   if (t.di >= 0) v += car === 'campanilista' ? 7 : 2; if (t.di >= 0 && miei(g, t.di).length === 1) v += 5;
   if (t.di >= 0 && t.di === primo(g)) v += 9;
   if (t.di >= 0 && g.gioc[t.di].tris > 0 && TERRITORI[j].speciale) v += 25;
@@ -62,7 +63,9 @@ export function* turnoIA(g: Partita, p: number, registra = false): Generator<Mos
   // assedio, nelle partite lunghe: chi tira spara da tutti i lati sullo stesso bersaglio, poi entra la mischia
   const luogo = (k: number) => g.modo === 'dominio' && !!TERRITORI[k].speciale, conta = (k: number) => (g.terr[k].di < 0 ? 99 : miei(g, g.terr[k].di).length);
   if (stanchi(g) && g.evento !== 'corsa') for (const i of miei(g, p)) { const tir = g.terr[i].u.filter(u => puòMuovere(u) && tira(u)); if (tir.length < 2) continue; const j = mete(g, i, tir).filter(k => g.terr[k].di !== p && (g.terr[k].di >= 0 || luogo(k))).sort((a, b) => +luogo(b) - +luogo(a) || conta(a) - conta(b) || a - b)[0]; if (j !== undefined) { const m = muovi(g, i, j, tir.map(u => u.id), 'tieni', registra); if (m) yield m; } }
-  for (const i of miei(g, p).sort(() => caso(g) - .5)) {
+  // il giorno della Corsa i Bigonzi si muovono due volte: secondo giro, dai territori dove sono arrivati
+  const giri = g.evento === 'corsa' ? 2 : 1;
+  for (let giro = 0; giro < giri; giro++) for (const i of miei(g, p).sort(() => caso(g) - .5)) {
     const t = g.terr[i]; if (t.di !== p) continue;
     const liberi = t.u.filter(puòMuovere); if (!liberi.length) continue;
     const scelta = (l: Unita[]) => mete(g, i, l).filter(j => g.terr[j].di !== p).map(j => ({ j, w: previsione(g, p, l, j, undefined, 14) })).filter(x => x.w >= soglia).map(x => ({ ...x, v: valore(g, p, x.j) * x.w })).sort((a, b) => b.v - a.v)[0];
