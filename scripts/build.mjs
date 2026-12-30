@@ -3,8 +3,8 @@ rmSync('dist', { recursive: true, force: true }); mkdirSync('dist/font', { recur
 for (const f of ['index.html', 'stile.css', 'manifest.webmanifest', 'icone']) cpSync('public/' + f, 'dist/' + f, { recursive: true });
 const F = [['Jersey 10', 400, 'jersey-10']];
 writeFileSync('dist/font.css', F.map(([n, w, p]) => { const f = `${p}-latin-${w}-normal.woff2`; cpSync(`node_modules/@fontsource/${p}/files/${f}`, 'dist/font/' + f); return `@font-face{font-family:"${n}";font-weight:${w};font-display:swap;src:url(font/${f}) format("woff2")}`; }).join('\n'));
-// numero di versione: 0.2 dal package.json, l'ultima cifra è la build di GitHub (0 quando si prova sul computer)
-const BUILD = Number(process.env.BUILD || 0), V = JSON.parse(readFileSync('package.json', 'utf8')).version.split('.').slice(0, 2).join('.') + '.' + BUILD, REPO = process.env.GITHUB_REPOSITORY || 'EdoardoSpalletta/monterano-universalis';
+// il numero di versione è quello del package.json; BUILD è il conteggio di GitHub, non si vede e serve solo agli aggiornamenti (0 quando si prova sul computer)
+const BUILD = Number(process.env.BUILD || 0), V = JSON.parse(readFileSync('package.json', 'utf8')).version, REPO = process.env.GITHUB_REPOSITORY || 'EdoardoSpalletta/monterano-universalis';
 const FILE = ['./', 'gioco.js', 'stile.css', 'font.css', 'font/jersey-10-latin-400-normal.woff2', 'manifest.webmanifest', 'icone/192.png', 'icone/180.png'];
 const o = { define: { __VERSIONE__: JSON.stringify(V), __BUILD__: String(BUILD), __REPO__: JSON.stringify(REPO) }, entryPoints: ['src/ui/main.ts'], bundle: true, outfile: 'dist/gioco.js', format: 'iife', target: 'es2020', charset: 'utf8', logLevel: 'info', loader: { '.webp': 'dataurl' } };
 const scriviSW = () => { const h = createHash('sha256'); for (const f of FILE.slice(1)) h.update(readFileSync('dist/' + f)); h.update(readFileSync('dist/index.html')); writeFileSync('dist/sw.js', readFileSync('public/sw.js', 'utf8').replace('__VERSIONE__', `monterano-${V}-${h.digest('hex').slice(0, 8)}`).replace('__FILE__', JSON.stringify(FILE))); };
