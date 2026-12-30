@@ -6,7 +6,7 @@ const QO = REGOLE.osteIA; let s0 = 5; Math.random = () => { let t = (s0 = (s0 + 
 const w = CONTRADE.map(() => 0), dur: number[] = []; let att = 0, ok = 0, attF = 0, okF = 0, fuori = 0, con = 0, osti = 0, truppe = 0, mai = 0;
 for (let n = 0; n < N; n++) {
   const g = nuovaPartita(-1, 'normale', 777 + n * 7919, modo); const os = CONTRADE.map((_, p) => p); for (let i = 5; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [os[i], os[j]] = [os[j], os[i]]; } const chi = AB ? CONTRADE.map((_, p) => os.indexOf(p) < 3) : null; 
-  while (!g.finita && g.turno < 200) { const { aste } = iniziaTurno(g); for (const e of aste) chiudiAsta(g, e, g.gioc.map((_, p) => offertaIA(g, p))); if (g.evento === 'corsa') for (const c of g.coppie) corri(g, c);
+  while (!g.finita && g.turno < 200) { const { aste } = iniziaTurno(g); for (const e of aste) chiudiAsta(g, e, g.gioc.map((_, p) => offertaIA(g, p))); if (g.evento === 'corsa' || g.evento === 'caratello') for (const c of g.coppie) corri(g, c);
     for (const p of CONTRADE.map((_, p) => ({ p, k: Math.random() })).sort((a, b) => a.k - b.k).map(x => x.p)) if (!g.gioc[p].fuori) { iniziaGiocatore(g, p); REGOLE.osteIA = !chi || chi[p] ? QO : 0; for (const m of turnoIA(g, p)) if (m.contro >= 0 && m.contro !== p && m.esito && !m.prima.a.every(u => UNITA[u.t].distanza)) { att++; if (m.presa) ok++; if (posti(m.prima.d) >= 5) { attF++; if (m.presa) okF++; } } }
     chiudiTurno(g); for (const t of g.terr) if (t.di >= 0) for (const u of t.u) { truppe++; if (u.t === 'oste') osti++; } }
   if (!g.finita) { mai++; continue; } w[g.finita.chi]++; dur.push(g.turno); if (AB && chi![g.finita.chi]) con++; fuori += g.gioc.filter(x => x.fuori).length; }

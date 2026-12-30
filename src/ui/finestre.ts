@@ -1,7 +1,7 @@
 import { attaccoDi, CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../core/dati.ts';
 import { dopoRound, posti, tira, vitaDi, type Ordine, type Unita } from '../core/battaglia.ts';
 import { bigonzo, opzioni, previsione, type Mossa, type Partita } from '../core/gioco.ts';
-import { lingua, tr } from '../lingue/testi.ts'; import { svg, stemma } from './sprite.ts'; import { campoBattaglia, corso } from './scenari.ts'; import { suona } from './suoni.ts'; import { nellApp } from '../rete/filo.ts'; import { EVENTI } from '../core/eventi.ts'; import { quadro } from './quadri.ts'; import { CAPITOLI, copertina, SCHEDE } from './manuale.ts';
+import { lingua, tr } from '../lingue/testi.ts'; import { caratello, svg, stemma } from './sprite.ts'; import { campoBattaglia, corso } from './scenari.ts'; import { suona } from './suoni.ts'; import { nellApp } from '../rete/filo.ts'; import { EVENTI } from '../core/eventi.ts'; import { quadro } from './quadri.ts'; import { CAPITOLI, copertina, SCHEDE } from './manuale.ts';
 export const $ = <T extends HTMLElement = HTMLElement>(q: string, r: ParentNode = document) => r.querySelector(q) as T;
 export const pausa = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 /** Due decimali, con la virgola o il punto secondo la lingua. */
@@ -64,11 +64,11 @@ export function chiediOfferta(g: Partita, t: UnitaId): Promise<number> {
 
 /** La corsa: si alternano i due piedi. Restituisce il tempo in secondi. rivale = [contrada, tempo]. */
 export async function corsa(g: Partita, rivale: [number, number] | null): Promise<number> {
-  const io = g.io, b = bigonzo(g, io)!, forza = .82 + .18 * b.h / vitaDi(b); let tempo = 0;
-  const s = await finestra(`<h2>${rivale ? tr`Corsa del Bigonzo` : tr`Provaccia`}</h2><p>${rivale ? tr`Sul Corso contro ${CONTRADE[rivale[0]].nome}. Chi arriva primo prende ${REGOLE.premioCorsa} €.` : tr`Si corre da soli, di notte, contro il cronometro. Il tempo decide con chi correrai al Palio.`} ${tr`Tocca <b>sinistra</b> e <b>destra</b> alternandoli, più svelto che puoi. Se sbagli piede inciampi.`}</p>
-    ${svg('bigonzo', ...CONTRADE[io].colori, 120)}<div class="fila" style="width:100%"><button data-r="auto">${tr`Fai correre loro`}</button><button class="si" data-r="via">${tr`Via!`}</button></div>`, 'centro');
-  if (s === 'auto') return +(10.4 - 1.6 * (b.h / vitaDi(b)) + Math.random() * 1.6).toFixed(2);
-  await finestra(`<div class="crono">${numero(0)}</div><div class="pista" style="background-image:${corso(!!rivale)}"><div class="riga"></div>${rivale ? `<div class="corre r" style="top:34%">${svg('bigonzo', ...CONTRADE[rivale[0]].colori)}</div>` : ''}<div class="corre io" style="top:${rivale ? 55 : 48}%">${svg('bigonzo', ...CONTRADE[io].colori)}</div></div><div class="piedi"><button data-p="0" class="ora">${tr`Sinistra`}</button><button data-p="1">${tr`Destra`}</button></div>`, '', (m, chiudi) => {
+  const io = g.io, bimbi = g.evento === 'caratello', b = bimbi ? undefined : bigonzo(g, io)!, salute = b ? b.h / vitaDi(b) : 1, forza = .82 + .18 * salute, squadra = (p: number, dim = 64) => bimbi ? caratello(...CONTRADE[p].colori, dim) : svg('bigonzo', ...CONTRADE[p].colori, dim, bigonzo(g, p)?.liv); let tempo = 0;
+  const s = await finestra(`<h2>${bimbi ? tr`Corsa del Caratello` : rivale ? tr`Corsa del Bigonzo` : tr`Provaccia`}</h2><p>${rivale ? tr`Sul Corso contro ${CONTRADE[rivale[0]].nome}. Chi arriva primo prende ${bimbi ? REGOLE.premioCaratello : REGOLE.premioCorsa} €.` : tr`Si corre da soli, di notte, contro il cronometro. Il tempo decide con chi correrai al Palio.`} ${tr`Tocca <b>sinistra</b> e <b>destra</b> alternandoli, più svelto che puoi. Se sbagli piede inciampi.`}</p>
+    ${squadra(io, 120)}<div class="fila" style="width:100%"><button data-r="auto">${tr`Fai correre loro`}</button><button class="si" data-r="via">${tr`Via!`}</button></div>`, 'centro');
+  if (s === 'auto') return +(10.4 - 1.6 * salute + Math.random() * 1.6).toFixed(2);
+  await finestra(`<div class="crono">${numero(0)}</div><div class="pista" style="background-image:${corso(!!rivale)}"><div class="riga"></div>${rivale ? `<div class="corre r" style="top:34%">${squadra(rivale[0])}</div>` : ''}<div class="corre io" style="top:${rivale ? 55 : 48}%">${squadra(io)}</div></div><div class="piedi"><button data-p="0" class="ora">${tr`Sinistra`}</button><button data-p="1">${tr`Destra`}</button></div>`, '', (m, chiudi) => {
     let x = 0, v = 0, piede = 0, t0 = 0, ult = 0, via = true; const L = $('.pista', m).clientWidth, mio = $('.io', m), suo = $('.r', m), riga = $('.riga', m), B = m.querySelectorAll<HTMLElement>('[data-p]'), cr = $('.crono', m);
     const passo = (p: number) => { if (!via) return; if (!t0) t0 = ult = performance.now(); if (p === piede) { v += 2.6 * forza; piede = 1 - p; suona('passo'); } else v *= .6; B.forEach((e, i) => e.classList.toggle('ora', i === piede)); };
     B.forEach(e => (e.onpointerdown = ev => { ev.preventDefault(); passo(+e.dataset.p!); })); const tasti = (e: KeyboardEvent) => { if (e.repeat) return; if (e.key === 'ArrowLeft') passo(0); if (e.key === 'ArrowRight') passo(1); }; addEventListener('keydown', tasti);
@@ -96,6 +96,6 @@ export { stemma };
 export let risposta = 1;
 export async function mostraEvento(g: Partita, scegli: boolean): Promise<number> {
   const E = EVENTI[g.evento!], S = scegli ? E.scelte : undefined;
-  const r = await finestra(`<p>${tr`Turno ${g.turno}`}</p><h2>${E.nome}</h2>${quadro(g.evento!, g.io)}<p>${E.testo}${E.dettaglio ? ` <b>${E.dettaglio(g)}</b>` : ''}</p>${S ? `<div class="scelte">${S.map((s, i) => `<button data-r="s${i}" aria-disabled="${!!s.puo && !s.puo(g, g.io)}">${s.dice?.(g, g.io) ?? s.testo}</button>`).join('')}</div><p class="nota">${tr`Hai ${g.gioc[g.io].euro} €.`}</p>` : `<button class="si" data-r="ok">${tr`Va bene`}</button>`}`, 'evento centro');
+  const r = await finestra(`<p>${tr`Turno ${g.turno}`}</p><h2>${E.nome}</h2>${quadro(g.evento!, g.io)}<p>${E.testo}${E.dettaglio ? ` <b>${E.dettaglio(g)}</b>` : ''}${E.mio ? ` <b>${E.mio(g)}</b>` : ''}</p>${S ? `<div class="scelte">${S.map((s, i) => `<button data-r="s${i}" aria-disabled="${!!s.puo && !s.puo(g, g.io)}">${s.dice?.(g, g.io) ?? s.testo}</button>`).join('')}</div><p class="nota">${tr`Hai ${g.gioc[g.io].euro} €.`}</p>` : `<button class="si" data-r="ok">${tr`Va bene`}</button>`}`, 'evento centro');
   return (risposta = r === 's0' ? 0 : 1);
 }

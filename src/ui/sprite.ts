@@ -1,5 +1,5 @@
 // Personaggi in pixel art, disegnati con forme piene: il contorno scuro si aggiunge da solo.
-import type { UnitaId } from '../core/dati.ts'; import { bigonzoCorsa, leoneBernini, leoneRampante } from './figure.ts'; import { TRUPPE } from './truppe.ts'; import { STEMMI } from './stemmi.ts';
+import type { UnitaId } from '../core/dati.ts'; import { bigonzoCorsa, caratelloCorsa, leoneBernini, leoneRampante } from './figure.ts'; import { TRUPPE } from './truppe.ts'; import { STEMMI } from './stemmi.ts';
 export const K = '#2b1a26';
 const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 export const mescola = (a: string, b: string, k: number) => { const A = hex(a), B = hex(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
@@ -36,8 +36,12 @@ const memo = new Map<string, HTMLCanvasElement>(), url = new Map<string, string>
 export function disegno(t: UnitaId, a: string, b: string, liv = 0): HTMLCanvasElement { const k = t + a + b + (liv ? '+' : ''); let c = memo.get(k); if (!c) memo.set(k, (c = TRUPPE[t] ? ritaglia(D(t)(a, b, !!liv)) : D(t)(a, b, !!liv))); return c; }
 export const comeImg = (c: HTMLCanvasElement, k: string) => { let u = url.get(k); if (!u) url.set(k, (u = c.toDataURL())); return u; };
 /** Per le schermate: quadrato, appoggiato a terra, pixel netti. */
-export function svg(t: UnitaId, a = '#cc9988', b = '#ffffff', dim = 64, liv = 0): string {
-  const c = disegno(t, a, b, liv), S = Math.max(30, c.width, c.height); return `<svg viewBox="0 0 ${S} ${S}" width="${dim}" height="${dim}" aria-hidden="true"><ellipse cx="${S / 2}" cy="${S - 2}" rx="${c.width * .4}" ry="2" fill="#2b1a2644"/><image href="${comeImg(c, t + a + b + (liv ? '+' : ''))}" x="${(S - c.width) >> 1}" y="${S - c.height - 1}" width="${c.width}" height="${c.height}" style="image-rendering:pixelated"/></svg>`;
+export const svg = (t: UnitaId, a = '#cc9988', b = '#ffffff', dim = 64, liv = 0) => inSvg(disegno(t, a, b, liv), t + a + b + (liv ? '+' : ''), dim);
+/** La squadra dei bambini, con la barella del caratello. */
+export const bimbi = (a: string, b: string) => { const k = 'caratello' + a + b; let c = memo.get(k); if (!c) memo.set(k, (c = caratelloCorsa(a, b))); return c; };
+export const caratello = (a: string, b: string, dim = 64) => inSvg(bimbi(a, b), 'caratello' + a + b, dim);
+function inSvg(c: HTMLCanvasElement, chiave: string, dim: number): string {
+  const S = Math.max(30, c.width, c.height); return `<svg viewBox="0 0 ${S} ${S}" width="${dim}" height="${dim}" aria-hidden="true"><ellipse cx="${S / 2}" cy="${S - 2}" rx="${c.width * .4}" ry="2" fill="#2b1a2644"/><image href="${comeImg(c, chiave)}" x="${(S - c.width) >> 1}" y="${S - c.height - 1}" width="${c.width}" height="${c.height}" style="image-rendering:pixelated"/></svg>`;
 }
 /** Stemma di una contrada, dai suoi due colori. */
 export function stemma(a: string, b: string, dim = 40): string {

@@ -112,6 +112,8 @@ export function recluta(g: Partita, p: number, i: number, t: UnitaId): boolean {
   g.gioc[p].euro -= prezzo(g, p, t); const u = nuova(g, t); u.mossa = true; g.terr[i].u.push(u); return true;
 }
 /** Truppa base con abbastanza battaglie alle spalle e ancora senza grado. */
+/** Il Bigonzo coi portatori di fuori ha un nome suo. */
+export const nomeUnita = (u: Unita) => (u.t === 'bigonzo' && u.liv ? tr`Bigonzo dei forestieri` : UNITA[u.t].nome);
 export const pronta = (u: Unita) => BASE.includes(u.t) && !u.liv && (u.esp ?? 0) >= R.esperienza;
 export const prezzoGrado = (t: UnitaId) => Math.round(UNITA[t].costo * R.promozione / 5) * 5;
 /** Fa salire di grado una truppa: vita e attacco in più, subito. Non costa la mossa. */
@@ -222,7 +224,7 @@ export const persona = (g: Partita, p: number) => (g.umani ? g.umani.includes(p)
 function incassa(g: Partita, p: number) { const G = g.gioc[p]; G.incasso = rendita(g, p) - vitto(g, p); G.euro = Math.max(0, G.euro + G.incasso); }
 export function iniziaTurno(g: Partita): { aste: UnitaId[] } {
   g.turno++; g.evento = g.turno === 1 ? null : g.prossimo;
-  const f = (n: number): EventoId | null => (giorno(g, n) === R.provaccia ? 'provaccia' : giorno(g, n) === R.corsa ? 'corsa' : g.modo === 'palio' && n > R.turni ? null : caso(g) < .36 ? scegli(g, eventiCasuali) : null);
+  const f = (n: number): EventoId | null => (giorno(g, n) === R.provaccia ? 'provaccia' : giorno(g, n) === R.corteo ? 'corteo' : giorno(g, n) === R.corsa ? 'corsa' : giorno(g, n) === R.caratello ? 'caratello' : g.modo === 'palio' && n > R.turni ? null : caso(g) < .36 ? scegli(g, eventiCasuali) : null);
   g.prossimo = f(g.turno + 1); if (g.evento === 'provaccia') for (const x of g.gioc) x.tempo = 0;
   if (g.modo !== 'palio' && g.turno > 18 && g.turno % 4 === 0) { const l = EROI.filter(e => !g.terr.some(t => t.u.some(u => u.t === e))); if (l.length) g.asteAl.push([g.turno, scegli(g, l)]); }
   // prima incassano tutti, poi l'evento e le aste: chi offre sa già quanto ha
@@ -292,15 +294,21 @@ export function postoPer(g: Partita, p: number, t: UnitaId): number {
   const casa = T(CONTRADE[p].casa), l = [casa, ...miei(g, p)]; return l.find(i => g.terr[i].di === p && posti(g.terr[i].u) + UNITA[t].posti <= R.postiMax) ?? -1;
 }
 export const bigonzo = (g: Partita, p: number) => g.terr.flatMap(t => (t.di === p ? t.u : [])).find(u => u.t === 'bigonzo');
-export function tempoComputer(g: Partita, p: number): number { const b = bigonzo(g, p); return b ? +(10.6 - 2 * (b.h / vitaDi(b)) + caso(g) * 2.2 - { facile: -.8, normale: 0, difficile: .7 }[g.diff]).toFixed(2) : 0; }
+/** Chi è al via oggi: al Caratello corrono tutti, alla Corsa solo chi ha un Bigonzo. */
+export const corre = (g: Partita, p: number) => !g.gioc[p].fuori && (g.evento === 'caratello' || !!bigonzo(g, p));
+export function tempoComputer(g: Partita, p: number): number { const b = bigonzo(g, p), bimbi = g.evento === 'caratello'; return b || bimbi ? +(10.6 - 2 * (bimbi ? 1 : b!.h / vitaDi(b!)) + caso(g) * 2.2 - { facile: -.8, normale: 0, difficile: .7 }[g.diff]).toFixed(2) : 0; }
 function accoppia(g: Partita) {
   const l = g.gioc.map((x, p) => ({ p, t: bigonzo(g, p) && !x.fuori ? x.tempo || tempoComputer(g, p) : 0 })).filter(x => x.t > 0).sort((a, b) => a.t - b.t);
   for (const x of l) g.gioc[x.p].tempo = x.t; g.coppie = []; for (let i = 0; i < l.length; i += 2) g.coppie.push(l.slice(i, i + 2).map(x => x.p));
   if (l.length) nota(g, tr`Tempi della Provaccia: ${l.map(x => CONTRADE[x.p].nome + ' ' + x.t.toFixed(2) + '"').join(', ')}.`);
 }
-/** Corre una sfida del Palio. tempoMio serve solo se partecipa chi gioca. */
+/** Dà il premio della sfida di oggi e lo scrive nelle notizie. */
+export function premia(g: Partita, v: number, solo = false) {
+  const bimbi = g.evento === 'caratello', n = (bimbi ? R.premioCaratello : R.premioCorsa) / (solo ? 2 : 1), c = CONTRADE[v].nome; g.gioc[v].euro += n;
+  nota(g, bimbi ? (solo ? tr`Al Caratello ${c} corre da sola e guadagna ${n} €.` : tr`${c} vince la sfida del Caratello e guadagna ${n} €.`) : solo ? tr`${c} corre da sola, che tristezza, e guadagna ${n} €.` : tr`${c} vince la sfida della Corsa e guadagna ${n} €.`, v);
+}
+/** Corre una sfida tra computer. Se alla fine c'è uno solo in coppia, corre da solo per mezzo premio. */
 export function corri(g: Partita, coppia: number[], tempoMio?: number): number {
-  const l = coppia.filter(p => bigonzo(g, p) && !g.gioc[p].fuori); if (!l.length) return -1;
-  const v = l.map(p => ({ p, t: p === g.io && tempoMio !== undefined ? tempoMio : tempoComputer(g, p) })).sort((a, b) => a.t - b.t)[0].p, premio = coppia.length > 1 ? R.premioCorsa : R.premioCorsa / 2;
-  g.gioc[v].euro += premio; nota(g, coppia.length > 1 ? tr`${CONTRADE[v].nome} vince la sfida della Corsa e guadagna ${premio} €.` : tr`${CONTRADE[v].nome} corre da sola, che tristezza, e guadagna ${premio} €.`, v); return v;
+  const l = coppia.filter(p => corre(g, p)); if (!l.length) return -1;
+  const v = l.map(p => ({ p, t: p === g.io && tempoMio !== undefined ? tempoMio : tempoComputer(g, p) })).sort((a, b) => a.t - b.t)[0].p; premia(g, v, coppia.length < 2); return v;
 }

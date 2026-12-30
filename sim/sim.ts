@@ -6,7 +6,7 @@ export function partita(seme: number): Partita {
   const g = nuovaPartita(-1, 'normale', seme);
   while (!g.finita) {
     const { aste } = iniziaTurno(g); for (const e of aste) chiudiAsta(g, e, g.gioc.map((_, p) => offertaIA(g, p)));
-    if (g.evento === 'corsa') for (const c of g.coppie) corri(g, c);
+    if (g.evento === 'corsa' || g.evento === 'caratello') for (const c of g.coppie) corri(g, c);
     for (const p of [0, 1, 2, 3, 4, 5].map(p => ({ p, k: Math.random() })).sort((a, b) => a.k - b.k).map(x => x.p)) { if (g.gioc[p].fuori) continue; iniziaGiocatore(g, p); for (const _ of turnoIA(g, p)) void _; }
     chiudiTurno(g);
   }

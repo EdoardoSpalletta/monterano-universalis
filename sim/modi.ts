@@ -11,7 +11,7 @@ const durata: number[] = [], vinte = CONTRADE.map(() => 0), come: Record<string,
 for (let n = 0; n < N; n++) {
   const g = nuovaPartita(-1, 'normale', S + giro * 1000003 + n * 7919, modo);
   while (!g.finita && g.turno < MAX) {
-    const { aste } = iniziaTurno(g); for (const e of aste) chiudiAsta(g, e, g.gioc.map((_, p) => offertaIA(g, p))); if (g.evento === 'corsa') for (const c of g.coppie) corri(g, c);
+    const { aste } = iniziaTurno(g); for (const e of aste) chiudiAsta(g, e, g.gioc.map((_, p) => offertaIA(g, p))); if (g.evento === 'corsa' || g.evento === 'caratello') for (const c of g.coppie) corri(g, c);
     for (const p of CONTRADE.map((_, p) => ({ p, k: Math.random() })).sort((a, b) => a.k - b.k).map(x => x.p)) if (!g.gioc[p].fuori) { iniziaGiocatore(g, p); for (const _ of turnoIA(g, p)) void _; }
     chiudiTurno(g); if (g.turno % 20 === 0) (vivi[g.turno] ??= []).push(g.gioc.filter((x, p) => !x.fuori && miei(g, p).length).length);
   }

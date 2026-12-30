@@ -2,7 +2,7 @@ import { CONTRADE, TERRITORI, UNITA } from '../core/dati.ts';
 import { posti, vitaDi } from '../core/battaglia.ts';
 import CASELLE from '../core/caselle.json' with { type: 'json' };
 import { SPECIALI, VICINI, èCasa, type Partita } from '../core/gioco.ts';
-import { disegno, K, passoMappa, tono, tela } from './sprite.ts'; import { meraviglia } from './figure.ts'; import { alberoF, bancoF, bottegaF, campanileF, casaF, fontanaF, granoF, municipioF, olmoF, pollaF, sassoF } from './dettagli.ts'; import { convento, diosilla, eremo, sanBonaventura, madonnella, santEgidio } from './luoghi.ts';
+import { disegno, K, passoMappa, tono, tela } from './sprite.ts'; import { meraviglia } from './figure.ts'; import { alberoF, bancoF, bottegaF, campanileF, casaF, fontanaF, granoF, municipioF, olmoF, pollaF, sassoF } from './dettagli.ts'; import { convento, diosilla, eremo, sanBonaventura, madonnella, santEgidio, castelletto } from './luoghi.ts';
 /** Quanti pixel veri per ogni pixel della mappa: 2 = terreno, case e alberi col doppio del dettaglio. */
 const Q = 2, f2 = (v: number) => Math.round(v * Q) / Q;
 const S = 16, C0 = CASELLE.c as number[][];
@@ -22,7 +22,7 @@ const PIAZZA = TERRITORI.findIndex(t => t.nome === 'Piazza del Campo'), MUNICIPI
 /** Le Olmate: le truppe a sinistra, il viale libero a destra. */
 const OLMATE = TERRITORI.findIndex(t => t.nome === 'Le Olmate'); CENTRO[OLMATE] = casella(59, 17);
 const T_ = (n: string) => TERRITORI.findIndex(t => t.nome === n), EREMO = T_('Eremo'), CONVENTO = T_('Il Convento'), MVIRGINIO = T_('Montevirginio'), ROVINE = T_('Rovine di Monterano'), SOLFATARA = T_('Solfatara'), VALLE = T_('Valle del Mignone'), MADONNELLA = T_('Madonnella');
-CENTRO[EREMO] = casella(44, 24); CENTRO[CONVENTO] = casella(57, 13); CENTRO[MVIRGINIO] = casella(58, 22); CENTRO[ROVINE] = casella(12, 39); CENTRO[T_('Palazzo Altieri')] = casella(63, 7); CENTRO[SOLFATARA] = casella(17, 45); CENTRO[MADONNELLA] = casella(13, 60);
+CENTRO[EREMO] = casella(44, 24); CENTRO[CONVENTO] = casella(57, 13); CENTRO[MVIRGINIO] = casella(58, 22); CENTRO[ROVINE] = casella(12, 39); CENTRO[T_('Palazzo Altieri')] = casella(63, 7); CENTRO[SOLFATARA] = casella(17, 45); CENTRO[MADONNELLA] = casella(13, 60); CENTRO[T_('Ghetto')] = [CENTRO[T_('Ghetto')][0], CENTRO[T_('Ghetto')][1] - 1];
 const PX = CENTRO.map(([x, y], t) => [x * S + (t === PIAZZA ? 14 : t === OLMATE ? 13 : 8), y * S + 13] as [number, number]);
 /** Curva morbida per i punti dati (in caselle), un punto ogni pochi pixel. */
 const curva = (l: number[][]) => { const p = l.map(qui), o: [number, number][] = []; for (let i = 0; i < p.length - 1; i++) { const [a, b, c, d] = [p[i - 1] ?? p[i], p[i], p[i + 1], p[i + 2] ?? p[i + 1]], n = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * S / 2); for (let k = 0; k < n; k++) { const t = k / n, f = (q: number) => .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t ** 3); o.push([f(0) * S, f(1) * S]); } } return o; };
@@ -33,6 +33,8 @@ const POGGIACCIO = TERRITORI.findIndex(t => t.nome === 'Poggiaccio');
 const VIALE = curva([[61.3, 23.8], [61.6, 21.4], [62, 18.6], [62.2, 16], [62.2, 13.4]]);
 /** Il Bicione: scende lungo le case di Canale, fa il salto della Diosilla in basso a destra della Solfatara e gira sotto Monterano fino al Mignone. */
 const BICIONE = [curva([[19.6, 34], [18.4, 35], [18, 37], [18.8, 39.4], [20, 41.6], [20, 44], [21, 46], [22.8, 47.2], [23.6, 48.6]]), curva([[23.4, 50.9], [21.4, 51.3], [18.8, 50.6], [16, 49.5], [13.6, 49], [11.4, 48.8], [8.8, 48.2], [7.4, 46.2], [6.6, 44.2], [5, 42.4], [4.2, 41.6]])];
+/** Quale versione del castelletto del Ghetto si vede. */
+export let GHETTO = 4;
 /** I posti veri disegnati sulla mappa: centro e base in pixel, misure dello sprite. */
 type Posto = { t: number; x: number; y: number; w: number; h: number; f: (casa?: [string, string]) => HTMLCanvasElement };
 const POSTI_VERI: Posto[] = [
@@ -41,6 +43,7 @@ const POSTI_VERI: Posto[] = [
   { t: ROVINE, x: fx(11.9) * S, y: fy(47.4) * S, w: 66, h: 56, f: () => pezzo('bonaventura', sanBonaventura) },
   { t: CONVENTO, x: fx(62.6) * S, y: fy(13.4) * S, w: 74, h: 54, f: () => pezzo('convento', convento) },
   { t: SOLFATARA, x: fx(23.6) * S, y: fy(51.2) * S, w: 62, h: 52, f: () => pezzo('diosilla', diosilla) },
+  { t: T_('Ghetto'), x: PX[T_('Ghetto')][0] + 3, y: PX[T_('Ghetto')][1] + 83, w: 66, h: 60, f: () => pezzo('castelletto' + GHETTO, castelletto(GHETTO)) },
   { t: MADONNELLA, x: fx(17.9) * S, y: fy(63.9) * S, w: 60, h: 52, f: () => pezzo('madonnella', madonnella) }];
 /** Vero se un oggetto con la base in questa casella finirebbe sopra o sotto uno dei posti veri. */
 const occupata = (i: number, j: number, m = 8) => { const X = i * S + 8, Y = j * S + 11; return POSTI_VERI.some(p => Math.abs(X - p.x) < p.w / 2 + m && Y > p.y - p.h + 6 && Y < p.y + 26); };

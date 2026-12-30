@@ -54,6 +54,21 @@ export const bigonzoCorsa = (a: string, b: string, forestieri = false) => tela(6
   om(0, 23, false, 1, 0); om(49, 23, false, 0, 1); r(0, 31, 60, 2, '#e0ae66'); r(0, 33, 60, 1, '#94632f'); r(7, 30, 3, 3, forestieri ? '#7a4a2e' : PELLE); r(56, 30, 3, 3, forestieri ? '#b87a4c' : PELLE);
 });
 
+/** La squadra del Caratello: quattro bambini, una barella leggera e una botticella sdraiata. */
+export const caratelloCorsa = (a: string, b: string) => tela(58, 34, (r, e) => {
+  const H = ['#5a3520', '#e0b04a', '#2b1a26', '#b8602f'], P = [PELLE, tono(PELLE, .18), '#b87a4c', tono(PELLE, .08)];
+  const bimbo = (x: number, y: number, dietro: boolean, passo: number, chi: number) => {
+    const k = dietro ? -.18 : 0, c = tono(a, k), p = tono(P[chi], k * .6), h = tono(H[chi], k), cz = tono(['#4d5a80', '#7a5a8a', '#5a6a4a', '#4d5a80'][chi], k);
+    r(x + 1, y + 12, 3, passo ? 4 : 2, cz); r(x + 5, y + 12, 3, passo ? 2 : 4, cz); r(x + (passo ? 0 : -1), y + (passo ? 16 : 14), 4, 2, '#fff6e4'); r(x + 5, y + (passo ? 14 : 16), 4, 2, '#fff6e4');
+    r(x + 1, y + 7, 7, 6, c); r(x + 1, y + 7, 6, 1, tono(c, .3)); r(x + 1, y + 11, 7, 1, tono(b, k)); r(x + 7, y + 8, 2, 3, p);
+    e(x + 5, y + 4, 4.500, 4, p); e(x + 4, y + 2, 4.500, 2.500, h); r(x, y + 2, 2, 4, h); if (chi === 1) { r(x - 2, y + 3, 2, 6, h); r(x - 1, y + 3, 1, 1, b); } if (chi === 3) { r(x + 1, y - 2, 2, 2, h); r(x + 5, y - 2, 2, 1, h); }
+    r(x + 1, y + 3, 8, 1, tono(b, k)); r(x + 5, y + 5, 1, 1, K); r(x + 8, y + 5, 1, 1, K); r(x + 6, y + 7, 2, 1, '#a33c2c'); r(x + 4, y + 6, 1, 1, '#ee8f80');
+  };
+  bimbo(6, 9, true, 0, 3); bimbo(39, 9, true, 1, 2); r(6, 17, 46, 1, '#b07c3c');
+  for (let i = 0; i < 20; i++) { const g = Math.round(Math.abs(i - 9.5) / 4.2); r(19 + i, 6 + g, 1, 12 - 2 * g, '#b9763a'); for (let j = 0; j < 12 - 2 * g; j++) if (j % 3 === 2) r(19 + i, 6 + g + j, 1, 1, '#96562c'); r(19 + i, 6 + g, 1, 1, '#e8b066'); r(19 + i, 16 - g, 1, 2, '#7c4828'); } for (const x of [22, 34]) { r(x, 6, 2, 12, a === '#ffffff' ? b : a); r(x, 6, 2, 1, tono(a === '#ffffff' ? b : a, .5)); } r(28, 5, 2, 2, '#7a4a2c');
+  bimbo(1, 13, false, 1, 0); bimbo(44, 13, false, 0, 1); r(3, 21, 52, 2, '#e0ae66'); r(3, 22, 52, 1, '#94632f'); r(8, 20, 2, 3, PELLE); r(51, 20, 2, 3, PELLE);
+});
+
 /* ---------- le meraviglie ---------- */
 export type Luogo = 'rovine' | 'caldara' | 'altieri';
 const rnd = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };

@@ -47,7 +47,7 @@ for (let n = 0; n < N; n++) {
   while (!g.finita) {
     const pr = new Map(g.terr.flatMap(t => t.u).map(u => [u.id, 1])); const { aste } = iniziaTurno(g); censisci('gratis');
     for (const e of aste) { const eu = g.gioc.map(x => x.euro), v = chiudiAsta(g, e, g.gioc.map((_, p) => offertaIA(g, p))); censisci('comprate', (_t, p) => eu[p] - g.gioc[p].euro); void v; }
-    if (g.evento === 'corsa') for (const c of g.coppie) { const v = corri(g, c); if (v >= 0) F[v].corse++; } void pr;
+    if (g.evento === 'corsa' || g.evento === 'caratello') for (const c of g.coppie) { const v = corri(g, c); if (v >= 0) F[v].corse++; } void pr;
     for (const p of P6.map(p => ({ p, k: Math.random() })).sort((a, b) => a.k - b.k).map(x => x.p)) {
       if (g.gioc[p].fuori) continue; const X = F[p], altri = g.terr.map(t => (t.di !== p ? t.u.map(u => [u.id, u.h, u.t] as const) : []));
       X.cassa += CONTRADE[p].cassa + (p === 3 ? 5 : 0); X.vitto += vitto(g, p); for (const i of miei(g, p)) { const e = RENDITA[g.terr[i].tipo] + (TERRITORI[i].speciale === 'altieri' ? 20 : 0); X.rendita += e; T[i].resa += e; if (g.terr[i].sagra) { const s = incassoSagra(g, p, i); X.sagre += s; T[i].resa += s; } }

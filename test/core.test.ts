@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../src/core/dati.ts';
 import { battaglia, dopoRound, posti, probabilita, vitaDi, type Unita } from '../src/core/battaglia.ts';
-import { opzioni, aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, promuovi, pronta, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
+import { corri, opzioni, aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, promuovi, pronta, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
 import { turnoIA } from '../src/core/ia.ts'; import { rispondi, type EventoId } from '../src/core/eventi.ts';
 import CASELLE from '../src/core/caselle.json' with { type: 'json' };
 let n = 1; const U = (t: UnitaId): Unita => ({ id: n++, t, h: UNITA[t].vita, ferma: 0, mossa: false }), L = (...t: UnitaId[]) => t.map(U), r = Math.random;
@@ -139,3 +139,11 @@ test('Corsa: il Bigonzo si muove due volte, e solo quel giorno', () => {
   assert.ok(muovi(g, i, a, [B.id])); assert.ok(puòMuovere(B)); assert.ok(muovi(g, a, i, [B.id])); assert.ok(!puòMuovere(B));
 });
 test('Le Rovine rendono 50 €', () => { const g = avvio(0), r = T('Rovine di Monterano'), prima = rendita(g, 0); g.terr[r].di = 0; assert.equal(rendita(g, 0), prima + 50); });
+test('Corteo al turno 9 e Caratello al turno 11: paga i costumi, corrono tutti', () => {
+  const g = nuovaPartita(-1, 'normale', 5); while (g.turno < 8) { iniziaTurno(g); chiudiTurno(g); }
+  const prima = g.gioc.map(x => x.euro); iniziaTurno(g); assert.equal(g.evento, 'corteo');
+  g.gioc.forEach((x, p) => { const n = new Set(g.terr.flatMap(t => (t.di === p ? t.u.map(u => u.t) : []))).size; assert.equal(x.euro, Math.max(0, prima[p] + x.incasso!) + n * REGOLE.figurante); });
+  chiudiTurno(g); iniziaTurno(g); assert.equal(g.evento, 'corsa'); chiudiTurno(g); iniziaTurno(g); assert.equal(g.evento, 'caratello');
+  assert.deepEqual(g.coppie.flat().sort(), [0, 1, 2, 3, 4, 5]); const e = g.gioc.reduce((s, x) => s + x.euro, 0); for (const c of g.coppie) assert.ok(c.includes(corri(g, c)));
+  assert.equal(g.gioc.reduce((s, x) => s + x.euro, 0), e + 3 * REGOLE.premioCaratello);
+});

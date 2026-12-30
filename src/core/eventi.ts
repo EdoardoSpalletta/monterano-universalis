@@ -1,17 +1,20 @@
 import { CONTRADE, REGOLE, TERRITORI, UNITA } from './dati.ts';
 import { tr } from '../lingue/testi.ts';
 import { bigonzo, caso, miei, nuova, scegli, T, VICINI, type Partita } from './gioco.ts'; import { posti, vitaDi } from './battaglia.ts';
-export type EventoId = 'provaccia' | 'corsa' | 'riarto' | 'birra' | 'attrezzi' | 'orgoglio' | 'zanzare' | 'consiglio' | 'fl3' | 'gita' | 'cinghiali' | 'nonna' | 'tombola' | 'set' | 'parcheggio' | 'bando' | 'sensounico' | 'cacciarella' | 'pizzeria' | 'cantine' | 'autovelox' | 'comitato' | 'forestieri';
+export type EventoId = 'provaccia' | 'corteo' | 'corsa' | 'caratello' | 'riarto' | 'birra' | 'attrezzi' | 'orgoglio' | 'zanzare' | 'consiglio' | 'fl3' | 'gita' | 'cinghiali' | 'nonna' | 'tombola' | 'set' | 'parcheggio' | 'bando' | 'sensounico' | 'cacciarella' | 'pizzeria' | 'cantine' | 'autovelox' | 'comitato' | 'forestieri';
 /** Una delle due risposte di un evento con scelta. puo: falso se non se la può permettere. fai: applica e racconta com'è andata. ia: se il computer la preferisce. */
 export interface Scelta { testo: string; /** Quando il testo dipende da chi legge. */ dice?: (g: Partita, p: number) => string; puo?: (g: Partita, p: number) => boolean; fai: (g: Partita, p: number) => string; ia?: (g: Partita, p: number) => boolean }
-interface Evento { nome: string; testo: string; effetto?: (g: Partita) => void; /** Quello che cambia da una volta all'altra. */ dettaglio?: (g: Partita) => string; scelte?: [Scelta, Scelta] }
+interface Evento { nome: string; testo: string; effetto?: (g: Partita) => void; /** Quello che cambia da una volta all'altra. */ dettaglio?: (g: Partita) => string; /** Quello che riguarda solo chi legge: nelle notizie non va. */ mio?: (g: Partita) => string; scelte?: [Scelta, Scelta] }
 const paga = (g: Partita, p: number, n: number) => { const q = Math.min(n, g.gioc[p].euro); g.gioc[p].euro -= q; return q; }, casaDi = (p: number) => T(CONTRADE[p].casa);
 const ognuno = (g: Partita, f: (p: number) => void) => g.gioc.forEach((x, p) => { if (!x.fuori) f(p); });
 /** Le strade dove può nascere un senso unico: almeno un lato in paese, e nessun cartello già messo tra i due. */
 const stradeLibere = (g: Partita) => VICINI.flatMap((l, a) => l.map(b => [a, b] as [number, number])).filter(([a, b]) => [a, b].some(i => g.terr[i].tipo === 'commerciale' || g.terr[i].tipo === 'urbanizzato') && !g.sensi?.some(s => s.includes(a) && s.includes(b)));
+const costumi = (g: Partita, p: number) => new Set(miei(g, p).flatMap(i => g.terr[i].u.map(u => u.t))).size;
 export const EVENTI: Record<EventoId, Evento> = {
   provaccia: { nome: 'Provaccia', testo: 'Le contrade si preparano, Bigonzo in offerta a ' + REGOLE.bigonzoProvaccia + ' €. A fine turno si corre, e il tempo decide gli accoppiamenti della gara. Senza Bigonzo si guarda e basta.' },
   corsa: { nome: 'Corsa del Bigonzo', testo: 'Il paese è in festa: attaccano solo i Bigonzi, e colpiscono due nemici a round.' },
+  corteo: { nome: 'Corteo storico', testo: 'Trecento figuranti in costume e tamburi fino a sera. Ogni contrada guadagna ' + REGOLE.figurante + ' € per ogni tipo diverso di truppa che fa sfilare.', effetto: g => ognuno(g, p => { g.gioc[p].euro += costumi(g, p) * REGOLE.figurante; }), mio: g => tr`Tu ne hai ${costumi(g, g.io)}: +${costumi(g, g.io) * REGOLE.figurante} €.` },
+  caratello: { nome: 'Corsa del Caratello', testo: 'È la Corsa dei piccoli: la barella è più leggera e la portano quattro bambini del paese. Corrono tutte le contrade, a coppie. Chi vince la sfida guadagna ' + REGOLE.premioCaratello + ' €.', effetto: g => { const l = g.gioc.map((x, p) => ({ p, k: caso(g), via: !x.fuori })).filter(x => x.via).sort((a, b) => a.k - b.k).map(x => x.p); g.coppie = []; for (let i = 0; i < l.length; i += 2) g.coppie.push(l.slice(i, i + 2)); } },
   riarto: { nome: 'Riarto dei Butteri', testo: 'Tutti a cavallo: Butteri a 25 €.' },
   birra: { nome: 'Sagra della birra', testo: 'Pischelli a 30 €, ma un tiro su dieci finisce sugli amici.' },
   attrezzi: { nome: 'Sconti da Martelli', testo: 'Attrezzi in saldo: Contadini a 25 €.' },
@@ -47,4 +50,4 @@ export const EVENTI: Record<EventoId, Evento> = {
 export const sentenza = (g: Partita): 'accolto' | 'respinto' => (caso(g) < .5 ? 'accolto' : 'respinto');
 /** Applica la risposta k di p all'evento con scelta di questo turno. Se non se la può permettere vale l'altra. */
 export function rispondi(g: Partita, p: number, k: number): string { const s = g.evento && EVENTI[g.evento].scelte; if (!s) return ''; const c = s[k] ?? s[1]; return (c.puo && !c.puo(g, p) ? s[1 - s.indexOf(c)] : c).fai(g, p); }
-export const eventiCasuali = (Object.keys(EVENTI) as EventoId[]).filter(e => e !== 'provaccia' && e !== 'corsa');
+export const eventiCasuali = (Object.keys(EVENTI) as EventoId[]).filter(e => !['provaccia', 'corteo', 'corsa', 'caratello'].includes(e));
