@@ -29,8 +29,9 @@ const MODO: Record<Modo, [string, string]> = { palio: ['Palio', 'Venti turni: vi
 function avviso(x: string, ms = 2600) { const d = document.createElement('div'); d.textContent = x; const a = $('#avviso'); a.append(d); while (a.children.length > 3) a.firstChild!.remove(); setTimeout(() => d.remove(), ms); }
 
 /* ---------- lingua ---------- */
-function cambiaLingua(l: Lingua) { scegliLingua(l); document.documentElement.lang = l; try { localStorage.setItem('mu-lingua', l); } catch { /* vale solo per questa volta */ } document.querySelectorAll<HTMLElement>('[data-t]').forEach(e => (e.textContent = tr(e.dataset.t!))); }
-function linguaSalvata(): Lingua { try { const l = localStorage.getItem('mu-lingua') as Lingua; return LINGUE.includes(l) ? l : 'it'; } catch { return 'it'; } }
+function cambiaLingua(l: Lingua, ricorda = true) { scegliLingua(l); if (ricorda) try { localStorage.setItem('mu-lingua', l); } catch { /* vale solo per questa volta */ } document.querySelectorAll<HTMLElement>('[data-t]').forEach(e => (e.textContent = tr(e.dataset.t!))); }
+/** La lingua scelta nelle Impostazioni; al primo avvio italiano se il telefono è in italiano, altrimenti inglese. */
+function linguaSalvata(): Lingua { try { const l = localStorage.getItem('mu-lingua') as Lingua; if (LINGUE.includes(l)) return l; } catch { /* si va con quella del telefono */ } return /^it\b/i.test(navigator.language || 'it') ? 'it' : 'en'; }
 
 const NOMI: Record<Lingua, string> = { it: 'Italiano', en: 'English' };
 /** Lingua e suoni. Ogni lingua ha nome scritto e bandiera, così si trova anche senza capire il resto. Si apre dal titolo e da Notizie. */
@@ -50,8 +51,8 @@ const scriviVersione = () => { const e = document.getElementById('versione'); if
 const mostraApk = () => { const d = document.querySelector('#titolo .dentro'); if (!d || !nuovoApk || document.getElementById('nuovoapk')) return; const a = document.createElement('a'); a.id = 'nuovoapk'; a.className = 'si'; a.href = nuovoApk.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = tr`Installa la versione ${nuovoApk.v}`; d.children[0].after(a); };
 function titolo() {
   $('#gioco').hidden = true; const t = $('#titolo'); t.hidden = false; const s = leggi(); let diff: Difficolta = 'normale', modo: Modo = 'palio';
-  t.innerHTML = `<div class="scena" style="background-image:${scenaTitolo()}"></div><button id="opzioni" aria-label="${tr`Impostazioni`}">${INGRANAGGIO}</button>
-    <div class="dentro"><div><h1>Monterano Universalis</h1><p class="sotto">Age of Bigonzo</p><p>${tr`Sei contrade, un paese, troppo vino. Prendi territori, fai sagre e porta il Bigonzo alla vittoria.`}</p></div>
+  t.innerHTML = `<div class="scena" style="background-image:${scenaTitolo()}"></div>
+    <div class="dentro"><div><button id="opzioni" aria-label="${tr`Impostazioni`}">${INGRANAGGIO}</button><h1>Monterano Universalis</h1><p class="sotto">Age of Bigonzo</p><p>${tr`Sei contrade, un paese, troppo vino. Prendi territori, fai sagre e porta il Bigonzo alla vittoria.`}</p></div>
     ${s ? `<div class="salvata"><button class="si" id="continua">${tr`Continua con ${CONTRADE[s.io].nome}, turno ${s.turno}`}</button><button id="cestino" aria-label="${tr`Cancella la partita salvata`}">${CESTINO}</button></div>` : ''}<button id="insieme">${tr`Gioca insieme`}</button><div><h2>${tr`Modalità`}</h2><div class="fila modi">${MODI.map(d => `<button data-m="${d}" aria-pressed="${d === modo}">${tr(MODO[d][0])}</button>`).join('')}</div><p id="modo" class="nota">${tr(MODO[modo][1])}</p></div><h2>${tr`Scegli la contrada`}</h2>
     <div class="contrade">${CONTRADE.map((c, i) => `<button data-c="${i}">${stemma(...c.colori, 46)}<b>${c.nome}</b><small>${c.bonus}. ${UNITA[c.speciale].nome}.</small></button>`).join('')}</div>
     <div><p style="margin-bottom:6px">${tr`Avversari`}</p><div class="fila">${(['facile', 'normale', 'difficile'] as Difficolta[]).map(d => `<button data-d="${d}" aria-pressed="${d === diff}">${tr(d[0].toUpperCase() + d.slice(1))}</button>`).join('')}</div></div>
@@ -259,7 +260,7 @@ $('#notizie').onclick = async () => {
   const r = await finestra(`<h2>${tr`Notizie dal paese`}</h2><div class="notizie">${[...g.cronaca].reverse().slice(0, 40).map(c => `<div><span>${tr`Turno ${c.t}`}</span><p></p></div>`).join('') || `<p>${tr`Ancora niente. Strano.`}</p>`}</div><div class="fila"><button data-r="opz">${tr`Impostazioni`}</button><button data-r="esci">Menu</button><button class="si" data-r="ok">${tr`Chiudi`}</button></div>`, '', m => { const l = [...g.cronaca].reverse(); m.querySelectorAll('.notizie p').forEach((x, i) => { if (l[i]) x.textContent = l[i].x; }); });
   if (r === 'opz') { await impostazioni(); mappa.disegna(); const s = $('#foglio').scrollTop; disegna(); $('#foglio').scrollTop = s; } if (r === 'esci' && insieme) { const q = await finestra(`<h2>${tr`Lasci la partita?`}</h2><p>${insieme.ospito ? tr`Sei tu che ospiti: si ferma per tutti. Potrai riprenderla da Gioca insieme.` : tr`Al tuo posto giocherà il computer. Puoi rientrare quando vuoi con lo stesso nome.`}</p><div class="fila"><button data-r="no">${tr`Resto`}</button><button class="si" data-r="si">${tr`Esci`}</button></div>`); if (q === 'si') { insieme?.esci(); insieme = null; aspetto = ''; titolo(); } } else if (r === 'esci' && !occupato) titolo();
 };
-cambiaLingua(linguaSalvata()); titolo(); const invito = new URLSearchParams(location.search).get('stanza'); if (invito) { history.replaceState(null, '', location.pathname); void apriInsieme(undefined, invito); } else void salaQui().then(q => { if (q?.nome) void apriInsieme(q); });
+cambiaLingua(linguaSalvata(), false); titolo(); const invito = new URLSearchParams(location.search).get('stanza'); if (invito) { history.replaceState(null, '', location.pathname); void apriInsieme(undefined, invito); } else void salaQui().then(q => { if (q?.nome) void apriInsieme(q); });
 const nelMenu = () => !$('#titolo').hidden && !!$('#velo').hidden; avviaWeb(nelMenu); tastiera(() => mappa); tastoIndietro();
 void avviaAggiornamenti({
   libero: nelMenu, stato: t => { statoVersione = t; scriviVersione(); }, apk: (v, url) => { nuovoApk = { v, url }; mostraApk(); },

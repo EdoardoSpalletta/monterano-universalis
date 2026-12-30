@@ -22,7 +22,7 @@ button[aria-disabled=true]{filter:grayscale(.75);opacity:.6}button[aria-pressed=
 
 #nuovoapk{display:block;text-align:center;text-decoration:none;font-size:26px;line-height:1;padding:14px 10px 16px;border:3px solid var(--k);background:var(--rosso);color:#fff6da;box-shadow:inset 0 3px #ef7f66,inset 0 -4px #7a1a28}
 #versione{position:fixed;right:max(6px,env(safe-area-inset-right));bottom:max(5px,env(safe-area-inset-bottom));z-index:2;font-size:16px;line-height:1;padding:3px 6px;background:var(--carta);color:#6a4a3a;pointer-events:none}
-#opzioni{position:absolute;z-index:3;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));min-height:48px;min-width:48px;padding:5px;display:grid;place-items:center;line-height:0}
+#opzioni{float:right;width:48px;min-height:48px;margin:2px 0 6px 10px;padding:5px;display:grid;place-items:center;line-height:0}
 /* partita */
 #gioco{display:flex;flex-direction:column;background:var(--k)}
 #hud{display:flex;align-items:center;gap:12px;color:var(--oro);padding:6px 14px 8px;min-height:56px;background:var(--legno);border:3px solid var(--k);box-shadow:inset 0 0 0 3px var(--chiaro)}
