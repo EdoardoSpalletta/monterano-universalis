@@ -71,7 +71,7 @@ export function aggiornaSalvataggio(g: Partita): Partita {
 export const renditaDi = (g: Partita, i: number) => { const s = TERRITORI[i].speciale; return RENDITA[g.terr[i].tipo] + (s === 'altieri' ? R.renditaAltieri : s === 'rovine' ? R.renditaRovine : 0); };
 export const cassaDi = (g: Partita, p: number) => (g.modo === 'palio' ? CONTRADE[p].cassa : CONTRADE[p].lunga[g.modo]);
 export function rendita(g: Partita, p: number): number {
-  let e = CONTRADE[p].id === 'centro' ? 5 : 0;
+  let e = 0;
   // nelle partite lunghe la cassa di contrada va a chi tiene la casa; nel Palio resta sempre al suo proprietario
   if (g.modo === 'palio') e += cassaDi(g, p); else CONTRADE.forEach((c, k) => { if (g.terr[T(c.casa)].di === p) e += k === p ? cassaDi(g, k) : Math.max(R.bottino, cassaDi(g, k)); });
   for (const i of miei(g, p)) e += renditaDi(g, i);
@@ -179,10 +179,17 @@ export const ruggitoFra = (g: Partita, p: number) => Math.max(0, g.gioc[p].ruggi
 /** Chi, tra queste truppe, perde il prossimo turno andando lì: chi entra in una terra selvaggia, tranne Il Verolano. Chi tira resta a casa, a meno che non ci sia nessuno. */
 export const siFerma = (g: Partita, a: number, u: Unita[]) => (g.terr[a].tipo !== 'selvaggio' ? [] : u.filter(x => x.t !== 'verolano' && !(tira(x) && g.terr[a].u.length && g.terr[a].di !== g.io)));
 export const puòMuovere = (u: Unita) => !u.mossa && u.ferma <= 0 && u.t !== 'castello';
+/** I vicoli del Centro: due passi invece di uno, ma solo tra territori propri. Nel bosco vicoli non ce ne sono, e i sensi unici valgono a ogni passo. Per attaccare non servono. */
+export function vicoli(g: Partita, da: number): number[] {
+  const p = g.terr[da].di, r = new Set<number>(), via = (a: number, b: number) => g.terr[b].di === p && !contromano(g, a, b);
+  for (const a of VICINI[da]) if (via(da, a) && g.terr[a].tipo !== 'selvaggio') for (const b of VICINI[a]) if (b !== da && !VICINI[da].includes(b) && via(a, b)) r.add(b);
+  return [...r];
+}
 export function mete(g: Partita, da: number, u: Unita[]): number[] {
   if (!u.length) return []; const v = new Set(VICINI[da]);
   if (u.every(x => x.t === 'aquila')) for (const a of VICINI[da]) for (const b of VICINI[a]) if (b !== da) v.add(b);
   const p = g.terr[da].di;
+  if (p >= 0 && CONTRADE[p].id === 'centro') for (const j of vicoli(g, da)) v.add(j);
   return [...v].filter(j => !contromano(g, da, j) && (g.terr[j].di === p ? posti(g.terr[j].u) + posti(u) <= R.postiMax : !protetta(g, j) && g.evento !== 'pizzeria' && !(g.evento === 'corsa' && !u.every(x => x.t === 'bigonzo'))));
 }
 export function opzioni(g: Partita, p: number, j: number, ordine?: Ordine): Opzioni {

@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../src/core/dati.ts';
 import { battaglia, dopoRound, posti, probabilita, vitaDi, type Unita } from '../src/core/battaglia.ts';
-import { congeda, ruggitoFra, siFerma, corri, opzioni, aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, promuovi, pronta, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
+import { congeda, vicoli, protetta, contromano, ruggitoFra, siFerma, corri, opzioni, aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, promuovi, pronta, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
 import { turnoIA } from '../src/core/ia.ts'; import { EVENTI, rispondi, type EventoId } from '../src/core/eventi.ts';
 import CASELLE from '../src/core/caselle.json' with { type: 'json' };
 let n = 1; const U = (t: UnitaId): Unita => ({ id: n++, t, h: UNITA[t].vita, ferma: 0, mossa: false }), L = (...t: UnitaId[]) => t.map(U), r = Math.random;
@@ -175,4 +175,24 @@ test('terra selvaggia: si sa chi si ferma e perché, e il turno dopo ancora ripa
 test('ruggito delle Rovine: si consuma in mischia, non tirando da lontano, e torna dopo quattro turni', () => {
   const g = avvio(), i = T('Carraiola'), j = VICINI[i].find(k => g.terr[k].di > 0)!; g.turno = 12; g.terr[T('Rovine di Monterano')].di = 0; assert.equal(ruggitoFra(g, 0), 0);
   const p = nuova(g, 'festaiolo'), c = nuova(g, 'contadino'); g.terr[i].u = [p, c]; g.terr[j].u = [nuova(g, 'bigonzo')]; muovi(g, i, j, [p.id]); assert.equal(ruggitoFra(g, 0), 0); muovi(g, i, j, [c.id]); assert.equal(ruggitoFra(g, 0), 4); g.turno = 16; assert.equal(ruggitoFra(g, 0), 0);
+});
+
+test('vicoli del Centro: due passi solo tra i propri territori, mai dal bosco, mai per attaccare, sensi unici compresi', () => {
+  for (let p = 0; p < 6; p++) { const g = avvio(p); g.terr.forEach(t => { t.di = p; t.u = []; t.tipo = 'agricolo'; }); g.sensi = []; const da = T('Corso della Repubblica'), b = nuova(g, 'buttero'); g.terr[da].u = [b];
+    const v = vicoli(g, da), lontano = v[0], ponti = VICINI[da].filter(k => VICINI[k].includes(lontano)); assert.ok(v.length && ponti.length); assert.equal(mete(g, da, [b]).includes(lontano), p === 3, 'solo il Centro'); if (p !== 3) continue;
+    for (const k of ponti) g.terr[k].tipo = 'selvaggio'; assert.ok(!mete(g, da, [b]).includes(lontano), 'non dal bosco'); for (const k of ponti) g.terr[k].tipo = 'agricolo';
+    g.sensi = ponti.map(k => [k, da] as [number, number]); assert.ok(!mete(g, da, [b]).includes(lontano), 'non contromano'); g.sensi = [];
+    for (const k of ponti) g.terr[k].di = 0; assert.ok(!mete(g, da, [b]).includes(lontano), 'non dagli altri'); for (const k of ponti) g.terr[k].di = p;
+    g.turno = 12; g.terr[lontano].di = 0; assert.ok(!mete(g, da, [b]).includes(lontano), 'non per attaccare'); assert.equal(muovi(g, da, lontano, [b.id]), null); g.terr[lontano].di = p;
+    g.terr[lontano].u = Array.from({ length: REGOLE.postiMax }, () => nuova(g, 'contadino')); assert.ok(!mete(g, da, [b]).includes(lontano), 'non se è pieno'); g.terr[lontano].u = [];
+    assert.ok(muovi(g, da, lontano, [b.id])); assert.deepEqual(g.terr[lontano].u, [b]); assert.ok(!puòMuovere(b), 'una mossa sola');
+  }
+});
+test('Aquila: con i vicoli vola esattamente come prima, e in compagnia non vola', () => {
+  let casi = 0; for (let s = 0; s < 60; s++) { const g = nuovaPartita(3, 'normale', s); g.turno = 1 + s % 20; g.evento = ([null, 'pizzeria', 'corsa'] as const)[s % 3]; let z = s * 97 + 1; const q = (n: number) => (z = (z * 48271) % 2147483647) % n;
+    g.terr.forEach(t => { t.di = q(3) ? 3 : q(7) - 1; t.u = t.u.slice(0, q(4)); }); g.sensi = [0, 1, 2].map(() => { const a = q(VICINI.length); return [a, VICINI[a][q(VICINI[a].length)]] as [number, number]; });
+    for (const [da, t] of g.terr.entries()) if (t.di === 3) { const a = nuova(g, 'aquila'), c = nuova(g, 'contadino'), due = new Set(VICINI[da].flatMap(k => [k, ...VICINI[k]]).filter(k => k !== da)), entra = (j: number, l: Unita[]) => (g.terr[j].di === 3 ? posti(g.terr[j].u) + posti(l) <= REGOLE.postiMax : !protetta(g, j) && !g.evento);
+      const vola = [...due].filter(j => !contromano(g, da, j) && entra(j, [a])); assert.deepEqual([...mete(g, da, [a])].sort(), vola.sort());
+      for (const j of mete(g, da, [a, c])) if (!VICINI[da].includes(j)) assert.ok(g.terr[j].di === 3 && vicoli(g, da).includes(j), 'in compagnia va lontano solo per i vicoli'); casi++; } }
+  assert.ok(casi > 500);
 });

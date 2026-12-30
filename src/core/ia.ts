@@ -79,6 +79,10 @@ export function* turnoIA(g: Partita, p: number, registra = false): Generator<Mos
     if (s) { const m = muovi(g, i, s.j, l.map(u => u.id), s.w < .85 ? 'tieni' : 'carica', registra); if (m) yield m; continue; }
     const tir = liberi.filter(tira); // solo tiro: logora le unità più care
     if (tir.length > 1 && g.evento !== 'corsa') { const j = mete(g, i, tir).filter(k => g.terr[k].di >= 0 && g.terr[k].di !== p && g.terr[k].u.some(u => !BASE.includes(u.t))).sort((a, b) => valore(g, p, b) - valore(g, p, a))[0]; if (j !== undefined) { const m = muovi(g, i, j, tir.map(u => u.id), 'tieni', registra); if (m) yield m; continue; } }
+    if (CONTRADE[p].id === 'centro' && l.length && minaccia(g, p, i) <= 2 && g.evento !== 'corsa') { // per i vicoli si corre dove c'è bisogno, la casa per prima
+      const j = mete(g, i, l).filter(k => g.terr[k].di === p && minaccia(g, p, k) > posti(g.terr[k].u) + 2).sort((a, b) => +èCasa(g, b) - +èCasa(g, a) || (minaccia(g, p, b) - posti(g.terr[b].u)) - (minaccia(g, p, a) - posti(g.terr[a].u)))[0];
+      if (j !== undefined) { const m = muovi(g, i, j, l.map(u => u.id)); if (m) { yield m; continue; } }
+    }
     if (!nemici(g, p, i).length) { // retrovia: avvicina le truppe al fronte
       const D = g.modo === 'dominio' ? passi(g, p) : null, v = mete(g, i, liberi).filter(j => g.terr[j].di === p).sort((a, b) => (D ? D[a] - D[b] : 0) || nemici(g, p, b).length - nemici(g, p, a).length)[0];
       if (v !== undefined && (nemici(g, p, v).length || caso(g) < .5)) { const m = muovi(g, i, v, liberi.map(u => u.id)); if (m) yield m; }

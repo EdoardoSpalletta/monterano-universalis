@@ -352,7 +352,7 @@ export const EN: Record<string, string> = {
   "Pischello": "Lad",
   "Si vince": "Winning",
   "Muovere e attaccare": "Moving and attacking",
-  "Tocca un tuo territorio, poi una zona gialla per attaccare. Per spostarti tocca una zona verde, cioè tua, e poi il bottone Porta qui. Le truppe con il bordo rosso partono, le altre restano: toccale per cambiare. Le reclute si muovono dal turno dopo.": "Tap one of your territories, then a yellow area to attack. To move, tap a green area, meaning your own, then the Bring here button. Units with a red border go, the others stay: tap them to switch. Recruits can move from the next turn.",
+  "Tocca un tuo territorio, poi una zona gialla per attaccare. Per spostarti tocca una zona verde, cioè tua, e poi il bottone Porta qui. Il Centro conosce i vicoli: le sue truppe si spostano anche di due territori, passando solo dai propri e mai da una terra selvaggia; per attaccare devono confinare. Le truppe con il bordo rosso partono, le altre restano: toccale per cambiare. Le reclute si muovono dal turno dopo.": "Tap one of your territories, then a yellow area to attack. To move, tap a green area, meaning your own, then the Bring here button. Centro knows the alleys: its units can also move two territories, passing only through their own and never through a wild land; to attack they must be adjacent. Units with a red border go, the others stay: tap them to switch. Recruits can move from the next turn.",
   "Chi resta fermo si trincera, un gradino a turno fino a {0}. In difesa subisce il {1}, {2} o {3}% di danni in meno. Se si muove o attacca, riparte da zero. Lo scudo sulla truppa dice a che gradino è.": "Units that stay put dig in, one step per turn up to {0}. In defence they take {1}, {2} or {3}% less damage. Moving or attacking resets it. The shield on a unit shows its step.",
   "Tiro a distanza": "Ranged attacks",
   "Ordini di battaglia": "Battle orders",
@@ -729,4 +729,5 @@ export const EN: Record<string, string> = {
   "Se entri a {0}, le truppe saltano il prossimo turno: non c'è una strada e ci mettono un po' a orientarsi. Ripartono da quello dopo, e intanto si difendono.": "If you enter {0}, your troops skip the next turn: there's no road and it takes them a while to get their bearings. They move again the turn after, and defend themselves meanwhile.",
   "Non dirmelo più in questa partita": "Don't tell me again this game",
   "Vado lo stesso": "Go anyway",
+  "Si sposta di due territori tra i suoi": "Moves two territories within its own land",
 };
