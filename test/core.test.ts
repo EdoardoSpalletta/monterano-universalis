@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../src/core/dati.ts';
 import { battaglia, dopoRound, posti, probabilita, vitaDi, type Unita } from '../src/core/battaglia.ts';
-import { corri, opzioni, aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, promuovi, pronta, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
+import { congeda, corri, opzioni, aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, promuovi, pronta, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
 import { turnoIA } from '../src/core/ia.ts'; import { EVENTI, rispondi, type EventoId } from '../src/core/eventi.ts';
 import CASELLE from '../src/core/caselle.json' with { type: 'json' };
 let n = 1; const U = (t: UnitaId): Unita => ({ id: n++, t, h: UNITA[t].vita, ferma: 0, mossa: false }), L = (...t: UnitaId[]) => t.map(U), r = Math.random;
@@ -159,4 +159,11 @@ test('iscrizione in palestra: una truppa base di una contrada diventa esperta gr
   const g = avvio(), euro = () => g.gioc.map(x => x.euro), esperti = () => g.terr.flatMap(t => t.u.filter(u => u.liv).map(u => ({ u, di: t.di }))); assert.equal(esperti().length, 0);
   const prima = euro(); EVENTI.palestra.effetto!(g); assert.deepEqual(euro(), prima); const l = esperti(); assert.equal(l.length, 1); assert.ok(l[0].di >= 0 && l[0].u.t === g.toccato!.t); assert.equal(l[0].u.h, vitaDi(l[0].u));
   for (const t of g.terr) for (const u of t.u) u.liv = 1; EVENTI.palestra.effetto!(g); assert.equal(g.toccato, undefined);
+});
+
+test('mandare a casa le truppe: solo le proprie, solo quelle scelte, senza rimborso', () => {
+  const g = avvio(), i = T('Carraiola'), j = T('Castagno'), n = g.terr[i].u.length, e = g.gioc[0].euro, [a, b] = g.terr[i].u;
+  assert.deepEqual(congeda(g, 0, j, g.terr[j].u.map(u => u.id)), []); assert.ok(g.terr[j].u.length);
+  assert.deepEqual(congeda(g, 0, i, [a.id, b.id, 99999]).map(u => u.id), [a.id, b.id]); assert.equal(g.terr[i].u.length, n - 2); assert.equal(g.gioc[0].euro, e); assert.equal(g.terr[i].di, 0);
+  congeda(g, 0, i, g.terr[i].u.map(u => u.id)); assert.equal(g.terr[i].u.length, 0); assert.equal(g.terr[i].di, 0, 'il territorio resta suo');
 });

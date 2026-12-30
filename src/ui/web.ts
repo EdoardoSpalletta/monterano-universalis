@@ -12,6 +12,7 @@ export function tastoIndietro() {
   (window as { indietro?: () => boolean }).indietro = () => {
     const $ = (q: string) => document.querySelector<HTMLElement>(q);
     if (!$('#velo')!.hidden) { $('#modale [data-r="no"], #modale [data-r="0"], #modale.manuale [data-r="ok"]')?.click(); return true; } // le finestre senza uscita, come una battaglia, restano lì
+    if (!$('#titolo')!.hidden && $('#indietro')) { $('#indietro')!.click(); return true; }
     const c = $('#gioco')!.hidden ? null : $('#chiudi'); c?.click(); return !!c;
   };
 }
@@ -21,6 +22,7 @@ export function tastiera(mappa: () => { sposta: (x: number, y: number) => void }
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase();
     if (!$('#velo')!.hidden) { if ($('#modale .piedi')) return; if (k === 'escape') premi('#modale [data-r="no"], #modale [data-r="0"], #modale.manuale [data-r="ok"]'); else if (k === 'enter' && !(document.activeElement as HTMLElement)?.closest('#modale [data-cap], #modale [data-o], #modale [data-d]')) { e.preventDefault(); ($('#modale button.si') ?? $('#modale [data-r]'))?.click(); } return; }
+    if (k === 'escape' && !$('#titolo')!.hidden) { premi('#indietro'); return; }
     if ($('#gioco')!.hidden || e.repeat && !k.startsWith('arrow')) return; const p = 70, f: Record<string, [number, number]> = { arrowleft: [p, 0], arrowright: [-p, 0], arrowup: [0, p], arrowdown: [0, -p] };
     if (f[k]) { e.preventDefault(); mappa()?.sposta(...f[k]); } else if (k === '+' || k === '=') premi('#piu'); else if (k === '-') premi('#meno'); else if (k === 'f') premi('#fine'); else if (k === 'c') premi('#casa'); else if (k === 'm') premi('#aiuto'); else if (k === 'n') premi('#notizie'); else if (k === 'escape') premi('#chiudi');
   });

@@ -116,6 +116,10 @@ export function recluta(g: Partita, p: number, i: number, t: UnitaId): boolean {
 export const nomeUnita = (u: Unita) => (u.t === 'bigonzo' && u.liv ? tr`Bigonzo dei forestieri` : UNITA[u.t].nome);
 export const pronta = (u: Unita) => BASE.includes(u.t) && !u.liv && (u.esp ?? 0) >= R.esperienza;
 export const prezzoGrado = (t: UnitaId) => Math.round(UNITA[t].costo * R.promozione / 5) * 5;
+/** Manda a casa le truppe scelte: spariscono, senza rimborso. Dice quali. */
+export function congeda(g: Partita, p: number, i: number, ids: number[]): Unita[] {
+  const t = g.terr[i]; if (!t || t.di !== p) return []; const via = t.u.filter(u => ids.includes(u.id)); t.u = t.u.filter(u => !ids.includes(u.id)); return via;
+}
 /** Fa salire di grado una truppa: vita e attacco in più, subito. Non costa la mossa. */
 export function promuovi(g: Partita, p: number, i: number, id: number): boolean {
   const x = g.terr[i], u = x.u.find(y => y.id === id); if (x.di !== p || !u || !pronta(u) || g.gioc[p].euro < prezzoGrado(u.t)) return false;
