@@ -1,7 +1,7 @@
 // Avversari. Un solo cervello, tre caratteri che pesano diversamente le scelte.
 import { BASE, CONTRADE, REGOLE as R, TERRITORI, UNITA, type UnitaId } from './dati.ts';
 import { posti, tira, vitaDi, type Unita } from './battaglia.ts';
-import { vicini } from './torneo.ts'; import { CANTINA, type MigliorieId } from './cantina.ts'; import { stanchi, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, prezzoGrado, previsione, promuovi, migliora, haMig, alCompleto, pronta, puòMuovere, recluta, rendita, renditaDi, scegli, T, turniDi, casaDi, vitto, type Mossa, type Partita } from './gioco.ts';
+import { vicini } from './torneo.ts'; import { CANTINA, type MigliorieId } from './cantina.ts'; import { stanchi, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, prezzoGrado, previsione, promuovi, nota, migliora, haMig, alCompleto, pronta, puòMuovere, recluta, rendita, renditaDi, scegli, T, turniDi, casaDi, vitto, type Mossa, type Partita } from './gioco.ts';
 
 /** Vale la pena portarsi dietro un Oste: esercito grosso, oppure un'unità di quelle care con un po' di scorta. */
 const daOste = (l: Unita[]) => { const c = l.filter(u => u.t !== 'oste'); return c.length >= R.osteEsercito || (c.length > R.osteScorta && c.some(u => !BASE.includes(u.t))); };
@@ -27,7 +27,7 @@ function spese(g: Partita, p: number) {
   if (!alCompleto(g, p, c.speciale) && g.turno > 1 && !perLeone) metti(c.speciale);
   const risparmia = perLeone || vuoleB && !haUnita(g, p, 'bigonzo') && !pericolo && G.euro + 160 >= prezzo(g, p, 'bigonzo');
   if (g.cantina && !risparmia && !pericolo) for (const l of CANTINA.livelli) { // per ora il computer sceglie a caso: serve a misurare quanto vale ogni scelta
-    if (l[0] === 'aero' && !haUnita(g, p, 'bigonzo')) continue; if (g.modo === 'palio' && g.turno > turniDi(g) - 3) continue; migliora(g, p, scegli(g, l) as MigliorieId);
+    if (l[0] === 'aero' && !haUnita(g, p, 'bigonzo')) continue; if (g.modo === 'palio' && g.turno > turniDi(g) - 3) continue; { const x = scegli(g, l) as MigliorieId; if (migliora(g, p, x)) nota(g, `${c.nome} ha una miglioria nuova.`, p); }
   }
   const daParte = !pericolo && !haUnita(g, p, 'bigonzo') && giorno(g) < R.provaccia ? Math.max(0, R.bigonzoProvaccia - 45 * (R.provaccia - giorno(g))) : 0; // qualcosa da parte per la Provaccia
   // l'Oste: uno a turno, a chi ha più ferite da curare. Non con un nemico grosso alla porta, e non a partita quasi finita
