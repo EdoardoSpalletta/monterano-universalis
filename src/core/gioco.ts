@@ -2,7 +2,7 @@
 import { BASE, CONTRADE, EROI, REGOLE as R, RENDITA, TERRITORI, UNITA, type Tipo, type UnitaId } from './dati.ts';
 import { battaglia, posti, tira, vitaDi, probabilita, type Esito, type Opzioni, type Ordine, type Unita } from './battaglia.ts';
 import CASELLE from './caselle.json' with { type: 'json' };
-import { tr } from '../lingue/testi.ts';
+import { tr } from '../lingue/testi.ts'; import { aperto, CASE_TORNEO, TORNEO, vicini } from './torneo.ts';
 import { EVENTI, eventiCasuali, rispondi, type EventoId } from './eventi.ts';
 
 /** Chi confina con chi, dalla mappa disegnata a mano. */
@@ -21,7 +21,7 @@ export type Difficolta = 'facile' | 'normale' | 'difficile';
 export interface StatoTerr { di: number; tipo: Tipo; u: Unita[]; sagra: boolean; riposo: number; vuoto: number }
 export interface Giocatore { euro: number; fuori: boolean; car: Carattere; carica: number; ruggito: number; tempo: number; tris: number; /** Sa già che nelle terre selvagge si perde un turno: non glielo si dice più. */ saSelva?: boolean; /** Quanto ha incassato a inizio turno. */ incasso?: number }
 export interface Partita {
-  v: 1; seme: number; turno: number; io: number; /** Nelle partite insieme: le contrade giocate da persone. */ umani?: number[]; diff: Difficolta; modo: Modo; terr: StatoTerr[]; gioc: Giocatore[]; prossimoId: number;
+  v: 1; /** Torneo dei rioni: la partita del tutorial, sulla mappa piccola. */ torneo?: boolean; seme: number; turno: number; io: number; /** Nelle partite insieme: le contrade giocate da persone. */ umani?: number[]; diff: Difficolta; modo: Modo; terr: StatoTerr[]; gioc: Giocatore[]; prossimoId: number;
   evento: EventoId | null; prossimo: EventoId | null; /** Sensi unici in vigore: si passa solo dal primo territorio al secondo. */ sensi?: [number, number][]; /** Chi ha vinto l'ultimo Bando regionale. */ bando?: number[]; /** A chi è toccato l'ultimo evento che pesca una truppa a caso. */ toccato?: { p: number; i: number; t: UnitaId }; asteAl: [number, UnitaId][]; coppie: number[][]; cronaca: { t: number; x: string; p?: number }[];
   finita: null | { chi: number; come: 'territori' | 'luoghi' | 'solo' | 'umani' };
 }
@@ -56,9 +56,17 @@ export function nuovaPartita(io: number, diff: Difficolta, seme: number, modo: M
   return g;
 }
 
+/** Il torneo dei rioni: sempre la stessa contrada, avversari facili. */
+export function nuovoTorneo(seme: number): Partita {
+  const g = nuovaPartita(TORNEO.contrada, 'facile', seme); g.torneo = true; const eroe = g.asteAl[0][1]; g.asteAl = [[TORNEO.asta, eroe]];
+  g.terr.forEach((t, i) => { t.di = -1; t.u = []; if (!aperto(g, i)) return; if (t.tipo === 'selvaggio') t.tipo = 'agricolo'; for (let k = 0; k < TORNEO.guardia; k++) t.u.push(nuova(g, BASE[(k + i) % 3])); });
+  CASE_TORNEO.forEach((i, p) => { const mia = p === g.io; g.gioc[p].euro = mia ? TORNEO.euroMio : TORNEO.euro; g.terr[i].di = p; g.terr[i].u = Array.from({ length: mia ? TORNEO.truppeMie : TORNEO.truppe }, (_, k) => nuova(g, BASE[k % 3])); });
+  return g;
+}
+
 /** Partite salvate con una mappa più piccola: i territori nuovi arrivano con le truppe di partenza. */
 export function aggiornaSalvataggio(g: Partita): Partita {
-  g.modo ??= 'palio';
+  g.modo ??= 'palio'; if (g.torneo) { while (g.terr.length < TERRITORI.length) g.terr.push({ di: -1, tipo: TERRITORI[g.terr.length].tipo, u: [], sagra: false, riposo: 0, vuoto: 0 }); return g; }
   for (let i = g.terr.length; i < TERRITORI.length; i++) {
     const c = CONTRADE.findIndex(c => c.altri.includes(TERRITORI[i].nome)), viva = c >= 0 && !g.gioc[c].fuori && g.terr.some(t => t.di === c), n = viva ? CONTRADE[c].truppeAltri : TERRITORI[i].tipo === 'selvaggio' ? 4 : 3;
     g.terr.push({ di: viva ? c : -1, tipo: TERRITORI[i].tipo, u: Array.from({ length: n }, (_, k) => nuova(g, viva || TERRITORI[i].tipo !== 'selvaggio' ? BASE[k % 3] : 'cinghiale')), sagra: false, riposo: 0, vuoto: 0 });
@@ -67,9 +75,11 @@ export function aggiornaSalvataggio(g: Partita): Partita {
 }
 
 /* ---------- economia ---------- */
+/** Il territorio da cui è partita la contrada p. */
+export const casaDi = (g: Partita, p: number) => (g.torneo ? CASE_TORNEO[p] : T(CONTRADE[p].casa));
 /** Quanto rende un territorio a chi lo tiene, luoghi speciali compresi. */
 export const renditaDi = (g: Partita, i: number) => { const s = TERRITORI[i].speciale; return RENDITA[g.terr[i].tipo] + (s === 'altieri' ? R.renditaAltieri : s === 'rovine' ? R.renditaRovine : 0); };
-export const cassaDi = (g: Partita, p: number) => (g.modo === 'palio' ? CONTRADE[p].cassa : CONTRADE[p].lunga[g.modo]);
+export const cassaDi = (g: Partita, p: number) => (g.torneo ? (p === g.io ? TORNEO.cassaMia : TORNEO.cassa) : g.modo === 'palio' ? CONTRADE[p].cassa : CONTRADE[p].lunga[g.modo]);
 export function rendita(g: Partita, p: number): number {
   let e = 0;
   // nelle partite lunghe la cassa di contrada va a chi tiene la casa; nel Palio resta sempre al suo proprietario
@@ -101,7 +111,7 @@ export function perchéNonRecluto(g: Partita, p: number, i: number, t: UnitaId):
     if (TERRITORI[i].speciale !== 'rovine') return tr`Si recluta solo alle Rovine`;
     if (g.terr.some(y => y.u.some(u => u.t === 'bernini'))) return tr`Ce n'è già uno in campo, e basta quello`;
   } else if (x.tipo === 'selvaggio') return tr`Prima va colonizzato`;
-  if (t !== 'bernini' && g.evento === 'fl3' && TERRITORI[i].nome !== CONTRADE[p].casa) return tr`Treni fermi: si recluta solo in casa`;
+  if (t !== 'bernini' && g.evento === 'fl3' && i !== casaDi(g, p)) return tr`Treni fermi: si recluta solo in casa`;
   if (posti(x.u) + UNITA[t].posti > R.postiMax) return tr`Non c'è posto`;
   if ((t === 'bigonzo' || t === CONTRADE[p].speciale) && haUnita(g, p, t)) return tr`Ne hai già uno`;
   if (g.gioc[p].euro < prezzo(g, p, t)) return tr`Mancano ${prezzo(g, p, t) - g.gioc[p].euro} €`;
@@ -162,7 +172,7 @@ function offre(g: Partita, l: Unita[], q: number): boolean {
   if (l.length < 2 || !l.some(u => u.t === 'oste')) return false; for (const u of l) if (u.t !== 'oste') u.h = Math.min(vitaDi(u), u.h + Math.min(max, vitaDi(u) * q)); return l.some(u => u.t !== 'oste');
 }
 /** Il territorio di casa di chi lo possiede ancora: ha il campanile, si difende meglio. */
-export const èCasa = (g: Partita, i: number) => { const p = g.terr[i].di; return p >= 0 && TERRITORI[i].nome === CONTRADE[p].casa; };
+export const èCasa = (g: Partita, i: number) => { const p = g.terr[i].di; return p >= 0 && i === casaDi(g, p); };
 /** Partite senza limite: dopo il turno 20 finisce la pazienza. Niente leva, case sempre meno difese. */
 export const stanchi = (g: Partita) => g.modo !== 'palio' && g.turno > R.turni;
 export const difesaCasa = (g: Partita) => (stanchi(g) ? Math.max(1, R.difesaCasa - .06 * (g.turno - R.turni)) : R.difesaCasa);
@@ -182,12 +192,12 @@ export const puòMuovere = (u: Unita) => !u.mossa && u.ferma <= 0 && u.t !== 'ca
 /** I vicoli del Centro: due passi invece di uno, ma solo tra territori propri. Nel bosco vicoli non ce ne sono, e i sensi unici valgono a ogni passo. Per attaccare non servono. */
 export function vicoli(g: Partita, da: number): number[] {
   const p = g.terr[da].di, r = new Set<number>(), via = (a: number, b: number) => g.terr[b].di === p && !contromano(g, a, b);
-  for (const a of VICINI[da]) if (via(da, a) && g.terr[a].tipo !== 'selvaggio') for (const b of VICINI[a]) if (b !== da && !VICINI[da].includes(b) && via(a, b)) r.add(b);
+  for (const a of vicini(g, da)) if (via(da, a) && g.terr[a].tipo !== 'selvaggio') for (const b of vicini(g, a)) if (b !== da && !vicini(g, da).includes(b) && via(a, b)) r.add(b);
   return [...r];
 }
 export function mete(g: Partita, da: number, u: Unita[]): number[] {
-  if (!u.length) return []; const v = new Set(VICINI[da]);
-  if (u.every(x => x.t === 'aquila')) for (const a of VICINI[da]) for (const b of VICINI[a]) if (b !== da) v.add(b);
+  if (!u.length) return []; const v = new Set(vicini(g, da));
+  if (u.every(x => x.t === 'aquila')) for (const a of vicini(g, da)) for (const b of vicini(g, a)) if (b !== da) v.add(b);
   const p = g.terr[da].di;
   if (p >= 0 && CONTRADE[p].id === 'centro') for (const j of vicoli(g, da)) v.add(j);
   return [...v].filter(j => !contromano(g, da, j) && (g.terr[j].di === p ? posti(g.terr[j].u) + posti(u) <= R.postiMax : !protetta(g, j) && g.evento !== 'pizzeria' && !(g.evento === 'corsa' && !u.every(x => x.t === 'bigonzo'))));
@@ -211,7 +221,7 @@ export function muovi(g: Partita, da: number, a: number, ids: number[], ordine?:
   S.u = S.u.filter(x => !u.includes(x));
   const m: Mossa = { p, da, a, contro: D.di, esito: null, presa: false, rubata: false, prima: { a: u.map(x => ({ ...x })), d: D.u.map(x => ({ ...x })) }, sagra: D.sagra };
   for (const x of u) { x.mossa = true; x.trincea = 0; if (g.evento === 'corsa' && x.t === 'bigonzo' && x.bis !== g.turno) { x.bis = g.turno; x.mossa = false; } }
-  const casello = g.terr[OLMATE].di; if (casello >= 0 && casello !== p && VICINI[OLMATE].includes(a)) { const q = Math.min(R.pedaggio, Math.max(0, g.gioc[p].euro)); if (q) { g.gioc[p].euro -= q; g.gioc[casello].euro += q; m.pedaggio = q; } }
+  const casello = g.terr[OLMATE].di; if (casello >= 0 && casello !== p && vicini(g, OLMATE).includes(a)) { const q = Math.min(R.pedaggio, Math.max(0, g.gioc[p].euro)); if (q) { g.gioc[p].euro -= q; g.gioc[casello].euro += q; m.pedaggio = q; } }
   const entra = (l: Unita[]) => { D.u.push(...l); if (D.tipo === 'selvaggio') for (const x of l) if (x.t !== 'verolano') { x.ferma = Math.max(x.ferma, 1); x.riposo = 'selva'; } };
   if (D.di === p) { entra(u); return m; }
   if (D.u.length) {
@@ -233,6 +243,8 @@ export function muovi(g: Partita, da: number, a: number, ids: number[], ordine?:
 
 /* ---------- turni ---------- */
 /** Nelle partite senza limite la festa torna ogni 20 turni, con Provaccia e Corsa. */
+/** Quanti turni dura il Palio di questa partita. */
+export const turniDi = (g: Partita) => (g.torneo ? TORNEO.turni : R.turni);
 export const giorno = (g: Partita, n = g.turno) => (g.modo === 'palio' ? n : (n - 1) % R.turni + 1);
 /** Questa contrada la gioca una persona. */
 export const persona = (g: Partita, p: number) => (g.umani ? g.umani.includes(p) : p === g.io);
@@ -240,7 +252,7 @@ function incassa(g: Partita, p: number) { const G = g.gioc[p]; G.incasso = rendi
 export function iniziaTurno(g: Partita): { aste: UnitaId[] } {
   g.turno++; g.evento = g.turno === 1 ? null : g.prossimo; if (g.evento === 'infortunio' && !g.gioc.some((_, p) => bigonzo(g, p))) g.evento = null; // nessun Bigonzo in giro, nessun infortunio
   const f = (n: number): EventoId | null => (giorno(g, n) === R.provaccia ? 'provaccia' : giorno(g, n) === R.corteo ? 'corteo' : giorno(g, n) === R.corsa ? 'corsa' : giorno(g, n) === R.caratello ? 'caratello' : g.modo === 'palio' && n > R.turni ? null : caso(g) < .36 ? scegli(g, eventiCasuali) : null);
-  g.prossimo = f(g.turno + 1); if (g.evento === 'provaccia') for (const x of g.gioc) x.tempo = 0;
+  g.prossimo = g.torneo ? (g.turno + 1 === R.provaccia ? 'provaccia' : g.turno + 1 === R.corsa ? 'corsa' : null) : f(g.turno + 1); if (g.evento === 'provaccia') for (const x of g.gioc) x.tempo = 0;
   if (g.modo !== 'palio' && g.turno > 18 && g.turno % 4 === 0) { const l = EROI.filter(e => !g.terr.some(t => t.u.some(u => u.t === e))); if (l.length) g.asteAl.push([g.turno, scegli(g, l)]); }
   // prima incassano tutti, poi l'evento e le aste: chi offre sa già quanto ha
   g.gioc.forEach((x, p) => { if (!x.fuori) incassa(g, p); });
@@ -250,11 +262,11 @@ export function iniziaTurno(g: Partita): { aste: UnitaId[] } {
     if (E.scelte) g.gioc.forEach((x, p) => { if (!x.fuori && !persona(g, p)) rispondi(g, p, E.scelte![0].ia ? (E.scelte![0].ia(g, p) ? 0 : 1) : E.scelte![1].ia?.(g, p) ? 1 : 0); });
   }
   g.terr.forEach((t, i) => { // terre selvagge abbandonate: tornano i cinghiali
-    if (t.tipo !== 'selvaggio' || TERRITORI[i].speciale) return;
+    if (t.tipo !== 'selvaggio' || TERRITORI[i].speciale || !aperto(g, i)) return;
     if (t.u.length) { t.vuoto = 0; return; }
     if (++t.vuoto >= R.turniRitornoCinghiali) { t.di = -1; t.vuoto = 0; for (let k = 0; k < 4; k++) t.u.push(nuova(g, 'cinghiale')); nota(g, tr`I cinghiali sono tornati a ${TERRITORI[i].nome}.`); }
   });
-  if (g.turno % 4 === 0) g.terr.forEach((t, i) => { if (t.di < 0 && t.tipo !== 'selvaggio' && posti(t.u) < 6) t.u.push(nuova(g, scegli(g, BASE))); void i; });
+  if (g.turno % 4 === 0) g.terr.forEach((t, i) => { if (t.di < 0 && t.tipo !== 'selvaggio' && posti(t.u) < 6 && aperto(g, i) && !g.torneo) t.u.push(nuova(g, scegli(g, BASE))); void i; });
   for (const [k, p] of g.gioc.entries()) if (!p.fuori && !miei(g, k).length) p.fuori = true;
   return { aste: g.asteAl.filter(a => a[0] === g.turno).map(a => a[1]) };
 }
@@ -280,7 +292,7 @@ export function iniziaGiocatore(g: Partita, p: number): { incasso: number; sagra
   G.euro += sagra; if (sagra) nota(g, tr`${CONTRADE[p].nome} incassa ${sagra} € con la sagra.`, p);
   let tiro: Tiro | null = null;
   if (g.evento !== 'pizzeria') for (const i of miei(g, p)) if (g.terr[i].u.some(u => u.t === 'castello')) {
-    const b = VICINI[i].filter(j => g.terr[j].di !== p && g.terr[j].u.length).sort((x, y) => (g.terr[y].di >= 0 ? 20 : 0) + posti(g.terr[y].u) - (g.terr[x].di >= 0 ? 20 : 0) - posti(g.terr[x].u))[0];
+    const b = vicini(g, i).filter(j => g.terr[j].di !== p && g.terr[j].u.length).sort((x, y) => (g.terr[y].di >= 0 ? 20 : 0) + posti(g.terr[y].u) - (g.terr[x].di >= 0 ? 20 : 0) - posti(g.terr[x].u))[0];
     if (b !== undefined) { const l = g.terr[b].u, u = scegli(g, l), danno = R.tiroCastello * (u.t === 'bigonzo' ? 1 - R.scudoBigonzo : u.t === 'aquila' ? 1 - R.scudoAquila : u.t === 'bernini' ? R.pietra : 1); u.h -= danno; tiro = { da: i, a: b, morto: u.h <= 0, t: u.t, danno }; g.terr[b].u = l.filter(x => x.h > 0); }
   }
   return { incasso, sagra, tiro };
@@ -293,7 +305,7 @@ export function chiudiTurno(g: Partita): void {
   const t = vivi.find(p => g.modo !== 'totale' && g.gioc[p].tris >= serviLuoghi(g));
   if (vivi.length === 1) g.finita = { chi: vivi[0], come: 'solo' };
   else if (t !== undefined) g.finita = { chi: t, come: 'luoghi' };
-  else if (g.modo === 'palio' && g.turno >= R.turni) g.finita = { chi: classifica(g)[0], come: 'territori' };
+  else if (g.modo === 'palio' && g.turno >= turniDi(g)) g.finita = { chi: classifica(g)[0], come: 'territori' };
   if (giorno(g) === R.provaccia) accoppia(g);
 }
 export const classifica = (g: Partita) => g.gioc.map((_, i) => i).sort((a, b) => miei(g, b).length - miei(g, a).length || g.gioc[b].euro - g.gioc[a].euro);
@@ -306,7 +318,7 @@ export function chiudiAsta(g: Partita, t: UnitaId, offerte: number[]): number {
   nota(g, tr`${CONTRADE[p].nome} ingaggia ${UNITA[t].nome} per ${o} €.`, p); return p;
 }
 export function postoPer(g: Partita, p: number, t: UnitaId): number {
-  const casa = T(CONTRADE[p].casa), l = [casa, ...miei(g, p)]; return l.find(i => g.terr[i].di === p && posti(g.terr[i].u) + UNITA[t].posti <= R.postiMax) ?? -1;
+  const casa = casaDi(g, p), l = [casa, ...miei(g, p)]; return l.find(i => g.terr[i].di === p && posti(g.terr[i].u) + UNITA[t].posti <= R.postiMax) ?? -1;
 }
 export const bigonzo = (g: Partita, p: number) => g.terr.flatMap(t => (t.di === p ? t.u : [])).find(u => u.t === 'bigonzo');
 /** Chi è al via oggi: al Caratello corrono tutti, alla Corsa solo chi ha un Bigonzo. */

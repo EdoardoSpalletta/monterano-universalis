@@ -12,6 +12,7 @@
     "sim": "node scripts/run.mjs sim/sim.ts",
     "statistiche": "node scripts/run.mjs sim/statistiche.ts",
     "modi": "node scripts/run.mjs sim/modi.ts",
+    "torneo": "node scripts/run.mjs sim/torneo.ts",
     "caselle": "node scripts/run.mjs scripts/caselle.ts",
     "android": "npm run build && cap sync android",
     "insieme": "npm run build && node scripts/sala.mjs"

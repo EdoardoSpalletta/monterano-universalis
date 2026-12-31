@@ -1,7 +1,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../src/core/dati.ts';
 import { battaglia, dopoRound, posti, probabilita, vitaDi, type Unita } from '../src/core/battaglia.ts';
-import { congeda, vicoli, protetta, contromano, ruggitoFra, siFerma, corri, opzioni, aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, promuovi, pronta, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
+import { MISSIONI, prepara, type Vista } from '../src/core/lezioni.ts'; import { aperto, CASE_TORNEO, TORNEO, vicini } from '../src/core/torneo.ts';
+import { nuovoTorneo, casaDi, turniDi, congeda, vicoli, protetta, contromano, ruggitoFra, siFerma, corri, opzioni, aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, promuovi, pronta, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
 import { turnoIA } from '../src/core/ia.ts'; import { EVENTI, rispondi, type EventoId } from '../src/core/eventi.ts';
 import CASELLE from '../src/core/caselle.json' with { type: 'json' };
 let n = 1; const U = (t: UnitaId): Unita => ({ id: n++, t, h: UNITA[t].vita, ferma: 0, mossa: false }), L = (...t: UnitaId[]) => t.map(U), r = Math.random;
@@ -195,4 +196,27 @@ test('Aquila: con i vicoli vola esattamente come prima, e in compagnia non vola'
       const vola = [...due].filter(j => !contromano(g, da, j) && entra(j, [a])); assert.deepEqual([...mete(g, da, [a])].sort(), vola.sort());
       for (const j of mete(g, da, [a, c])) if (!VICINI[da].includes(j)) assert.ok(g.terr[j].di === 3 && vicoli(g, da).includes(j), 'in compagnia va lontano solo per i vicoli'); casi++; } }
   assert.ok(casi > 500);
+});
+
+test('primi passi: seguendo il maestro ogni missione si finisce, con qualunque fortuna', () => {
+  for (let n = 0; n < MISSIONI.length; n++) { let rifatte = 0; for (let s = 0; s < 60; s++) {
+    const g = prepara(n); g.seme = s * 7919; const v: Vista = { g, scelto: -1, presi: new Set(), arrivo: null }, M = MISSIONI[n], seleziona = (i: number) => { v.scelto = i; v.arrivo = null; v.presi = new Set(g.terr[i].di === 0 ? g.terr[i].u.filter(puòMuovere).map(u => u.id) : []); };
+    let k = 0; for (; k < 40; k++) {
+      const p = M.passo(v); if (!p) break; if (M.perso?.(g)) { rifatte++; break; } assert.ok(p.tocca !== undefined || p.tasto, p.testo); const casa = g.terr[v.scelto]?.u ?? [];
+      if (p.tocca !== undefined) { if (g.terr[p.tocca].di === 0) { const a = { da: v.scelto, ids: [...v.presi] }; seleziona(p.tocca); if (a.da >= 0 && a.da !== p.tocca) v.arrivo = a; } else { assert.ok(mete(g, v.scelto, casa.filter(u => v.presi.has(u.id))).includes(p.tocca)); const m = muovi(g, v.scelto, p.tocca, [...v.presi]); assert.ok(m); seleziona(v.scelto); } }
+      else if (p.tasto === '#sposta') { muovi(g, v.arrivo!.da, v.scelto, v.arrivo!.ids); seleziona(v.scelto); }
+      else if (p.tasto === '[data-l=buttero]') assert.ok(recluta(g, 0, v.scelto, 'buttero')); else if (p.tasto === '#sag') assert.ok(faiSagra(g, 0, v.scelto));
+      else if (p.tasto === '#fine') { assert.ok(p.turno); g.turno++; delete g.gioc[0].incasso; assert.ok(iniziaGiocatore(g, 0).incasso > 0); v.scelto = -1; }
+      else if (p.tasto === '[data-f=tiro]') v.presi = new Set(casa.filter(u => puòMuovere(u) && (u.t === 'festaiolo')).map(u => u.id));
+      else { const l = casa.filter(puòMuovere), via = n === 0 ? l.slice(1) : n === 3 ? l.filter(u => u.t === 'contadino') : n === 4 ? l.filter(u => u.t === 'buttero') : l; v.presi = new Set(via.map(u => u.id)); }
+    }
+    assert.ok(k < 40, 'missione ' + (n + 1) + ' senza fine'); }
+    assert.ok(rifatte <= 3, `missione ${n + 1}: persa ${rifatte} volte su 60`); }
+});
+test('torneo dei rioni: solo il paese, sei case, quindici turni, tre appuntamenti e basta', () => {
+  assert.ok(TERRITORI.every((_, i) => !aperto({ torneo: true }, i) || vicini({ torneo: true }, i).length)); const visti = new Set([CASE_TORNEO[0]]); for (const i of visti) for (const j of vicini({ torneo: true }, i)) visti.add(j); assert.equal(visti.size, TERRITORI.filter((_, i) => aperto({ torneo: true }, i)).length, 'tutto collegato');
+  for (let s = 0; s < 12; s++) { const g = nuovoTorneo(s), ev: [number, string][] = [], aste: number[] = []; assert.equal(turniDi(g), 15); assert.deepEqual(g.gioc.map((_, p) => miei(g, p)), CASE_TORNEO.map(i => [i])); g.io = TORNEO.contrada;
+    while (!g.finita && g.turno < 30) { const a = iniziaTurno(g).aste; if (a.length) aste.push(g.turno); if (g.evento) ev.push([g.turno, g.evento]); for (const p of [0, 1, 2, 3, 4, 5]) if (!g.gioc[p].fuori) { iniziaGiocatore(g, p); for (const m of turnoIA(g, p)) assert.ok(aperto(g, m.a), 'nessuno esce dal paese'); } chiudiTurno(g); g.terr.forEach((t, i) => assert.ok(aperto(g, i) || (t.di < 0 && !t.u.length))); }
+    assert.deepEqual(aste, [5]); if (g.finita!.come !== 'solo') { assert.equal(g.turno, 15); assert.deepEqual(ev, [[8, 'provaccia'], [10, 'corsa']]); } }
+  const g = nuovoTorneo(1); assert.equal(casaDi(g, 5), T('Prati Lunghi')); assert.ok(èCasa(g, T('Monte Calvario'))); const h = avvio(); assert.equal(casaDi(h, 5), T('Stigliano')); assert.equal(turniDi(h), 20);
 });

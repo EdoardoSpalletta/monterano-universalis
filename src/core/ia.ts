@@ -1,17 +1,17 @@
 // Avversari. Un solo cervello, tre caratteri che pesano diversamente le scelte.
 import { BASE, CONTRADE, REGOLE as R, TERRITORI, UNITA, type UnitaId } from './dati.ts';
 import { posti, tira, vitaDi, type Unita } from './battaglia.ts';
-import { stanchi, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, prezzoGrado, previsione, promuovi, pronta, puòMuovere, recluta, rendita, renditaDi, scegli, T, VICINI, vitto, type Mossa, type Partita } from './gioco.ts';
+import { vicini } from './torneo.ts'; import { stanchi, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, prezzoGrado, previsione, promuovi, pronta, puòMuovere, recluta, rendita, renditaDi, scegli, T, turniDi, casaDi, vitto, type Mossa, type Partita } from './gioco.ts';
 
 /** Vale la pena portarsi dietro un Oste: esercito grosso, oppure un'unità di quelle care con un po' di scorta. */
 const daOste = (l: Unita[]) => { const c = l.filter(u => u.t !== 'oste'); return c.length >= R.osteEsercito || (c.length > R.osteScorta && c.some(u => !BASE.includes(u.t))); };
-const nemici = (g: Partita, p: number, i: number) => VICINI[i].filter(j => g.terr[j].di !== p);
-const minaccia = (g: Partita, p: number, i: number) => Math.max(0, ...VICINI[i].filter(j => g.terr[j].di >= 0 && g.terr[j].di !== p).map(j => posti(g.terr[j].u)));
+const nemici = (g: Partita, p: number, i: number) => vicini(g, i).filter(j => g.terr[j].di !== p);
+const minaccia = (g: Partita, p: number, i: number) => Math.max(0, ...vicini(g, i).filter(j => g.terr[j].di >= 0 && g.terr[j].di !== p).map(j => posti(g.terr[j].u)));
 export function offertaIA(g: Partita, p: number): number {
   const e = g.gioc[p].euro; if (e < R.offertaMin || caso(g) < R.nienteOfferta) return 0; return Math.round((R.offertaMin + caso(g) * (e - R.offertaMin) * .6) / 5) * 5;
 }
 function spese(g: Partita, p: number) {
-  const c = CONTRADE[p], G = g.gioc[p], car = G.car, L = () => miei(g, p), casa = T(c.casa);
+  const c = CONTRADE[p], G = g.gioc[p], car = G.car, L = () => miei(g, p), casa = casaDi(g, p);
   for (const i of L()) if (g.terr[i].tipo === 'selvaggio') colonizza(g, p, i);
   const pos = L().filter(i => !perchéNoSagra(g, p, i)).sort((a, b) => minaccia(g, p, a) - minaccia(g, p, b) || (g.terr[b].tipo === 'agricolo' ? 1 : 0) - (g.terr[a].tipo === 'agricolo' ? 1 : 0));
   if (pos.length && (minaccia(g, p, pos[0]) < 5 || car === 'sagrarolo') && G.euro >= R.sagraCosto + (car === 'sagrarolo' ? 0 : 50)) faiSagra(g, p, pos[0]);
@@ -20,7 +20,7 @@ function spese(g: Partita, p: number) {
   const metti = (t: UnitaId) => [casa, ...fronte()].some(i => recluta(g, p, i, t));
   // chi tiene le Rovine compra il Leone, e se gli mancano pochi turni di incassi mette da parte tutto
   const rov = T('Rovine di Monterano'), vuoleL = g.terr[rov].di === p && !g.terr.some(t => t.u.some(u => u.t === 'bernini')) && posti(g.terr[rov].u) + UNITA.bernini.posti <= R.postiMax;
-  const netto = Math.max(1, rendita(g, p) - vitto(g, p)), attesa = Math.ceil((UNITA.bernini.costo - G.euro) / netto), perLeone = vuoleL && attesa > 0 && attesa <= R.attesaLeone && (g.modo !== 'palio' || g.turno + attesa < R.turni) && !(g.terr[casa].di === p && minaccia(g, p, casa) > posti(g.terr[casa].u) + 2);
+  const netto = Math.max(1, rendita(g, p) - vitto(g, p)), attesa = Math.ceil((UNITA.bernini.costo - G.euro) / netto), perLeone = vuoleL && attesa > 0 && attesa <= R.attesaLeone && (g.modo !== 'palio' || g.turno + attesa < turniDi(g)) && !(g.terr[casa].di === p && minaccia(g, p, casa) > posti(g.terr[casa].u) + 2);
   if (vuoleL) recluta(g, p, rov, 'bernini');
   const prova = g.evento === 'provaccia', vuoleB = !perLeone && !haUnita(g, p, 'bigonzo') && (prova || (g.turno >= (car === 'geometra' ? 5 : 9) && L().length >= 3));
   if (vuoleB) metti('bigonzo');
@@ -28,14 +28,14 @@ function spese(g: Partita, p: number) {
   const risparmia = perLeone || vuoleB && !haUnita(g, p, 'bigonzo') && !pericolo && G.euro + 160 >= prezzo(g, p, 'bigonzo');
   const daParte = !pericolo && !haUnita(g, p, 'bigonzo') && giorno(g) < R.provaccia ? Math.max(0, R.bigonzoProvaccia - 45 * (R.provaccia - giorno(g))) : 0; // qualcosa da parte per la Provaccia
   // l'Oste: uno a turno, a chi ha più ferite da curare. Non con un nemico grosso alla porta, e non a partita quasi finita
-  if (!risparmia && !pericolo && (g.modo !== 'palio' || g.turno < R.turni - 3) && G.euro - UNITA.oste.costo >= daParte && caso(g) < R.osteIA) {
+  if (!risparmia && !pericolo && (g.modo !== 'palio' || g.turno < turniDi(g) - 3) && G.euro - UNITA.oste.costo >= daParte && caso(g) < R.osteIA) {
     const ferite = (i: number) => g.terr[i].u.reduce((s, u) => s + vitaDi(u) - u.h, 0), l = L().filter(i => daOste(g.terr[i].u) && !g.terr[i].u.some(u => u.t === 'oste')).sort((a, b) => ferite(b) - ferite(a));
     if (l.length) recluta(g, p, l[0], 'oste');
   }
   if (!risparmia) for (const i of L()) for (const u of g.terr[i].u) if (pronta(u) && G.euro - prezzoGrado(u.t) >= daParte) promuovi(g, p, i, u.id);
   for (let z = 0; z < 20 && !risparmia && G.euro - UNITA.contadino.costo >= daParte; z++) {
     const f = fronte().filter(i => posti(g.terr[i].u) < R.postiMax); if (!f.length) break;
-    const i = f[0];  const v = VICINI[i].filter(j => g.terr[j].di !== p).flatMap(j => g.terr[j].u.map(u => u.t)), k = v.length ? scegli(g, v) : null;
+    const i = f[0];  const v = vicini(g, i).filter(j => g.terr[j].di !== p).flatMap(j => g.terr[j].u.map(u => u.t)), k = v.length ? scegli(g, v) : null;
     const contro = BASE.find(b => UNITA[b].batte === k), sconto = (b: UnitaId) => UNITA[b].costo - prezzo(g, p, b), eco = [...BASE].sort((a, b) => sconto(b) - sconto(a))[0];
     const t = sconto(eco) > 0 && caso(g) < .6 ? eco : contro && caso(g) < .6 ? contro : scegli(g, BASE);
     if (!recluta(g, p, i, t)) break;
@@ -44,7 +44,7 @@ function spese(g: Partita, p: number) {
 /** Dominio: quanti passi mancano da ogni territorio al luogo con la meraviglia più vicino che non è ancora di p. */
 function passi(g: Partita, p: number): number[] {
   const d = TERRITORI.map(() => 9), l = SPECIALI.filter(i => g.terr[i].di !== p); for (const i of l) d[i] = 0;
-  for (const i of l) for (const j of VICINI[i]) if (d[j] > d[i] + 1) { d[j] = d[i] + 1; l.push(j); } return d;
+  for (const i of l) for (const j of vicini(g, i)) if (d[j] > d[i] + 1) { d[j] = d[i] + 1; l.push(j); } return d;
 }
 const luoghiDi = (g: Partita, p: number) => SPECIALI.filter(i => g.terr[i].di === p).length;
 function valore(g: Partita, p: number, j: number): number {

@@ -13,7 +13,7 @@ export function tastoIndietro() {
     const $ = (q: string) => document.querySelector<HTMLElement>(q);
     if (!$('#velo')!.hidden) { $('#modale [data-r="no"], #modale [data-r="0"], #modale.manuale [data-r="ok"]')?.click(); return true; } // le finestre senza uscita, come una battaglia, restano lì
     if (!$('#titolo')!.hidden && $('#indietro')) { $('#indietro')!.click(); return true; }
-    const c = $('#gioco')!.hidden ? null : $('#chiudi'); c?.click(); return !!c;
+    const c = $('#gioco')!.hidden ? null : $('#chiudi') ?? $('#maestro:not([hidden]) button'); c?.click(); return !!c;
   };
 }
 /** Da tastiera: Invio conferma, Esc torna indietro, frecce spostano la mappa, + e - ingrandiscono, F finisce il turno, C va a casa, M apre il manuale. */
