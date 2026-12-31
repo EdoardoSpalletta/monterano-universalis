@@ -860,4 +860,5 @@ export const EN: Record<string, string> = {
   "Quello che comprano le altre contrade lo vedi in fondo alla schermata e nella finestra d'attacco.": "You can see what the other contrade buy at the bottom of the screen and in the attack window.",
   "Uniche": "Unique",
   "o": "or",
+  "Come funziona": "How it works",
 };
