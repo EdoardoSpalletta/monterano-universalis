@@ -17,7 +17,7 @@ export const UNITA: Record<UnitaId, DatiUnita> = {
   cinghiale: { nome: 'Cinghiale', vita: 10, attacco: 4, posti: 1, costo: 0, nota: 'Difende le terre selvagge.' },
   bigonzo: { nome: 'Bigonzo', vita: 80, attacco: 16, posti: 4, costo: 360, nota: 'Quattro portatori lanciati di corsa. I colpi da lontano gli fanno il 25% in meno. Uno solo per contrada.' },
   leone: { nome: 'Leone rampante', vita: 24, attacco: 5, posti: 2, costo: 120, nota: 'Ruggito: al primo round il nemico non colpisce.' },
-  torretta: { nome: 'Torretta', vita: 36, attacco: 4, posti: 1, costo: 45, nota: 'Non si muove. A inizio turno tira a un territorio confinante: 5 danni a una truppa a caso. Al massimo una per territorio e due in tutto.' },
+  torretta: { nome: 'Torretta', vita: 36, attacco: 4, posti: 1, costo: 50, nota: 'Non si muove. A inizio turno tira a un territorio confinante: 5 danni a una truppa a caso. Al massimo una per territorio e due in tutto.' },
   castello: { nome: 'Il Castello', vita: 65, attacco: 7, posti: 4, costo: 120, nota: 'Non si muove. A inizio turno tira a un territorio confinante: 7 danni a una truppa a caso. Sceglie il rivale con più truppe; se non ce ne sono, i neutrali.' },
   supercastagnaro: { nome: 'Caldarrostaro', vita: 20, attacco: 2.5, posti: 2, costo: 140, distanza: true, nota: 'Castagne roventi: due tiri a round.' },
   orso: { nome: "L'Orso", vita: 36, attacco: 5, posti: 2, costo: 120, nota: 'Sotto metà vita attacca il 60% più forte.' },

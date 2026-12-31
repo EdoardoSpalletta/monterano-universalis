@@ -17,7 +17,7 @@ export const COMUNI: Record<Exclude<MigliorieId, 'unica'>, Voce> = {
 };
 export const UNICHE: Record<string, Voce> = {
   carraiola: { nome: () => tr`I due leoni`, testo: () => tr`Puoi tenere due Leoni rampanti invece di uno.`, icona: 'due', truppe: ['leone', 'leone'] },
-  casenove: { nome: () => tr`La Torretta`, testo: () => tr`Puoi reclutare le Torrette a ${UNITA.torretta.costo} €: tirano come il Castello, ma piano. Una per territorio, ${CANTINA.torrette} in tutto.`, icona: 'pietra', truppe: ['torretta'] },
+  casenove: { nome: () => tr`La Torretta`, testo: () => tr`Puoi costruire le Torrette a ${UNITA.torretta.costo} €: tirano come il Castello, ma piano. Una per territorio, ${CANTINA.torrette} in tutto.`, icona: 'pietra', truppe: ['torretta'] },
   castagno: { nome: () => tr`Schegge di vetro`, testo: () => tr`I Pischelli che tirano da lontano prendono anche un secondo nemico, col ${pc(CANTINA.schegge)}% dei danni.`, icona: 'schegge', truppe: ['festaiolo', 'festaiolo'] },
   centro: { nome: () => tr`Scorciatoie`, testo: () => tr`Dai vicoli si può anche attaccare, passando per un tuo territorio. Le case delle contrade no.`, icona: 'vicolo', truppe: ['aquila', 'buttero'] },
   montevirginio: { nome: () => tr`Grembiuli di cuoio`, testo: () => tr`I Contadini subiscono il ${pc(CANTINA.scorza)}% di danni in meno da chi tira.`, icona: 'scudo', truppe: ['contadino', 'contadino'] },

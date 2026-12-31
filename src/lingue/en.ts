@@ -866,7 +866,7 @@ export const EN: Record<string, string> = {
   "Ne hai già {0} in campo": "You already have {0} in play",
   "I due leoni": "The two Lions",
   "La Torretta": "The Turret",
-  "Puoi reclutare le Torrette a {0} €: tirano come il Castello, ma piano. Una per territorio, {1} in tutto.": "You can recruit Turrets for {0} €: they fire like the Castle, only softer. One per territory, {1} in all.",
+  "Puoi costruire le Torrette a {0} €: tirano come il Castello, ma piano. Una per territorio, {1} in tutto.": "You can build Turrets for {0} €: they fire like the Castle, only softer. One per territory, {1} in all.",
   "Torretta": "Turret",
   "Non si muove. A inizio turno tira a un territorio confinante: 5 danni a una truppa a caso. Al massimo una per territorio e due in tutto.": "Doesn't move. At the start of the turn it fires at an adjacent territory: 5 damage to a random unit. At most one per territory and two in all.",
   "Il geometra l'ha registrata come comignolo.": "The surveyor registered it as a chimney.",
