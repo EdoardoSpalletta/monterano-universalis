@@ -62,7 +62,7 @@ function valore(g: Partita, p: number, j: number): number {
   return v;
 }
 /** L'assedio: se il primo attacco va male il computer insiste sullo stesso territorio, anche partendo da altri, e ci riprova nei turni dopo. chi serve alle simulazioni. */
-export const ASSEDIO = { chi: (_p: number) => true, /** Sotto questa probabilità smette di insistere: 0 = va fino in fondo. */ insiste: 0, /** Con più lati a disposizione comincia anche se il primo assalto da solo non basta: qui la probabilità di tutta la serie. */ apre: .1, /** Per quanti turni se lo ricorda. */ memoria: 4, /** Quanto si accontenta quando ci riprova. */ riprova: 0, /** Si assedia solo un territorio difeso da almeno tanti posti… */ muro: 6, /** …di una delle prime contrade. */ primi: 6, prove: 16 };
+export const ASSEDIO = { chi: (_p: number) => true, /** Sotto questa probabilità smette di insistere. */ insiste: .15, /** Con più lati a disposizione comincia anche se il primo assalto da solo non basta: qui la probabilità di tutta la serie. */ apre: .1, /** Per quanti turni se lo ricorda. */ memoria: 4, /** Quanto si accontenta quando ci riprova. */ riprova: .25, /** Si assedia solo un territorio difeso da almeno tanti posti… */ muro: 6, /** …di una delle prime contrade. */ primi: 6, prove: 16 };
 interface Ondata { da: number; u: Unita[] }
 /** Chi può attaccare j, territorio per territorio, lasciando le guardie: prima chi tira, poi la mischia dal gruppo più grosso. */
 function ondate(g: Partita, p: number, j: number): Ondata[] {
