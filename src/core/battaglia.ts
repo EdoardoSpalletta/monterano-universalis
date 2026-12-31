@@ -1,11 +1,11 @@
-import { REGOLE, UNITA, type UnitaId } from './dati.ts';
-export interface Unita { id: number; t: UnitaId; h: number; ferma: number; mossa: boolean; /** Perché salta un turno: è entrata in una terra selvaggia, ha i postumi o ha respirato le spore. */ riposo?: 'selva' | 'postumi' | 'spore' | 'vecchina'; /** Turno della Corsa in cui un Bigonzo ha già fatto la prima delle sue due mosse. */ bis?: number; /** gradini di trincea, 0-3 */ trincea?: number; /** 1 per le truppe base esperte e per il Bigonzo coi portatori forestieri. */ liv?: number; /** battaglie sopravvissute, solo per le truppe base */ esp?: number }
+import { REGOLE, UNITA, type UnitaId } from './dati.ts'; import { CANTINA } from './cantina.ts';
+export interface Unita { id: number; t: UnitaId; h: number; ferma: number; mossa: boolean; /** Perché salta un turno: è entrata in una terra selvaggia, ha i postumi o ha respirato le spore. */ riposo?: 'selva' | 'postumi' | 'spore' | 'vecchina'; /** Turno della Corsa in cui un Bigonzo ha già fatto la prima delle sue due mosse. */ bis?: number; /** Bigonzo corazzato. */ corazza?: boolean; /** Turno in cui ha già attaccato: col Bigonzo aerodinamico il secondo passo è solo in casa. */ att?: number; /** gradini di trincea, 0-3 */ trincea?: number; /** 1 per le truppe base esperte e per il Bigonzo coi portatori forestieri. */ liv?: number; /** battaglie sopravvissute, solo per le truppe base */ esp?: number }
 export const grado = (u: { t: UnitaId; liv?: number }) => 1 + (u.liv ?? 0) * (u.t === 'bigonzo' ? REGOLE.gradoBigonzo : REGOLE.grado);
 /** Vita massima di questa truppa, gradi compresi. */
-export const vitaDi = (u: { t: UnitaId; liv?: number }) => UNITA[u.t].vita * grado(u);
+export const vitaDi = (u: { t: UnitaId; liv?: number; corazza?: boolean }) => UNITA[u.t].vita * grado(u) * (u.corazza ? 1 + CANTINA.corazza : 1);
 export type Ordine = 'carica' | 'tieni' | 'ritirata';
 export interface Opzioni {
-  attA?: number; attD?: number; ordine?: Ordine; ruggitoA?: boolean; ruggitoD?: boolean; corsa?: boolean; birra?: boolean; /** Si combatte in una terra selvaggia. */ bosco?: boolean;
+  /** Migliorie di chi attacca e di chi difende: le comuni, più la propria col nome della contrada. */ mA?: string[]; mD?: string[]; attA?: number; attD?: number; ordine?: Ordine; ruggitoA?: boolean; ruggitoD?: boolean; corsa?: boolean; birra?: boolean; /** Si combatte in una terra selvaggia. */ bosco?: boolean;
 }
 /** danno è esatto, con i decimali: chi lo mostra lo arrotonda solo nella scritta, se no la vita sullo schermo non torna con quella vera. */
 export interface Colpo { da: number; a: number; danno: number }
@@ -20,8 +20,9 @@ function bersaglio(u: Unita, Q: Unita[], rnd: Caso): Unita {
   const U = UNITA[u.t], altri = Q.some(q => q.t !== 'oste'), w = Q.map(q => (U.batte === q.t || (u.t === 'supercastagnaro' && q.t === 'contadino') || ((u.t === 'spruzzatore' || u.t === 'aquila') && UNITA[q.t].distanza) ? REGOLE.mira : 1) * (q.t === 'oste' && altri ? REGOLE.retrovia : 1));
   let k = rnd() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < Q.length; i++) if ((k -= w[i]) < 0) return Q[i]; return Q[Q.length - 1];
 }
-function colpisci(P: Unita[], Q: Unita[], m: number, r: number, dan: Map<number, number>, rnd: Caso, o: Opzioni, out: Colpo[] | null, difende = false) {
+function colpisci(P: Unita[], Q: Unita[], m: number, r: number, dan: Map<number, number>, rnd: Caso, o: Opzioni, out: Colpo[] | null, difende = false, lontano = false) {
   if (!Q.length) return;
+  const mie = difende ? o.mA : o.mD, sue = difende ? o.mD : o.mA; // chi colpisce un difensore è chi attacca
   const spore = Q.some(u => u.t === 'porcino'), canto = P.some(u => u.t === 'zampa');
   for (const u of P) {
     const U = UNITA[u.t], tiri = u.t === 'supercastagnaro' || u.t === 'bernini' || (u.t === 'bigonzo' && o.corsa) ? 2 : 1;
@@ -29,6 +30,8 @@ function colpisci(P: Unita[], Q: Unita[], m: number, r: number, dan: Map<number,
       const amici = o.birra && u.t === 'festaiolo' && P.length > 1 && rnd() < .1;
       const L = P.filter(x => x !== u), q = amici ? L[rnd() * L.length | 0] : bersaglio(u, Q, rnd), V = UNITA[q.t];
       let x = U.attacco * m * (.8 + .4 * rnd());
+      if (mie) { if (lontano && u.t === 'festaiolo' && mie.includes('b66')) x *= 1 + CANTINA.b66; if (u.t === 'contadino' && mie.includes('forconi')) x *= 1 + CANTINA.forconi; }
+      if (sue && q.t === 'contadino' && U.distanza && sue.includes('montevirginio')) x *= 1 - CANTINA.scorza;
       if (U.dado) x = (U.dado[0] + (U.dado[1] - U.dado[0]) * rnd()) * m;
       x *= grado(u);
       if (canto && u.t !== 'zampa') x *= REGOLE.canto;
@@ -48,6 +51,7 @@ function colpisci(P: Unita[], Q: Unita[], m: number, r: number, dan: Map<number,
       if (q.t === 'umbertino' && rnd() < .5) x = 0;
       if (spore && rnd() < .25) x = 0;
       dan.set(q.id, (dan.get(q.id) || 0) + x); out?.push({ da: u.id, a: q.id, danno: x });
+      if (lontano && mie && u.t === 'festaiolo' && Q.length > 1 && mie.includes('castagno')) { const l = Q.filter(z => z !== q), z = l[rnd() * l.length | 0]; dan.set(z.id, (dan.get(z.id) || 0) + x * CANTINA.schegge); out?.push({ da: u.id, a: z.id, danno: x * CANTINA.schegge }); }
     }
   }
 }
@@ -60,7 +64,7 @@ export function battaglia(att: Unita[], dif: Unita[], rnd: Caso, o: Opzioni = {}
   // chi tira resta a casa e spara per primo; risponde solo chi tira tra i difensori. Poi entra la mischia.
   const vuoto = () => new Map<number, number>(); let casa = a.filter(tira); a = a.filter(u => !tira(u)); const calmo = { ...o, birra: false };
   const cantoA = a.some(u => u.t === 'zampa') ? REGOLE.canto : 1, cantoD = d.some(u => u.t === 'zampa') ? REGOLE.canto : 1; // si canta anche per chi tira
-  for (let r = 0; r < REGOLE.scariche && casa.length && d.length; r++) { const da = vuoto(), dd = vuoto(), c: Colpo[] | null = registra ? [] : null; colpisci(casa, d, mA * cantoA, 1, dd, rnd, calmo, c, true); colpisci(d.filter(tira), casa, mD * cantoD, 1, da, rnd, calmo, c); casa = applica(casa, da); d = applica(d, dd); if (c) round.push({ colpi: c, prima: true }); }
+  for (let r = 0; r < REGOLE.scariche && casa.length && d.length; r++) { const da = vuoto(), dd = vuoto(), c: Colpo[] | null = registra ? [] : null; colpisci(casa, d, mA * cantoA, 1, dd, rnd, calmo, c, true, true); colpisci(d.filter(tira), casa, mD * cantoD, 1, da, rnd, calmo, c, false, true); casa = applica(casa, da); d = applica(d, dd); if (c) round.push({ colpi: c, prima: true }); }
   if (!a.length || !d.length) return { a: [...casa, ...a], d, vinta: a.length > 0 && !d.length, ritirata: false, round };
   const pa = posti(a);
   const la = a.filter(u => u.t === 'lillo'), ld = d.filter(u => u.t === 'lillo');
@@ -71,7 +75,7 @@ export function battaglia(att: Unita[], dif: Unita[], rnd: Caso, o: Opzioni = {}
   let rit = false;
   for (let r = 0; r < 60 && a.length && d.length; r++) {
     const da = new Map<number, number>(), dd = new Map<number, number>(), c: Colpo[] | null = registra ? [] : null;
-    const zittoD = r === 0 && (o.ruggitoA || a.some(u => u.t === 'leone')), zittoA = r === 0 && (o.ruggitoD || d.some(u => u.t === 'leone'));
+    const zittoD = r === 0 && (o.ruggitoA || a.some(u => u.t === 'leone')) || r > 0 && r < CANTINA.ruggito && !!o.mA?.includes('carraiola') && a.some(u => u.t === 'leone'), zittoA = r === 0 && (o.ruggitoD || d.some(u => u.t === 'leone')) || r > 0 && r < CANTINA.ruggito && !!o.mD?.includes('carraiola') && d.some(u => u.t === 'leone');
     if (!zittoA) colpisci(a, d, mA * (r === 0 && o.ordine === 'carica' ? 1.5 : 1), r, dd, rnd, o, c, true);
     if (!zittoD) colpisci(d, a, mD, r, da, rnd, o, c);
     // con la birra un colpo può finire sugli amici: ogni mappa vale per entrambi i lati

@@ -1,7 +1,7 @@
 // Avversari. Un solo cervello, tre caratteri che pesano diversamente le scelte.
 import { BASE, CONTRADE, REGOLE as R, TERRITORI, UNITA, type UnitaId } from './dati.ts';
 import { posti, tira, vitaDi, type Unita } from './battaglia.ts';
-import { vicini } from './torneo.ts'; import { stanchi, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, prezzoGrado, previsione, promuovi, pronta, puòMuovere, recluta, rendita, renditaDi, scegli, T, turniDi, casaDi, vitto, type Mossa, type Partita } from './gioco.ts';
+import { vicini } from './torneo.ts'; import { CANTINA, type MigliorieId } from './cantina.ts'; import { stanchi, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, prezzoGrado, previsione, promuovi, migliora, haMig, alCompleto, pronta, puòMuovere, recluta, rendita, renditaDi, scegli, T, turniDi, casaDi, vitto, type Mossa, type Partita } from './gioco.ts';
 
 /** Vale la pena portarsi dietro un Oste: esercito grosso, oppure un'unità di quelle care con un po' di scorta. */
 const daOste = (l: Unita[]) => { const c = l.filter(u => u.t !== 'oste'); return c.length >= R.osteEsercito || (c.length > R.osteScorta && c.some(u => !BASE.includes(u.t))); };
@@ -24,8 +24,11 @@ function spese(g: Partita, p: number) {
   if (vuoleL) recluta(g, p, rov, 'bernini');
   const prova = g.evento === 'provaccia', vuoleB = !perLeone && !haUnita(g, p, 'bigonzo') && (prova || (g.turno >= (car === 'geometra' ? 5 : 9) && L().length >= 3));
   if (vuoleB) metti('bigonzo');
-  if (!haUnita(g, p, c.speciale) && g.turno > 1 && !perLeone) metti(c.speciale);
+  if (!alCompleto(g, p, c.speciale) && g.turno > 1 && !perLeone) metti(c.speciale);
   const risparmia = perLeone || vuoleB && !haUnita(g, p, 'bigonzo') && !pericolo && G.euro + 160 >= prezzo(g, p, 'bigonzo');
+  if (g.cantina && !risparmia && !pericolo) for (const l of CANTINA.livelli) { // per ora il computer sceglie a caso: serve a misurare quanto vale ogni scelta
+    if (l[0] === 'aero' && !haUnita(g, p, 'bigonzo')) continue; if (g.modo === 'palio' && g.turno > turniDi(g) - 3) continue; migliora(g, p, scegli(g, l) as MigliorieId);
+  }
   const daParte = !pericolo && !haUnita(g, p, 'bigonzo') && giorno(g) < R.provaccia ? Math.max(0, R.bigonzoProvaccia - 45 * (R.provaccia - giorno(g))) : 0; // qualcosa da parte per la Provaccia
   // l'Oste: uno a turno, a chi ha più ferite da curare. Non con un nemico grosso alla porta, e non a partita quasi finita
   if (!risparmia && !pericolo && (g.modo !== 'palio' || g.turno < turniDi(g) - 3) && G.euro - UNITA.oste.costo >= daParte && caso(g) < R.osteIA) {
@@ -64,10 +67,10 @@ export function* turnoIA(g: Partita, p: number, registra = false): Generator<Mos
   const luogo = (k: number) => g.modo === 'dominio' && !!TERRITORI[k].speciale, conta = (k: number) => (g.terr[k].di < 0 ? 99 : miei(g, g.terr[k].di).length);
   if (stanchi(g) && g.evento !== 'corsa') for (const i of miei(g, p)) { const tir = g.terr[i].u.filter(u => puòMuovere(u) && tira(u)); if (tir.length < 2) continue; const j = mete(g, i, tir).filter(k => g.terr[k].di !== p && (g.terr[k].di >= 0 || luogo(k))).sort((a, b) => +luogo(b) - +luogo(a) || conta(a) - conta(b) || a - b)[0]; if (j !== undefined) { const m = muovi(g, i, j, tir.map(u => u.id), 'tieni', registra); if (m) yield m; } }
   // il giorno della Corsa i Bigonzi si muovono due volte: secondo giro, dai territori dove sono arrivati
-  const giri = g.evento === 'corsa' ? 2 : 1;
+  const aero = g.evento !== 'corsa' && haMig(g, p, 'aero'), giri = g.evento === 'corsa' || aero ? 2 : 1;
   for (let giro = 0; giro < giri; giro++) for (const i of miei(g, p).sort(() => caso(g) - .5)) {
     const t = g.terr[i]; if (t.di !== p) continue;
-    const liberi = t.u.filter(puòMuovere); if (!liberi.length) continue;
+    const liberi = t.u.filter(u => puòMuovere(u) && !(aero && giro && u.t !== 'bigonzo')); if (!liberi.length) continue;
     const scelta = (l: Unita[]) => mete(g, i, l).filter(j => g.terr[j].di !== p).map(j => ({ j, w: previsione(g, p, l, j, undefined, 14) })).filter(x => x.w >= soglia).map(x => ({ ...x, v: valore(g, p, x.j) * x.w })).sort((a, b) => b.v - a.v)[0];
     // lascia un guardiano se il territorio confina con rivali e l'esercito è abbastanza grosso
     const base = liberi.filter(u => BASE.includes(u.t)).sort((a, b) => (b.trincea ?? 0) - (a.trincea ?? 0)); let l = liberi;
