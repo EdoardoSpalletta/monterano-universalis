@@ -62,6 +62,9 @@ const campo: Campo = {
   apri: x => { g = x; entra(); disegna(); }, vista: () => ({ g, scelto, presi, arrivo }), occupato: () => occupato, freccia: i => mappa?.freccia(i), avviso: x => avviso(x), esci: () => apriTutorial(),
   turno: r => { scelto = -1; avviso(tr`Turno ${g.turno}: ${'+' + r.incasso} €` + (r.sagra ? tr`, sagra +${r.sagra} €` : '')); suona('soldi'); disegna(); },
 };
+/** Il titolo riempie la riga ma non esce mai: Android può ingrandire i caratteri per conto suo, quindi si misura quanto è venuto largo davvero. */
+function stringiTitolo() { const h = document.querySelector<HTMLElement>('#titolo h1'); if (!h || !h.clientWidth) return; h.style.setProperty('--entra', '1'); const k = h.clientWidth / h.scrollWidth; if (k < 1) h.style.setProperty('--entra', String(Math.floor(k * 98) / 100)); }
+new MutationObserver(stringiTitolo).observe($('#titolo'), { childList: true }); addEventListener('resize', stringiTitolo); void document.fonts?.ready.then(stringiTitolo);
 function titolo() {
   chiudiLezione(); $('#gioco').hidden = true; const t = $('#titolo'); t.hidden = false; const s = leggi(); let diff: Difficolta = 'normale', modo: Modo = 'palio';
   t.innerHTML = `<div class="scena" style="background-image:${scenaTitolo()}"></div>
