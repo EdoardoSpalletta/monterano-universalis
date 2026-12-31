@@ -1,7 +1,7 @@
 // Avversari. Un solo cervello, tre caratteri che pesano diversamente le scelte.
 import { BASE, CONTRADE, REGOLE as R, TERRITORI, UNITA, type UnitaId } from './dati.ts';
-import { posti, tira, vitaDi, type Unita } from './battaglia.ts';
-import { vicini } from './torneo.ts'; import { CANTINA, type MigliorieId } from './cantina.ts'; import { nomeMig } from './proloco.ts'; import { tr } from '../lingue/testi.ts'; import { stanchi, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, prezzoGrado, previsione, promuovi, nota, migliora, haMig, alCompleto, pronta, puòMuovere, recluta, rendita, renditaDi, scegli, T, turniDi, casaDi, vitto, type Mossa, type Partita } from './gioco.ts';
+import { battaglia, posti, tira, vitaDi, type Unita } from './battaglia.ts';
+import { vicini } from './torneo.ts'; import { CANTINA, type MigliorieId } from './cantina.ts'; import { nomeMig } from './proloco.ts'; import { tr } from '../lingue/testi.ts'; import { stanchi, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, prezzoGrado, previsione, promuovi, nota, migliora, haMig, alCompleto, pronta, puòMuovere, recluta, rendita, renditaDi, opzioni, classifica, scegli, T, turniDi, casaDi, vitto, type Mossa, type Partita } from './gioco.ts';
 
 /** Vale la pena portarsi dietro un Oste: esercito grosso, oppure un'unità di quelle care con un po' di scorta. */
 const daOste = (l: Unita[]) => { const c = l.filter(u => u.t !== 'oste'); return c.length >= R.osteEsercito || (c.length > R.osteScorta && c.some(u => !BASE.includes(u.t))); };
@@ -61,12 +61,47 @@ function valore(g: Partita, p: number, j: number): number {
   if (g.modo === 'dominio') { v += Math.max(0, 40 - 8 * passi(g, p)[j]); if (TERRITORI[j].speciale) v += 40 + (t.di >= 0 ? 12 * luoghiDi(g, t.di) : 0); }
   return v;
 }
+/** L'assedio: se il primo attacco va male il computer insiste sullo stesso territorio, anche partendo da altri, e ci riprova nei turni dopo. chi serve alle simulazioni. */
+export const ASSEDIO = { chi: (_p: number) => true, /** Sotto questa probabilità smette di insistere: 0 = va fino in fondo. */ insiste: 0, /** Con più lati a disposizione comincia anche se il primo assalto da solo non basta: qui la probabilità di tutta la serie. */ apre: .1, /** Per quanti turni se lo ricorda. */ memoria: 4, /** Quanto si accontenta quando ci riprova. */ riprova: 0, /** Si assedia solo un territorio difeso da almeno tanti posti… */ muro: 6, /** …di una delle prime contrade. */ primi: 6, prove: 16 };
+interface Ondata { da: number; u: Unita[] }
+/** Chi può attaccare j, territorio per territorio, lasciando le guardie: prima chi tira, poi la mischia dal gruppo più grosso. */
+function ondate(g: Partita, p: number, j: number): Ondata[] {
+  const tiro: Ondata[] = [], mischia: Ondata[] = [];
+  for (const i of miei(g, p)) {
+    if (!vicini(g, i).includes(j)) continue; const t = g.terr[i], liberi = t.u.filter(puòMuovere), luogo = g.modo === 'dominio' && !!TERRITORI[i].speciale;
+    const guardie = Math.max(luogo ? 5 : 0, èCasa(g, i) ? R.guardieCasa : 1, Math.round(minaccia(g, p, i) * R.guardieIA)) - (t.u.length - liberi.length), base = liberi.filter(u => BASE.includes(u.t)).sort((a, b) => (b.trincea ?? 0) - (a.trincea ?? 0)), via = guardie > 0 ? base.slice(0, guardie) : [];
+    let l = liberi.filter(u => !via.includes(u)); if (!daOste(l)) l = l.filter(u => u.t !== 'oste');
+    const a = l.filter(tira), b = l.filter(u => !tira(u)); if (a.length && mete(g, i, a).includes(j)) tiro.push({ da: i, u: a }); if (b.length && mete(g, i, b).includes(j)) mischia.push({ da: i, u: b });
+  }
+  return [...tiro, ...mischia.sort((a, b) => posti(b.u) - posti(a.u))];
+}
+/** Quanto spesso il territorio cade attaccando un'ondata dopo l'altra. */
+function serie(g: Partita, p: number, j: number, o: Ondata[]): number {
+  if (!o.some(x => !x.u.every(tira))) return 0; let ok = 0; const op = opzioni(g, p, j, 'tieni');
+  for (let n = 0; n < ASSEDIO.prove; n++) { let d = g.terr[j].u; for (const x of o) { const e = battaglia(x.u, d, () => caso(g), op); d = e.d; if (e.vinta && !x.u.every(tira)) { ok++; break; } } }
+  return ok / ASSEDIO.prove;
+}
+/** Insiste su j finché cade o non conviene più. */
+function* insiste(g: Partita, p: number, j: number, soglia: number, registra: boolean): Generator<Mossa> {
+  for (let n = 0; n < 12 && g.terr[j].di !== p; n++) {
+    const o = ondate(g, p, j); if (!o.length || serie(g, p, j, o) < soglia) break;
+    const x = g.terr[j].u.length ? o[0] : o.find(x => !x.u.every(tira)) ?? o[0], m = muovi(g, x.da, j, x.u.map(u => u.id), x.u.every(tira) ? 'tieni' : 'carica', registra); if (!m) break; yield m;
+  }
+  const G = g.gioc[p]; if (g.terr[j].di === p) delete G.assedio; else if (G.assedio?.j !== j) G.assedio = { j, fino: g.turno + ASSEDIO.memoria };
+}
 /** Gioca il turno di una contrada, una mossa alla volta, così lo schermo può mostrarle. */
 export function* turnoIA(g: Partita, p: number, registra = false): Generator<Mossa> {
   spese(g, p); const soglia = g.modo !== 'palio' && g.turno > R.assaltoFinale ? R.sogliaAssalto : stanchi(g) ? Math.max(R.sogliaStanca, R.sogliaIA - .02 * (g.turno - R.turni)) : R.sogliaIA;
   // assedio, nelle partite lunghe: chi tira spara da tutti i lati sullo stesso bersaglio, poi entra la mischia
   const luogo = (k: number) => g.modo === 'dominio' && !!TERRITORI[k].speciale, conta = (k: number) => (g.terr[k].di < 0 ? 99 : miei(g, g.terr[k].di).length);
   if (stanchi(g) && g.evento !== 'corsa') for (const i of miei(g, p)) { const tir = g.terr[i].u.filter(u => puòMuovere(u) && tira(u)); if (tir.length < 2) continue; const j = mete(g, i, tir).filter(k => g.terr[k].di !== p && (g.terr[k].di >= 0 || luogo(k))).sort((a, b) => +luogo(b) - +luogo(a) || conta(a) - conta(b) || a - b)[0]; if (j !== undefined) { const m = muovi(g, i, j, tir.map(u => u.id), 'tieni', registra); if (m) yield m; } }
+  // l'assedio cominciato nei turni scorsi, poi quelli che da un lato solo non riuscirebbero
+  const assedia = g.diff !== 'facile' && ASSEDIO.chi(p) && g.evento !== 'corsa';
+  if (assedia) {
+    const A = g.gioc[p].assedio; if (A && (g.turno > A.fino || g.terr[A.j].di === p || g.terr[A.j].di < 0)) delete g.gioc[p].assedio; else if (A) yield* insiste(g, p, A.j, ASSEDIO.riprova, registra);
+    const testa = classifica(g).filter(q => q !== p && !g.gioc[q].fuori).slice(0, ASSEDIO.primi), c = [...new Set(miei(g, p).flatMap(i => nemici(g, p, i)))].filter(j => g.terr[j].di >= 0 && g.terr[j].di !== p && posti(g.terr[j].u) >= ASSEDIO.muro && testa.includes(g.terr[j].di)).sort((a, b) => valore(g, p, b) - valore(g, p, a)).slice(0, 4);
+    for (const j of c) { const o = ondate(g, p, j); if (new Set(o.map(x => x.da)).size < 2) continue; if (o.some(x => !x.u.every(tira) && previsione(g, p, x.u, j, undefined, 14) >= soglia)) continue; if (serie(g, p, j, o) >= ASSEDIO.apre) yield* insiste(g, p, j, ASSEDIO.insiste, registra); }
+  }
   // il giorno della Corsa i Bigonzi si muovono due volte: secondo giro, dai territori dove sono arrivati
   const aero = g.evento !== 'corsa' && haMig(g, p, 'aero'), giri = g.evento === 'corsa' || aero ? 2 : 1;
   for (let giro = 0; giro < giri; giro++) for (const i of miei(g, p).sort(() => caso(g) - .5)) {
@@ -80,7 +115,7 @@ export function* turnoIA(g: Partita, p: number, registra = false): Generator<Mos
     if (!daOste(l) && l.some(u => u.t !== 'oste')) l = l.filter(u => u.t !== 'oste'); // con un drappello non va: resta al bancone
     if (g.evento === 'corsa') l = liberi.filter(u => u.t === 'bigonzo');
     let s = l.length ? scelta(l) : undefined; if (!s && l !== liberi && g.evento !== 'corsa' && !tieni && (stanchi(g) || caso(g) < R.tuttiIA)) { l = liberi; s = scelta(l); }
-    if (s) { const m = muovi(g, i, s.j, l.map(u => u.id), s.w < .85 ? 'tieni' : 'carica', registra); if (m) yield m; continue; }
+    if (s) { const m = muovi(g, i, s.j, l.map(u => u.id), s.w < .85 ? 'tieni' : 'carica', registra); if (m) { yield m; if (assedia && !m.presa && m.contro >= 0 && posti(m.prima.d) >= ASSEDIO.muro) yield* insiste(g, p, s.j, ASSEDIO.insiste, registra); } continue; }
     const tir = liberi.filter(tira); // solo tiro: logora le unità più care
     if (tir.length > 1 && g.evento !== 'corsa') { const j = mete(g, i, tir).filter(k => g.terr[k].di >= 0 && g.terr[k].di !== p && g.terr[k].u.some(u => !BASE.includes(u.t))).sort((a, b) => valore(g, p, b) - valore(g, p, a))[0]; if (j !== undefined) { const m = muovi(g, i, j, tir.map(u => u.id), 'tieni', registra); if (m) yield m; continue; } }
     if (CONTRADE[p].id === 'centro' && l.length && minaccia(g, p, i) <= 2 && g.evento !== 'corsa') { // per i vicoli si corre dove c'è bisogno, la casa per prima
