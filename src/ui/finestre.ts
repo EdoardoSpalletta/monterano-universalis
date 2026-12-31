@@ -1,4 +1,4 @@
-import { nomeMig } from './ricerca.ts';
+import { nomeMig } from '../core/proloco.ts';
 import { attaccoDi, CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../core/dati.ts';
 import { dopoRound, posti, tira, vitaDi, type Ordine, type Unita } from '../core/battaglia.ts';
 import { bigonzo, opzioni, previsione, type Mossa, type Partita } from '../core/gioco.ts';
@@ -26,7 +26,7 @@ export async function chiediAttacco(g: Partita, da: number, a: number, u: Unita[
   if ((op.attD ?? 1) > 1) n.push(tr`Il nemico difende con +${Math.round(((op.attD ?? 1) - 1) * 100)}%.`); if ((op.attD ?? 1) < 1) n.push(tr`Sono tutti in cucina: difendono peggio.`);
   const ntr = d.filter(x => x.trincea).length; if (ntr) n.push(ntr === 1 ? tr`Una truppa nemica è trincerata: subisce meno danni.` : tr`${ntr} truppe nemiche sono trincerate: subiscono meno danni.`);
   if (TERRITORI[a].speciale === 'caldara') n.push(tr`Zaffata di zolfo: attacchi con il 20% in meno.`); if (!u.every(tira) && op.ruggitoA) n.push(tr`Il Leone delle Rovine ruggisce per te: al primo round loro non colpiscono.`); if (!u.every(tira) && op.ruggitoD) n.push(tr`Occhio: il Leone delle Rovine ruggisce per loro. Al primo round i tuoi non colpiscono.`); if (g.terr[a].sagra) n.push(tr`C'è una sagra: se vinci mangi tutto e prendi ${REGOLE.sagraRubata} €.`);
-  const loro = (op.mD ?? []).map(nomeMig); if (loro.length) n.push(`Migliorie loro: ${loro.join(', ')}.`);
+  const loro = (op.mD ?? []).map(nomeMig); if (loro.length) n.push(tr`Dalla Pro Loco hanno: ${loro.join(', ')}.`);
   const daCasa = u.filter(tira), soloTiro = daCasa.length === u.length, risp = d.filter(tira).length;
   if (daCasa.length) n.unshift(soloTiro ? tr`Chi tira resta a casa: fa danni ma non entra. Se il territorio rimane vuoto, poi può entrarci chiunque.` : daCasa.length === 1 ? tr`Una truppa tira da casa prima dello scontro e non entra.` : tr`${daCasa.length} truppe tirano da casa prima dello scontro e non entrano.`); if (daCasa.length && risp) n.push(risp === 1 ? tr`Un difensore può rispondere al tiro.` : tr`${risp} difensori possono rispondere al tiro.`);
   const r = await finestra(`<h2>${soloTiro ? tr`Tiri su ${TERRITORI[a].nome}?` : tr`Attacchi ${TERRITORI[a].nome}?`}</h2><div class="vs"><div><b>${tr`${CONTRADE[p].nome}, ${posti(u)} posti`}</b>${mucchio(u, p)}</div><div><b>${tr`${nome(q, a)}, ${posti(d)} posti`}</b>${mucchio(d, q)}</div></div>
