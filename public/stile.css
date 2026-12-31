@@ -115,4 +115,5 @@ button[aria-disabled=true]{filter:grayscale(.75);opacity:.6}button[aria-pressed=
 @media(min-width:900px),(max-height:520px) and (min-width:560px){#mappa{grid-column:1}#foglio{grid-row:2;grid-column:2}#basso{grid-row:3;grid-column:2}#maestro{grid-row:2/4;grid-column:1;align-self:end;z-index:1;margin:6px;border-bottom:3px solid var(--k)}#gioco.largo #basso{grid-column:1}#gioco.largo #maestro{grid-row:2}}
 @media(max-height:760px) and (max-width:559px){#gioco:has(#maestro:not([hidden])) #foglio{height:34vh}#gioco:has(#maestro:not([hidden])) #mappa{min-height:140px}}
 .due>button{flex:1 1 0}
-.barra h1{min-width:0}#basso button{min-width:0;overflow-wrap:anywhere;padding-left:6px;padding-right:6px}
+.barra h1{min-width:0}#basso{flex-wrap:wrap}#basso button{flex:1 1 auto;padding:6px 3px}#basso .si{flex:1.6 1 auto}
+.barra{min-width:0}
