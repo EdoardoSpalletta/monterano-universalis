@@ -1,5 +1,5 @@
 // I testi della Pro Loco: li leggono sia la schermata sia il manuale. Si correggono qui e cambiano dappertutto. I numeri vengono dalle regole.
-import type { UnitaId } from './dati.ts'; import { CANTINA, type MigliorieId } from './cantina.ts'; import { tr } from '../lingue/testi.ts';
+import { UNITA, type UnitaId } from './dati.ts'; import { CANTINA, type MigliorieId } from './cantina.ts'; import { tr } from '../lingue/testi.ts';
 const pc = (x: number) => Math.round(x * 100);
 /** icona: il disegnino accanto alla truppa, vedi ricerca.ts */
 export interface Voce { nome: () => string; testo: () => string; icona: string; truppe: UnitaId[] }
@@ -16,8 +16,8 @@ export const COMUNI: Record<Exclude<MigliorieId, 'unica'>, Voce> = {
   corazza: { nome: () => tr`Bigonzo corazzato`, testo: () => tr`+${pc(CANTINA.corazza)}% di vita, anche a quello che hai già.`, icona: 'scudo', truppe: ['bigonzo'] },
 };
 export const UNICHE: Record<string, Voce> = {
-  carraiola: { nome: () => tr`Il fratello del Leone`, testo: () => tr`Puoi tenere due Leoni rampanti invece di uno.`, icona: 'due', truppe: ['leone', 'leone'] },
-  casenove: { nome: () => tr`Doppia mandata`, testo: () => tr`A inizio turno il Castello colpisce due volte.`, icona: 'due', truppe: ['castello'] },
+  carraiola: { nome: () => tr`I due leoni`, testo: () => tr`Puoi tenere due Leoni rampanti invece di uno.`, icona: 'due', truppe: ['leone', 'leone'] },
+  casenove: { nome: () => tr`La Torretta`, testo: () => tr`Puoi reclutare le Torrette a ${UNITA.torretta.costo} €: tirano come il Castello, ma piano. Una per territorio, ${CANTINA.torrette} in tutto.`, icona: 'pietra', truppe: ['torretta'] },
   castagno: { nome: () => tr`Schegge di vetro`, testo: () => tr`I Pischelli che tirano da lontano prendono anche un secondo nemico, col ${pc(CANTINA.schegge)}% dei danni.`, icona: 'schegge', truppe: ['festaiolo', 'festaiolo'] },
   centro: { nome: () => tr`Scorciatoie`, testo: () => tr`Dai vicoli si può anche attaccare, passando per un tuo territorio. Le case delle contrade no.`, icona: 'vicolo', truppe: ['aquila', 'buttero'] },
   montevirginio: { nome: () => tr`Grembiuli di cuoio`, testo: () => tr`I Contadini subiscono il ${pc(CANTINA.scorza)}% di danni in meno da chi tira.`, icona: 'scudo', truppe: ['contadino', 'contadino'] },

@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../src/core/dati.ts';
 import { battaglia, dopoRound, posti, probabilita, vitaDi, type Unita } from '../src/core/battaglia.ts';
 import { MISSIONI, prepara, type Vista } from '../src/core/lezioni.ts'; import { aperto, CASE_TORNEO, TORNEO, vicini } from '../src/core/torneo.ts';
-import { nuovoTorneo, casaDi, turniDi, congeda, vicoli, protetta, contromano, ruggitoFra, siFerma, corri, opzioni, aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, promuovi, pronta, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
+import { installa, perchéNonRecluto, nuovoTorneo, casaDi, turniDi, congeda, vicoli, protetta, contromano, ruggitoFra, siFerma, corri, opzioni, aggiornaSalvataggio, chiudiAsta, chiudiTurno, colonizza, èCasa, faiSagra, iniziaGiocatore, iniziaTurno, mete, miei, muovi, nuova, nuovaPartita, prezzo, promuovi, pronta, puòMuovere, recluta, rendita, T, VICINI, vitto, type Partita } from '../src/core/gioco.ts';
 import { turnoIA } from '../src/core/ia.ts'; import { EVENTI, rispondi, type EventoId } from '../src/core/eventi.ts';
 import CASELLE from '../src/core/caselle.json' with { type: 'json' };
 let n = 1; const U = (t: UnitaId): Unita => ({ id: n++, t, h: UNITA[t].vita, ferma: 0, mossa: false }), L = (...t: UnitaId[]) => t.map(U), r = Math.random;
@@ -225,4 +225,10 @@ test('la vecchina: un Pischello solo resta fermo per un turno, poi riparte; se n
   const g = avvio(); g.prossimo = 'vecchina'; const p0 = g.terr.flatMap(t => (t.di >= 0 ? t.u : [])).filter(u => u.t === 'festaiolo'); assert.ok(p0.length); iniziaTurno(g); assert.equal(g.evento, 'vecchina'); const l = p0.filter(u => u.riposo === 'vecchina'); assert.equal(l.length, 1); const p = g.toccato!.p;
   iniziaGiocatore(g, p); assert.ok(!puòMuovere(l[0])); iniziaTurno(g); if (l[0].riposo) { iniziaGiocatore(g, p); assert.ok(puòMuovere(l[0])); assert.equal(l[0].riposo, undefined); }
   const h = avvio(); for (const t of h.terr) t.u = t.u.filter(u => u.t !== 'festaiolo'); h.prossimo = 'vecchina'; iniziaTurno(h); assert.equal(h.evento, null);
+});
+
+test('Torretta: solo Casenove con la miglioria, una per territorio e due in tutto, ferma, e tira 5', () => {
+  const g = avvio(1), M = T('Marioni'), C = T('Ghetto'), F = T('Fornaci'); g.gioc[1].euro = 1000; for (const i of [M, C, F]) { g.terr[i].di = 1; g.terr[i].u = []; } assert.ok(perchéNonRecluto(g, 1, M, 'torretta')); installa(g, 1, 'unica');
+  assert.ok(recluta(g, 1, M, 'torretta')); assert.ok(!recluta(g, 1, M, 'torretta')); assert.ok(recluta(g, 1, C, 'torretta')); assert.ok(!recluta(g, 1, F, 'torretta')); assert.equal(g.gioc[1].euro, 1000 - 2 * UNITA.torretta.costo);
+  g.turno = 12; const r = iniziaGiocatore(g, 1); assert.equal(r.tiri!.length, 2); assert.ok(r.tiri!.every(t => t.chi === 'torretta' && t.danno <= 5)); assert.ok(!puòMuovere(g.terr[M].u[0])); installa(g, 0, 'unica'); g.gioc[0].euro = 1000; assert.ok(!recluta(g, 0, T('Carraiola'), 'torretta'));
 });

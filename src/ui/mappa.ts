@@ -262,7 +262,7 @@ const im = meraviglia(TERRITORI[i].speciale!, s >= 1.15 && g.terr[i].u.some(v =>
       if (this.lampo === i) { c.fillStyle = '#ffd23f'; c.fillRect(x - 20 * u, y - 26 * u, 40 * u, 32 * u); }
       if (t.u.length) {
         const f = [...t.u].sort((p, q) => UNITA[q.t].posti * vitaDi(q) - UNITA[p.t].posti * vitaDi(p))[0], im = disegno(f.t, a, b, f.liv), z0 = passoMappa(f.t, im), w = im.width * u * z0, h = im.height * u * z0;
-        const mer = !!TERRITORI[i].speciale && s < 1.15, figura = !mer && !segni.has(i), segno = segni.get(i), solo = !!segno, pronte = t.di === g.io && t.u.some(v => !v.mossa && v.ferma <= 0 && v.t !== 'castello');
+        const mer = !!TERRITORI[i].speciale && s < 1.15, figura = !mer && !segni.has(i), segno = segni.get(i), solo = !!segno, pronte = t.di === g.io && t.u.some(v => !v.mossa && v.ferma <= 0 && v.t !== 'castello' && v.t !== 'torretta');
         if (figura) { c.fillStyle = '#1c102655'; c.beginPath(); c.ellipse(x, y - u, w * .42, 3 * u, 0, 0, 7); c.fill(); c.drawImage(im, Math.round(x - w / 2), Math.round(y - h + u), w, h); }
         // se non c'è posto per la figura resta il segnalino con il numero
         const q = solo ? 8 : Math.max(7, 5.500 * u), bx = segno ? segno[0] : Math.round(x + w / 2 - 1), by = segno ? segno[1] : Math.round(y - h * .68); if (solo && pronte) { c.fillStyle = K; c.fillRect(bx - q - 4, by - q - 4, 2 * q + 8, 2 * q + 8); c.fillStyle = '#7be04a'; c.fillRect(bx - q - 3, by - q - 3, 2 * q + 6, 2 * q + 6); } c.fillStyle = K; c.fillRect(bx - q - 2, by - q - 2, 2 * q + 4, 2 * q + 4); c.fillStyle = a; c.fillRect(bx - q, by - q, 2 * q, 2 * q); c.fillStyle = b; c.fillRect(bx - q, by + q - 3, 2 * q, 3); testo(String(posti(t.u)), bx, by - 1, Math.round(q * 2.300), '#ffffff', 3);

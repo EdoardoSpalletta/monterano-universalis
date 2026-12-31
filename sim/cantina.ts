@@ -1,7 +1,7 @@
 // PROTOTIPO. metà <miglioria>: gratis a tre contrade a caso su sei. unica <0-5>: gratis solo alla sua contrada. nulla: nessuno. tutto: tutti comprano, scegliendo a caso.
-import { CONTRADE } from '../src/core/dati.ts'; import { CANTINA, livelloDi, type MigliorieId } from '../src/core/cantina.ts';
+import { CONTRADE, UNITA } from '../src/core/dati.ts'; import { CANTINA, livelloDi, type MigliorieId } from '../src/core/cantina.ts';
 import { chiudiAsta, chiudiTurno, classifica, corri, iniziaGiocatore, iniziaTurno, installa, miei, nuovaPartita, type Modo } from '../src/core/gioco.ts'; import { offertaIA, turnoIA } from '../src/core/ia.ts';
-const [tipo, m, N0, S0] = process.argv.slice(2), N = +N0, S = +S0; if (process.env.C) Object.assign(CANTINA, JSON.parse(process.env.C));
+const [tipo, m, N0, S0] = process.argv.slice(2), N = +N0, S = +S0; if (process.env.TT) Object.assign(UNITA.torretta, JSON.parse(process.env.TT)); if (process.env.C) Object.assign(CANTINA, JSON.parse(process.env.C));
 let s0 = S; Math.random = () => { let t = (s0 = (s0 + 0x6d2b79f5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const v = Array(6).fill(0), con = Array(6).fill(0), scelte: Record<string, [number, number]> = {}; let chi = 0, capo = 0, resti = 0, prese = 0, terr = 0;
 for (let n = 0; n < N; n++) {

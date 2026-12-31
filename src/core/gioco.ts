@@ -114,6 +114,11 @@ export function perchéNonRecluto(g: Partita, p: number, i: number, t: UnitaId):
     if (g.terr.some(y => y.u.some(u => u.t === 'bernini'))) return tr`Ce n'è già uno in campo, e basta quello`;
   } else if (x.tipo === 'selvaggio') return tr`Prima va colonizzato`;
   if (t !== 'bernini' && g.evento === 'fl3' && i !== casaDi(g, p)) return tr`Treni fermi: si recluta solo in casa`;
+  if (t === 'torretta') {
+    if (CONTRADE[p].id !== 'casenove' || !haMig(g, p, 'unica')) return tr`Serve la miglioria della Pro Loco`;
+    if (x.u.some(u => u.t === t)) return tr`Qui ce n'è già una`;
+    if (miei(g, p).reduce((n, j) => n + g.terr[j].u.filter(u => u.t === t).length, 0) >= CANTINA.torrette) return tr`Ne hai già ${CANTINA.torrette} in campo`;
+  }
   if (posti(x.u) + UNITA[t].posti > R.postiMax) return tr`Non c'è posto`;
   if ((t === 'bigonzo' || t === CONTRADE[p].speciale) && alCompleto(g, p, t)) return tr`Ne hai già uno`;
   if (g.gioc[p].euro < prezzo(g, p, t)) return tr`Mancano ${prezzo(g, p, t) - g.gioc[p].euro} €`;
@@ -198,7 +203,9 @@ export function primo(g: Partita): number {
 export const ruggitoFra = (g: Partita, p: number) => Math.max(0, g.gioc[p].ruggito + R.ruggito - g.turno);
 /** Chi, tra queste truppe, perde il prossimo turno andando lì: chi entra in una terra selvaggia, tranne Il Verolano. Chi tira resta a casa, a meno che non ci sia nessuno. */
 export const siFerma = (g: Partita, a: number, u: Unita[]) => (g.terr[a].tipo !== 'selvaggio' ? [] : u.filter(x => x.t !== 'verolano' && !(tira(x) && g.terr[a].u.length && g.terr[a].di !== g.io)));
-export const puòMuovere = (u: Unita) => !u.mossa && u.ferma <= 0 && u.t !== 'castello';
+/** Di pietra: non si sposta mai. */
+export const fissa = (u: { t: UnitaId }) => u.t === 'castello' || u.t === 'torretta';
+export const puòMuovere = (u: Unita) => !u.mossa && u.ferma <= 0 && !fissa(u);
 /** I vicoli del Centro: due passi invece di uno, ma solo tra territori propri. Nel bosco vicoli non ce ne sono, e i sensi unici valgono a ogni passo. Per attaccare non servono. */
 export function vicoli(g: Partita, da: number): number[] {
   const p = g.terr[da].di, r = new Set<number>(), via = (a: number, b: number) => g.terr[b].di === p && !contromano(g, a, b);
@@ -283,8 +290,8 @@ export function iniziaTurno(g: Partita): { aste: UnitaId[] } {
   for (const [k, p] of g.gioc.entries()) if (!p.fuori && !miei(g, k).length) p.fuori = true;
   return { aste: g.asteAl.filter(a => a[0] === g.turno).map(a => a[1]) };
 }
-export interface Tiro { da: number; a: number; morto: boolean; /** Chi è stato colpito, e quanto. */ t: UnitaId; danno: number }
-export function iniziaGiocatore(g: Partita, p: number): { incasso: number; sagra: number; tiro: Tiro | null } {
+export interface Tiro { chi: 'castello' | 'torretta'; da: number; a: number; morto: boolean; /** Chi è stato colpito, e quanto. */ t: UnitaId; danno: number }
+export function iniziaGiocatore(g: Partita, p: number): { incasso: number; sagra: number; /** Il primo tiro, come nelle versioni vecchie. */ tiro: Tiro | null; tiri?: Tiro[] } {
   const G = g.gioc[p]; let sagra = 0; if (G.incasso === undefined) incassa(g, p); /* salvataggi di prima della 0.3 */ const incasso = G.incasso!, id = CONTRADE[p].id;
   for (const i of miei(g, p)) {
     const t = g.terr[i];
@@ -303,12 +310,13 @@ export function iniziaGiocatore(g: Partita, p: number): { incasso: number; sagra
     }
   }
   G.euro += sagra; if (sagra) nota(g, tr`${CONTRADE[p].nome} incassa ${sagra} € con la sagra.`, p);
-  let tiro: Tiro | null = null;
-  if (g.evento !== 'pizzeria') for (const i of miei(g, p)) if (g.terr[i].u.some(u => u.t === 'castello')) {
+  // prima il Castello, poi le Torrette: ognuno sul confinante più affollato
+  const tiri: Tiro[] = [];
+  if (g.evento !== 'pizzeria') for (const chi of ['castello', 'torretta'] as const) for (const i of miei(g, p)) if (g.terr[i].u.some(u => u.t === chi)) {
     const b = vicini(g, i).filter(j => g.terr[j].di !== p && g.terr[j].u.length).sort((x, y) => (g.terr[y].di >= 0 ? 20 : 0) + posti(g.terr[y].u) - (g.terr[x].di >= 0 ? 20 : 0) - posti(g.terr[x].u))[0];
-    if (b !== undefined) for (let k = 0; k < (haMig(g, p, 'unica') && id === 'casenove' ? CANTINA.colpi : 1) && g.terr[b].u.length; k++) { const l = g.terr[b].u, u = scegli(g, l), danno = R.tiroCastello * (u.t === 'bigonzo' ? 1 - R.scudoBigonzo : u.t === 'aquila' ? 1 - R.scudoAquila : u.t === 'bernini' ? R.pietra : 1); u.h -= danno; tiro = { da: i, a: b, morto: u.h <= 0, t: u.t, danno }; g.terr[b].u = l.filter(x => x.h > 0); }
+    if (b !== undefined) { const l = g.terr[b].u, u = scegli(g, l), danno = (chi === 'castello' ? R.tiroCastello : CANTINA.tiroTorretta) * (u.t === 'bigonzo' ? 1 - R.scudoBigonzo : u.t === 'aquila' ? 1 - R.scudoAquila : u.t === 'bernini' ? R.pietra : 1); u.h -= danno; tiri.push({ chi, da: i, a: b, morto: u.h <= 0, t: u.t, danno }); g.terr[b].u = l.filter(x => x.h > 0); }
   }
-  return { incasso, sagra, tiro };
+  return { incasso, sagra, tiro: tiri[0] ?? null, tiri };
 }
 /** Per quanti turni vanno tenuti i tre luoghi. */
 export const serviLuoghi = (g: Partita) => (g.modo === 'dominio' ? R.turniDominio : 3);
