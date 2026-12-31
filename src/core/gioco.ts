@@ -250,7 +250,7 @@ export const giorno = (g: Partita, n = g.turno) => (g.modo === 'palio' ? n : (n 
 export const persona = (g: Partita, p: number) => (g.umani ? g.umani.includes(p) : p === g.io);
 function incassa(g: Partita, p: number) { const G = g.gioc[p]; G.incasso = rendita(g, p) - vitto(g, p); G.euro = Math.max(0, G.euro + G.incasso); }
 export function iniziaTurno(g: Partita): { aste: UnitaId[] } {
-  g.turno++; g.evento = g.turno === 1 ? null : g.prossimo; if (g.evento === 'infortunio' && !g.gioc.some((_, p) => bigonzo(g, p))) g.evento = null; // nessun Bigonzo in giro, nessun infortunio
+  g.turno++; g.evento = g.turno === 1 ? null : g.prossimo; if (g.evento === 'infortunio' && !g.gioc.some((_, p) => bigonzo(g, p))) g.evento = null; if (g.evento === 'vecchina' && !g.terr.some(t => t.di >= 0 && t.u.some(u => u.t === 'festaiolo' && u.ferma <= 0))) g.evento = null; // nessun Bigonzo in giro, nessun infortunio
   const f = (n: number): EventoId | null => (giorno(g, n) === R.provaccia ? 'provaccia' : giorno(g, n) === R.corteo ? 'corteo' : giorno(g, n) === R.corsa ? 'corsa' : giorno(g, n) === R.caratello ? 'caratello' : g.modo === 'palio' && n > R.turni ? null : caso(g) < .36 ? scegli(g, eventiCasuali) : null);
   g.prossimo = g.torneo ? (g.turno + 1 === R.provaccia ? 'provaccia' : g.turno + 1 === R.corsa ? 'corsa' : null) : f(g.turno + 1); if (g.evento === 'provaccia') for (const x of g.gioc) x.tempo = 0;
   if (g.modo !== 'palio' && g.turno > 18 && g.turno % 4 === 0) { const l = EROI.filter(e => !g.terr.some(t => t.u.some(u => u.t === e))); if (l.length) g.asteAl.push([g.turno, scegli(g, l)]); }

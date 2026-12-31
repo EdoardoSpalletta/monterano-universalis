@@ -220,3 +220,9 @@ test('torneo dei rioni: solo il paese, sei case, quindici turni, tre appuntament
     assert.deepEqual(aste, [5]); if (g.finita!.come !== 'solo') { assert.equal(g.turno, 15); assert.deepEqual(ev, [[8, 'provaccia'], [10, 'corsa']]); } }
   const g = nuovoTorneo(1); assert.equal(casaDi(g, 5), T('Prati Lunghi')); assert.ok(èCasa(g, T('Monte Calvario'))); const h = avvio(); assert.equal(casaDi(h, 5), T('Stigliano')); assert.equal(turniDi(h), 20);
 });
+
+test('la vecchina: un Pischello solo resta fermo per un turno, poi riparte; se non ce ne sono non passa', () => {
+  const g = avvio(); g.prossimo = 'vecchina'; const p0 = g.terr.flatMap(t => (t.di >= 0 ? t.u : [])).filter(u => u.t === 'festaiolo'); assert.ok(p0.length); iniziaTurno(g); assert.equal(g.evento, 'vecchina'); const l = p0.filter(u => u.riposo === 'vecchina'); assert.equal(l.length, 1); const p = g.toccato!.p;
+  iniziaGiocatore(g, p); assert.ok(!puòMuovere(l[0])); iniziaTurno(g); if (l[0].riposo) { iniziaGiocatore(g, p); assert.ok(puòMuovere(l[0])); assert.equal(l[0].riposo, undefined); }
+  const h = avvio(); for (const t of h.terr) t.u = t.u.filter(u => u.t !== 'festaiolo'); h.prossimo = 'vecchina'; iniziaTurno(h); assert.equal(h.evento, null);
+});

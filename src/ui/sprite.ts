@@ -37,6 +37,8 @@ export function disegno(t: UnitaId, a: string, b: string, liv = 0): HTMLCanvasEl
 export const comeImg = (c: HTMLCanvasElement, k: string) => { let u = url.get(k); if (!u) url.set(k, (u = c.toDataURL())); return u; };
 /** Per le schermate: quadrato, appoggiato a terra, pixel netti. */
 export const svg = (t: UnitaId, a = '#cc9988', b = '#ffffff', dim = 64, liv = 0) => inSvg(disegno(t, a, b, liv), t + a + b + (liv ? '+' : ''), dim);
+/** Nell'arena ogni pixel del disegno è grande uguale: chi ha un getto d'acqua o le ali larghe non viene schiacciato. Larghezza in centesimi dell'arena, e quanta parte del quadrato è piena in altezza. */
+export const inArena = (t: UnitaId, a: string, b: string, liv = 0) => { const c = disegno(t, a, b, liv), S = Math.max(30, c.width, c.height); return { l: t === 'bigonzo' || t === 'castello' ? 28 : Math.min(27, S * .46), piena: (c.height + 1) / S }; };
 /** La squadra dei bambini, con la barella del caratello. */
 export const bimbi = (a: string, b: string) => { const k = 'caratello' + a + b; let c = memo.get(k); if (!c) memo.set(k, (c = caratelloCorsa(a, b))); return c; };
 export const caratello = (a: string, b: string, dim = 64) => inSvg(bimbi(a, b), 'caratello' + a + b, dim);

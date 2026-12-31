@@ -182,7 +182,7 @@ async function tocca(i: number) {
 /** Perché una truppa non si può muovere, e quando riparte. */
 function perchéFerma(u: Partita["terr"][number]["u"][number]) {
   const n = nomeUnita(u); if (!u.riposo) return tr`${n} riparte al prossimo turno.`;
-  const p = u.riposo === 'selva' ? tr`in una terra selvaggia si perde un turno a trovare la strada` : u.riposo === 'postumi' ? tr`dopo una battaglia ci sono i postumi da smaltire` : tr`le spore del Porcino gli fanno girare la testa`;
+  const p = u.riposo === 'selva' ? tr`in una terra selvaggia si perde un turno a trovare la strada` : u.riposo === 'postumi' ? tr`dopo una battaglia ci sono i postumi da smaltire` : u.riposo === 'vecchina' ? tr`la vecchina gli sta ancora chiedendo di chi è figlio` : tr`le spore del Porcino gli fanno girare la testa`;
   return u.ferma > 0 ? tr`${n} salta il prossimo turno e riparte da quello dopo: ${p}.` : tr`${n} salta questo turno e riparte al prossimo: ${p}.`;
 }
 /** Prima di entrare in una terra selvaggia: si dice che cosa costa. Falso se ci si ripensa. */

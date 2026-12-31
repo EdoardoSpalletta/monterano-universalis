@@ -804,4 +804,8 @@ export const EN: Record<string, string> = {
   "Ricomincia": "Start over",
   "La freccia va da chi batte a chi perde: danno doppio. Al Ghetto ci sono tre Butteri delle Casenove: chi ci mandi?": "The arrow goes from winner to loser: double damage. There are three Casenove Butteri in Ghetto: who do you send?",
   "Tocca un tuo territorio (quadratino verde = truppe pronte), poi una zona gialla per attaccare. Le case delle altre contrade non si toccano fino al turno {0}.": "Tap one of your territories (green square = units ready), then a yellow area to attack. The other contrade's homes are off limits until turn {0}.",
+  "De chi sei fio?": "Whose boy are you?",
+  "Una vecchina ferma un Pischello in mezzo alla strada e gli fa il terzo grado. «Allora poi dico a tu padre.» Per questo turno resta lì a testa bassa: non si muove e non tira.": "A little old lady stops a Lad in the middle of the street and gives him the third degree. \"Right, I'll be telling your father.\" For this turn he stands there with his head down: he can't move or shoot.",
+  "È toccato a un Pischello di {0}, a {1}.": "It happened to a Lad from {0}, in {1}.",
+  "la vecchina gli sta ancora chiedendo di chi è figlio": "the old lady is still asking whose boy he is",
 };
