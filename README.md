@@ -2,6 +2,13 @@
 
 Gioco strategico a turni ambientato a Canale Monterano. TypeScript, canvas e SVG, senza motore grafico. Per Android usa Capacitor.
 
+## Gioca
+
+- **Android**: [scarica l'APK](https://github.com/EdoardoSpalletta/monterano-universalis/releases/latest/download/monterano-universalis.apk)
+- **PC, iPhone e iPad**: [gioca dal browser](https://edoardospalletta.github.io/monterano-universalis/)
+
+Su iPhone e iPad: apri il link in Safari, tocca Condividi e poi «Aggiungi alla schermata Home». Su PC: Chrome ed Edge propongono di installarlo come app.
+
 ## Provarlo sul computer
 
 ```
@@ -28,7 +35,7 @@ Chi crea la stanza ospita la partita e riceve un codice di cinque caratteri; gli
 
 ## Dove gira
 
-- **Android**: l'APK qui sotto.
+- **Android**: l'APK, dal link in cima.
 - **iPhone, iPad e computer**: la stessa build è una web app su GitHub Pages (una volta sola: Settings > Pages > Source: GitHub Actions). Su iPhone si apre in Safari e si aggiunge alla schermata Home; su computer Chrome ed Edge propongono di installarla. Funziona anche senza rete e si aggiorna da sola.
 - Per una app iOS vera serve un Mac con Xcode: `npm i @capacitor/ios && npx cap add ios`.
 
