@@ -877,7 +877,7 @@ export const EN: Record<string, string> = {
   "Da solo prende solo i territori vuoti. In tre con l'Aquila fate un buco dove nessuno guarda.": "Alone it only takes empty territories. Three of them with the Eagle will open a gap where nobody is looking.",
   "Centro, con la Pro Loco": "Centro, with the Pro Loco",
   "Spiana le trincee: contro chi è trincerato, la Torretta e il Castello fa danni per 4 e ignora la trincea. Attacca solo insieme a qualcuno che mena. In difesa fa metà danni e ne subisce il 50% in più. Dal turno 5, al massimo due per contrada.": "Flattens trenches: against entrenched troops, the Turret and the Castle it deals 4 times the damage and ignores the trench. It only attacks alongside someone who fights hand to hand. When defending it deals half damage and takes 50% more. From turn 5, two per contrada at most.",
-  "Trentacinque cavalli, due freni a mano e una revisione di cui nessuno parla.": "Thirty-five horsepower, two handbrakes and an inspection nobody talks about.",
+  "Classe 1938, un cilindro solo. Parte con una preghiera e si ferma quando vuole lui.": "Born in 1938, a single cylinder. It starts with a prayer and stops when it feels like it.",
   "I muri: chi sta fermo in trincea, la Torretta e il Castello": "Walls: anyone sitting in a trench, the Turret and the Castle",
   "Chiunque, in campo aperto": "Anyone, in the open",
   "Portane due insieme a un gruppo che mena, e mai di guardia: se ti attaccano, è il primo che si ferma.": "Bring two along with a group that can fight, and never leave them on guard: if you're attacked, they're the first to stall.",
