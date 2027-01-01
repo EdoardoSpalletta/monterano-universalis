@@ -46,6 +46,7 @@ function colpisci(P: Unita[], Q: Unita[], m: number, r: number, dan: Map<number,
       if (u.t === 'aquila' && V.distanza) x *= REGOLE.aquilaTiro;
       if (r < 0) x *= REGOLE.colpoLillo; // la balestra di Lillo, prima della battaglia
       if (q.t === 'spruzzatore' && U.distanza) x *= .5;
+      if (u.t === 'piccione' && !difende) x *= CANTINA.piccioneDifesa;
       if (u.t === 'trattore') x *= !difende ? REGOLE.trattoreDifesa : q.trincea || q.t === 'torretta' || q.t === 'castello' ? REGOLE.trattoreMuro : 1;
       if (q.t === 'trattore' && difende) x *= REGOLE.trattoreFragile;
       if (difende && !amici && q.trincea && u.t !== 'trattore') x /= 1 + REGOLE.trinceaPasso * q.trincea;

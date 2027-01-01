@@ -1,6 +1,6 @@
 // Tutti i dati del gioco: unità, contrade, territori. Per cambiare un numero si tocca solo questo file.
 export type Tipo = 'commerciale' | 'urbanizzato' | 'agricolo' | 'selvaggio';
-export type UnitaId = 'trattore'
+export type UnitaId = 'trattore' | 'piccione'
   | 'contadino' | 'buttero' | 'festaiolo' | 'oste' | 'cinghiale' | 'bigonzo'
   | 'leone' | 'castello' | 'torretta' | 'supercastagnaro' | 'orso' | 'aquila' | 'spruzzatore' | 'carro' | 'porcino'
   | 'lillo' | 'umbertino' | 'zampa' | 'verolano' | 'bernini';
@@ -14,7 +14,8 @@ export const UNITA: Record<UnitaId, DatiUnita> = {
   buttero: { nome: 'Buttero', vita: 10, attacco: 4, posti: 1, costo: 50, batte: 'festaiolo', nota: 'A cavallo fa danno doppio ai Pischelli.' },
   festaiolo: { nome: 'Pischello', vita: 9, attacco: 3, posti: 1, costo: 70, batte: 'contadino', distanza: true, nota: 'Bottiglie di birra: danno doppio ai Contadini.' },
   oste: { nome: 'Oste', vita: 10, attacco: 1.5, posti: 1, costo: 60, nota: 'Ai compagni nel suo territorio dà il 25% di vita in più a inizio turno. Dopo una mischia offre un giro: altro 25% a chi è rimasto in piedi. In battaglia sta in seconda fila e viene colpito la metà delle volte. Al massimo 5 punti vita per volta. Non cura gli Osti, e due non si sommano.' },
-  trattore: { nome: 'Trattore', vita: 20, attacco: 2, posti: 2, costo: 110, nota: 'Spiana le trincee: contro chi è trincerato, la Torretta e il Castello fa danni per 5 e ignora la trincea. Attacca solo insieme a qualcuno che mena. In difesa fa metà danni e ne subisce il 50% in più. Dal turno 5, al massimo due per contrada.' },
+  piccione: { nome: 'Piccione', vita: 8, attacco: 2, posti: 1, costo: 60, nota: 'Vola oltre un territorio, da solo, con altri Piccioni o insieme all\'Aquila. In difesa fa metà danni. Al massimo tre.' },
+  trattore: { nome: 'Trattore', vita: 20, attacco: 2, posti: 2, costo: 110, nota: 'Spiana le trincee: contro chi è trincerato, la Torretta e il Castello fa danni per 4 e ignora la trincea. Attacca solo insieme a qualcuno che mena. In difesa fa metà danni e ne subisce il 50% in più. Dal turno 5, al massimo due per contrada.' },
   cinghiale: { nome: 'Cinghiale', vita: 10, attacco: 4, posti: 1, costo: 0, nota: 'Difende le terre selvagge.' },
   bigonzo: { nome: 'Bigonzo', vita: 80, attacco: 16, posti: 4, costo: 360, nota: 'Quattro portatori lanciati di corsa. I colpi da lontano gli fanno il 25% in meno. Uno solo per contrada.' },
   leone: { nome: 'Leone rampante', vita: 24, attacco: 5, posti: 2, costo: 120, nota: 'Ruggito: al primo round il nemico non colpisce.' },
@@ -122,7 +123,7 @@ export const REGOLE = {
   /** Ogni quanti turni ruggisce il Leone delle Rovine. */ ruggito: 4, turni: 20, postiMax: 10, colonizza: 60, sagraCosto: 40, sagraIncasso: 100, sagraRiposo: 4,
   /** Quanto resta dell'attacco di chi difende un posto in sagra. */ sagraDifesa: .8, sagraRubata: 50, turniRitornoCinghiali: 3, provaccia: 8, corteo: 9, corsa: 10, caratello: 11, /** Quanto rende ogni tipo di truppa che sfila al corteo. */ figurante: 10, premioCaratello: 50, offertaMin: 100, premioCorsa: 100, difesaCasa: 1.6, vittoGratis: 12, vittoPosto: 6, finePatto: 5, pedaggio: 10,
   /** Tiro: quante scariche spara da casa sua chi combatte a distanza. Entra solo la mischia, a meno che il territorio non sia già vuoto. */
-  /** Trattore: danni contro chi è trincerato, danni quando difende, danni subiti quando difende, quanti se ne possono tenere e da che turno. */ trattoreMuro: 5, trattoreDifesa: .5, trattoreFragile: 1.5, trattori: 2, trattoreDa: 5,
+  /** Trattore: danni contro chi è trincerato, danni quando difende, danni subiti quando difende, quanti se ne possono tenere e da che turno. */ trattoreMuro: 4, trattoreDifesa: .5, trattoreFragile: 1.5, trattori: 2, trattoreDa: 5,
   scariche: 1, scudoBigonzo: .25, colpoLillo: 1.5, aquilaTiro: 1.5, scudoAquila: .25, pietra: .5, canto: 1.25, boscoVerolano: 2, turniDominio: 2, bottino: 60, slancioPasso: .05, slancioMax: 1, slancioDominio: .25,
   /** Trincea: chi resta fermo subisce meno danni in difesa, un gradino in più a ogni turno. */
   trinceaPasso: .2, trinceaMax: 3, tiroCastello: 7, bigonzoProvaccia: 220, sogliaIA: .65, attesaLeone: 5, sogliaStanca: .4, /** Da questo turno il computer si butta anche contro pronostico, sennò una fortezza può tenere in piedi la partita per sempre. */ assaltoFinale: 60, sogliaAssalto: .05, guardieIA: .5, guardieCasa: 4, tuttiIA: .1,

@@ -1,7 +1,7 @@
 // Avversari. Un solo cervello, tre caratteri che pesano diversamente le scelte.
 import { BASE, CONTRADE, REGOLE as R, TERRITORI, UNITA, type UnitaId } from './dati.ts';
 import { battaglia, posti, tira, vitaDi, type Unita } from './battaglia.ts';
-import { vicini } from './torneo.ts'; import { CANTINA, type MigliorieId } from './cantina.ts'; import { nomeMig } from './proloco.ts'; import { tr } from '../lingue/testi.ts'; import { stanchi, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, prezzoGrado, previsione, promuovi, nota, migliora, haMig, alCompleto, pronta, puòMuovere, recluta, rendita, renditaDi, opzioni, classifica, scegli, T, turniDi, casaDi, vitto, type Mossa, type Partita } from './gioco.ts';
+import { vicini } from './torneo.ts'; import { CANTINA, type MigliorieId } from './cantina.ts'; import { nomeMig } from './proloco.ts'; import { tr } from '../lingue/testi.ts'; import { stanchi, vola, SPECIALI, giorno, caso, colonizza, èCasa, faiSagra, haUnita, primo, miei, mete, muovi, OLMATE, perchéNoSagra, prezzo, prezzoGrado, previsione, promuovi, nota, migliora, haMig, alCompleto, pronta, puòMuovere, recluta, rendita, renditaDi, opzioni, classifica, scegli, T, turniDi, casaDi, vitto, type Mossa, type Partita } from './gioco.ts';
 
 /** Vale la pena portarsi dietro un Oste: esercito grosso, oppure un'unità di quelle care con un po' di scorta. */
 const daOste = (l: Unita[]) => { const c = l.filter(u => u.t !== 'oste'); return c.length >= R.osteEsercito || (c.length > R.osteScorta && c.some(u => !BASE.includes(u.t))); };
@@ -34,6 +34,10 @@ function spese(g: Partita, p: number) {
   if (!risparmia && !pericolo && (g.modo !== 'palio' || g.turno < turniDi(g) - 3) && G.euro - UNITA.oste.costo >= daParte && caso(g) < R.osteIA) {
     const ferite = (i: number) => g.terr[i].u.reduce((s, u) => s + vitaDi(u) - u.h, 0), l = L().filter(i => daOste(g.terr[i].u) && !g.terr[i].u.some(u => u.t === 'oste')).sort((a, b) => ferite(b) - ferite(a));
     if (l.length) recluta(g, p, l[0], 'oste');
+  }
+  if (c.id === 'centro' && haMig(g, p, 'unica') && !risparmia && !pericolo) { // lo stormo sta dove sta l'Aquila, o nel territorio più pieno
+    const i = L().filter(i => posti(g.terr[i].u) < R.postiMax).sort((a, b) => +g.terr[b].u.some(u => u.t === 'aquila') - +g.terr[a].u.some(u => u.t === 'aquila') || posti(g.terr[b].u) - posti(g.terr[a].u))[0];
+    if (i !== undefined) for (let k = 0; k < CANTINA.piccioni && G.euro - UNITA.piccione.costo >= daParte; k++) if (!recluta(g, p, i, 'piccione')) break;
   }
   if (c.id === 'casenove' && haMig(g, p, 'unica') && !risparmia) for (const i of [casa, ...fronte()]) if (g.terr[i].di === p && minaccia(g, p, i) > 0 && G.euro >= UNITA.torretta.costo) recluta(g, p, i, 'torretta');
   if (!risparmia) for (const i of L()) for (const u of g.terr[i].u) if (pronta(u) && G.euro - prezzoGrado(u.t) >= daParte) promuovi(g, p, i, u.id);
@@ -107,11 +111,18 @@ export function* turnoIA(g: Partita, p: number, registra = false): Generator<Mos
     const testa = classifica(g).filter(q => q !== p && !g.gioc[q].fuori).slice(0, ASSEDIO.primi), c = [...new Set(miei(g, p).flatMap(i => nemici(g, p, i)))].filter(j => g.terr[j].di >= 0 && g.terr[j].di !== p && posti(g.terr[j].u) >= ASSEDIO.muro && testa.includes(g.terr[j].di)).sort((a, b) => valore(g, p, b) - valore(g, p, a)).slice(0, 4);
     for (const j of c) { const o = ondate(g, p, j); if (new Set(o.map(x => x.da)).size < 2) continue; if (o.some(x => !x.u.every(tira) && previsione(g, p, x.u, j, undefined, 14) >= soglia)) continue; if (serie(g, p, j, o) >= ASSEDIO.apre) yield* insiste(g, p, j, ASSEDIO.insiste, registra); }
   }
+  if (CONTRADE[p].id === 'centro' && !g.torneo && g.evento !== 'corsa') for (const i of miei(g, p)) { // chi vola va a prendere i territori sguarniti dietro le linee
+    const v = g.terr[i].u.filter(u => puòMuovere(u) && vola(u)); if (!v.length) continue;
+    if (v.some(u => u.t === 'aquila') && g.terr[i].u.some(u => u.t === 'piccione' && u.mossa) && v.length < 3) continue; // aspetta i Piccioni appena arrivati
+    if (v.every(u => u.t === 'piccione')) { const q = mete(g, i, v).find(j => g.terr[j].di === p && g.terr[j].u.some(u => u.t === 'aquila')); if (q !== undefined) { const m = muovi(g, i, q, v.map(u => u.id)); if (m) yield m; continue; } }
+    const s = mete(g, i, v).filter(j => g.terr[j].di !== p && (v.length > 1 || !vicini(g, i).includes(j))).map(j => ({ j, w: previsione(g, p, v, j, undefined, 14) })).filter(x => x.w >= soglia).map(x => ({ ...x, v: valore(g, p, x.j) * x.w })).sort((a, b) => b.v - a.v)[0];
+    if (s) { const m = muovi(g, i, s.j, v.map(u => u.id), 'tieni', registra); if (m) yield m; }
+  }
   // il giorno della Corsa i Bigonzi si muovono due volte: secondo giro, dai territori dove sono arrivati
   const aero = g.evento !== 'corsa' && haMig(g, p, 'aero'), giri = g.evento === 'corsa' || aero ? 2 : 1;
   for (let giro = 0; giro < giri; giro++) for (const i of miei(g, p).sort(() => caso(g) - .5)) {
     const t = g.terr[i]; if (t.di !== p) continue;
-    const liberi = t.u.filter(u => puòMuovere(u) && !(aero && giro && u.t !== 'bigonzo')); if (!liberi.length) continue;
+    const stormo = CONTRADE[p].id === 'centro' && haMig(g, p, 'unica'), liberi = t.u.filter(u => puòMuovere(u) && !(stormo && vola(u)) && !(aero && giro && u.t !== 'bigonzo')); if (!liberi.length) continue;
     const scelta = (l: Unita[]) => mete(g, i, l).filter(j => g.terr[j].di !== p).map(j => ({ j, w: previsione(g, p, l, j, undefined, 14) })).filter(x => x.w >= soglia).map(x => ({ ...x, v: valore(g, p, x.j) * x.w })).sort((a, b) => b.v - a.v)[0];
     // lascia un guardiano se il territorio confina con rivali e l'esercito è abbastanza grosso
     const base = liberi.filter(u => BASE.includes(u.t)).sort((a, b) => (b.trincea ?? 0) - (a.trincea ?? 0)); let l = liberi;

@@ -119,6 +119,10 @@ export function perchéNonRecluto(g: Partita, p: number, i: number, t: UnitaId):
     if (g.turno < R.trattoreDa) return tr`Il Trattore arriva al turno ${R.trattoreDa}`;
     if (miei(g, p).reduce((n, j) => n + g.terr[j].u.filter(u => u.t === t).length, 0) >= R.trattori) return tr`Ne hai già ${R.trattori} in campo`;
   }
+  if (t === 'piccione') {
+    if (CONTRADE[p].id !== 'centro' || !haMig(g, p, 'unica')) return tr`Serve la miglioria della Pro Loco`;
+    if (miei(g, p).reduce((n, j) => n + g.terr[j].u.filter(u => u.t === t).length, 0) >= CANTINA.piccioni) return tr`Ne hai già ${CANTINA.piccioni} in campo`;
+  }
   if (t === 'torretta') {
     if (CONTRADE[p].id !== 'casenove' || !haMig(g, p, 'unica')) return tr`Serve la miglioria della Pro Loco`;
     if (x.u.some(u => u.t === t)) return tr`Qui ce n'è già una`;
@@ -217,12 +221,13 @@ export function vicoli(g: Partita, da: number): number[] {
   for (const a of vicini(g, da)) if (via(da, a) && g.terr[a].tipo !== 'selvaggio') for (const b of vicini(g, a)) if (b !== da && !vicini(g, da).includes(b) && via(a, b)) r.add(b);
   return [...r];
 }
+/** Chi passa sopra un territorio, se parte senza compagni a terra. */
+export const vola = (u: { t: UnitaId }) => u.t === 'aquila' || u.t === 'piccione';
 export function mete(g: Partita, da: number, u: Unita[]): number[] {
   if (!u.length) return []; const v = new Set(vicini(g, da));
-  if (u.every(x => x.t === 'aquila')) for (const a of vicini(g, da)) for (const b of vicini(g, a)) if (b !== da) v.add(b);
+  if (u.every(vola)) for (const a of vicini(g, da)) for (const b of vicini(g, a)) if (b !== da) v.add(b);
   const p = g.terr[da].di;
   if (p >= 0 && CONTRADE[p].id === 'centro') for (const j of vicoli(g, da)) v.add(j);
-  if (haMig(g, p, 'unica') && CONTRADE[p].id === 'centro') for (const a of vicini(g, da)) if (g.terr[a].di === p && g.terr[a].tipo !== 'selvaggio' && !contromano(g, da, a)) for (const b of vicini(g, a)) if (b !== da && g.terr[b].di !== p && !contromano(g, a, b) && (CANTINA.vicoliCase || !èCasa(g, b))) v.add(b);
   const fatto = u.some(x => x.att === g.turno && x.bis === g.turno) && g.evento !== 'corsa' && !CANTINA.aeroDoppio;
   return [...v].filter(j => !(fatto && g.terr[j].di !== p) && !contromano(g, da, j) && (g.terr[j].di === p ? posti(g.terr[j].u) + posti(u) <= R.postiMax : !trattoreSolo(u) && !protetta(g, j) && g.evento !== 'pizzeria' && !(g.evento === 'corsa' && !u.every(x => x.t === 'bigonzo'))));
 }

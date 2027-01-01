@@ -239,3 +239,10 @@ test('il Trattore: dal turno 5, due al massimo, non attacca da solo e spiana le 
   const vince = (a: UnitaId[], tr: number) => { let w = 0; for (let n = 0; n < 400; n++) if (battaglia(a.map(t => u(t)), Array(8).fill(0).map((_, i) => u((['contadino', 'buttero', 'festaiolo'] as const)[i % 3], tr)), Math.random, { ordine: 'carica' }).vinta) w++; return w / 400; };
   const base: UnitaId[] = Array(10).fill(0).map((_, i) => (['contadino', 'buttero', 'festaiolo'] as const)[i % 3]), con: UnitaId[] = ['trattore', 'trattore', ...base.slice(0, 6)]; assert.ok(vince(con, 3) > vince(base, 3) + .4); assert.ok(vince(con, 0) < vince(base, 0) - .2);
 });
+test('i Piccioni: solo al Centro con la miglioria, tre al massimo, volano con l\'Aquila e non con chi cammina', () => {
+  const g = avvio(3), C = T('Corso della Repubblica'); g.turno = 12; g.gioc[3].euro = 1000; g.terr[C].u = []; assert.ok(!recluta(g, 3, C, 'piccione')); installa(g, 3, 'unica');
+  assert.ok(recluta(g, 3, C, 'piccione')); assert.ok(recluta(g, 3, C, 'piccione')); assert.ok(recluta(g, 3, C, 'piccione')); assert.ok(!recluta(g, 3, C, 'piccione')); const [a, b] = g.terr[C].u, q = nuova(g, 'aquila'), c = nuova(g, 'contadino');
+  const lontani = (l: typeof g.terr[0]['u']) => mete(g, C, l).filter(j => g.terr[j].di !== 3 && !VICINI[C].includes(j)).length; assert.ok(lontani([a]) > 0); assert.equal(lontani([a, b, q]), lontani([q])); assert.equal(lontani([a, q, c]), 0); assert.equal(lontani([c]), 0);
+  installa(g, 0, 'unica'); g.gioc[0].euro = 1000; assert.ok(!recluta(g, 0, T('Carraiola'), 'piccione'));
+});
+test('vita e attacco delle unità', () => { for (const [k, u] of Object.entries(UNITA)) assert.ok(Number.isInteger(u.vita), k); });
