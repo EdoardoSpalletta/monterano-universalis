@@ -232,11 +232,14 @@ export function mete(g: Partita, da: number, u: Unita[]): number[] {
   const fatto = u.some(x => x.att === g.turno && x.bis === g.turno) && g.evento !== 'corsa' && !CANTINA.aeroDoppio;
   return [...v].filter(j => !(fatto && g.terr[j].di !== p) && !contromano(g, da, j) && (g.terr[j].di === p ? posti(g.terr[j].u) + posti(u) <= R.postiMax : !trattoreSolo(u) && !protetta(g, j) && g.evento !== 'pizzeria' && !(g.evento === 'corsa' && !u.every(x => x.t === 'bigonzo'))));
 }
+/** Quanti territori di p confinano con j. */
+export const attorno = (g: Partita, p: number, j: number) => vicini(g, j).filter(k => g.terr[k].di === p).length;
+export const accerchiato = (g: Partita, p: number, j: number) => p >= 0 && attorno(g, p, j) >= R.accerchia;
 export function opzioni(g: Partita, p: number, j: number, ordine?: Ordine): Opzioni {
   const x = g.terr[j], q = x.di, lancia = (k: number) => (k < 0 ? 1 : (CONTRADE[k].id === 'carraiola' ? 1.1 : 1) * (g.gioc[k].carica >= g.turno ? 1.1 : 1));
   const rov = g.terr[T('Rovine di Monterano')].di;
   return {
-    attA: lancia(p) * slancio(g, p) * (g.evento === 'cacciarella' && x.di < 0 && x.u.some(u => u.t === 'cinghiale') ? 1 + R.cacciarellaDanni : 1) * (TERRITORI[j].speciale === 'caldara' ? .8 : 1),
+    attA: (accerchiato(g, p, j) ? 1 + R.accerchiaBonus : 1) * lancia(p) * slancio(g, p) * (g.evento === 'cacciarella' && x.di < 0 && x.u.some(u => u.t === 'cinghiale') ? 1 + R.cacciarellaDanni : 1) * (TERRITORI[j].speciale === 'caldara' ? .8 : 1),
     attD: lancia(q) * (x.tipo === 'urbanizzato' ? 1.15 : 1) * (èCasa(g, j) ? difesaCasa(g) : 1) * (q >= 0 && CONTRADE[q].id === 'casenove' ? 1.1 : 1) * (x.sagra && q >= 0 && CONTRADE[q].id !== 'stigliano' ? R.sagraDifesa : 1),
     mA: g.gioc[p]?.mig, mD: q >= 0 ? g.gioc[q].mig : undefined, ordine, corsa: g.evento === 'corsa', birra: g.evento === 'birra', bosco: x.tipo === 'selvaggio',
     ruggitoA: rov === p && !ruggitoFra(g, p), ruggitoD: q >= 0 && rov === q && !ruggitoFra(g, q),

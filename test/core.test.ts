@@ -246,3 +246,7 @@ test('i Piccioni: solo al Centro con la miglioria, tre al massimo, volano con l\
   installa(g, 0, 'unica'); g.gioc[0].euro = 1000; assert.ok(!recluta(g, 0, T('Carraiola'), 'piccione'));
 });
 test('vita e attacco delle unità', () => { for (const [k, u] of Object.entries(UNITA)) assert.ok(Number.isInteger(u.vita) && Number.isInteger(u.attacco), k); });
+test('Accerchiamento: da 4 territori propri attorno, +20% a chi attacca, e solo a lui', () => {
+  const g = avvio(0), j = T('Valle del Mignone'), v = VICINI[j]; for (const k of v) g.terr[k].di = -1; g.terr[j].di = 2; g.turno = 9; g.evento = null; const base = opzioni(g, 0, j).attA!;
+  for (let n = 1; n <= v.length; n++) { g.terr[v[n - 1]].di = 0; const a = opzioni(g, 0, j).attA! / base; assert.ok(Math.abs(a - (n >= 4 ? 1.2 : 1)) < 1e-9, n + ' attorno'); assert.ok(Math.abs(opzioni(g, 1, j).attA! * 1.1 - base) < 1e-9); }
+});

@@ -1,7 +1,7 @@
 import { nomeMig } from '../core/proloco.ts';
 import { attaccoDi, CONTRADE, REGOLE, TERRITORI, UNITA, type UnitaId } from '../core/dati.ts';
 import { dopoRound, posti, tira, vitaDi, type Ordine, type Unita } from '../core/battaglia.ts';
-import { bigonzo, opzioni, previsione, type Mossa, type Partita } from '../core/gioco.ts';
+import { accerchiato, attorno, bigonzo, opzioni, previsione, type Mossa, type Partita } from '../core/gioco.ts';
 import { lingua, tr } from '../lingue/testi.ts'; import { caratello, inArena, svg, stemma } from './sprite.ts'; import { campoBattaglia, corso } from './scenari.ts'; import { suona } from './suoni.ts'; import { nellApp } from '../rete/filo.ts'; import { EVENTI } from '../core/eventi.ts'; import { quadro } from './quadri.ts'; import { CAPITOLI, copertina, SCHEDE } from './manuale.ts';
 export const $ = <T extends HTMLElement = HTMLElement>(q: string, r: ParentNode = document) => r.querySelector(q) as T;
 export const pausa = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
@@ -30,7 +30,7 @@ export async function chiediAttacco(g: Partita, da: number, a: number, u: Unita[
   const daCasa = u.filter(tira), soloTiro = daCasa.length === u.length, risp = d.filter(tira).length;
   if (daCasa.length) n.unshift(soloTiro ? tr`Chi tira resta a casa: fa danni ma non entra. Se il territorio rimane vuoto, poi può entrarci chiunque.` : daCasa.length === 1 ? tr`Una truppa tira da casa prima dello scontro e non entra.` : tr`${daCasa.length} truppe tirano da casa prima dello scontro e non entrano.`); if (daCasa.length && risp) n.push(risp === 1 ? tr`Un difensore può rispondere al tiro.` : tr`${risp} difensori possono rispondere al tiro.`);
   const r = await finestra(`<h2>${soloTiro ? tr`Tiri su ${TERRITORI[a].nome}?` : tr`Attacchi ${TERRITORI[a].nome}?`}</h2><div class="vs"><div><b>${tr`${CONTRADE[p].nome}, ${posti(u)} posti`}</b>${mucchio(u, p)}</div><div><b>${tr`${nome(q, a)}, ${posti(d)} posti`}</b>${mucchio(d, q)}</div></div>
-    ${soloTiro ? '' : `<div class="prob" role="img"><i></i><b id="pt"></b></div><div class="ordini">${O.map(x => `<button data-o="${x[0]}">${x[1]}<small>${x[2]}</small></button>`).join('')}</div>`}${n.length ? `<p class="nota">${n.join(' ')}</p>` : ''}<div class="fila"><button data-r="no">${tr`Lascia stare`}</button><button class="si" data-r="si">${soloTiro ? tr`Tira` : tr`Attacca`}</button></div>`, '', m => {
+    ${accerchiato(g, p, a) ? `<p class="cerchio">${tr`Accerchiato da ${attorno(g, p, a)} lati: +${Math.round(REGOLE.accerchiaBonus * 100)}% di danni.`}</p>` : ''}${soloTiro ? '' : `<div class="prob" role="img"><i></i><b id="pt"></b></div><div class="ordini">${O.map(x => `<button data-o="${x[0]}">${x[1]}<small>${x[2]}</small></button>`).join('')}</div>`}${n.length ? `<p class="nota">${n.join(' ')}</p>` : ''}<div class="fila"><button data-r="no">${tr`Lascia stare`}</button><button class="si" data-r="si">${soloTiro ? tr`Tira` : tr`Attacca`}</button></div>`, '', m => {
     if (soloTiro) return; const agg = () => { const v = Math.round(previsione(g, p, u, a, o, 300) * 100); $('#pt', m).textContent = v + '%'; $('.prob', m).setAttribute('aria-label', tr`Vinci ${v} volte su 100`); $('.prob i', m).style.width = v + '%'; m.querySelectorAll<HTMLElement>('[data-o]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.o === o))); };
     m.querySelectorAll<HTMLElement>('[data-o]').forEach(b => (b.onclick = () => { o = b.dataset.o as Ordine; suona('tocco'); agg(); })); agg();
   });
