@@ -11,7 +11,7 @@ test('mappa: confini reciproci e tutto collegato', () => {
   VICINI.forEach((v, i) => v.forEach(j => assert.ok(VICINI[j].includes(i)))); const s = new Set([0]); for (const i of s) VICINI[i].forEach(j => s.add(j)); assert.equal(s.size, TERRITORI.length);
   for (const c of CONTRADE) for (const x of [c.casa, ...c.altri]) assert.ok(T(x) >= 0, x);
 });
-test('triangolo: chi batte, batte', () => { assert.ok(probabilita(L('contadino', 'contadino', 'contadino', 'contadino'), L('buttero', 'buttero', 'buttero', 'buttero'), r, {}, 400) > .9); assert.ok(probabilita(L('buttero', 'buttero', 'buttero'), L('festaiolo', 'festaiolo', 'festaiolo', 'festaiolo'), r, {}, 400) > .75); assert.ok(probabilita(L('contadino', 'contadino', 'contadino', 'contadino'), L('festaiolo', 'festaiolo', 'festaiolo'), r, {}, 1500) < .4); });
+test('triangolo: chi batte, batte', () => { assert.ok(probabilita(L('contadino', 'contadino', 'contadino', 'contadino'), L('buttero', 'buttero', 'buttero', 'buttero'), r, {}, 400) > .9); assert.ok(probabilita(L('buttero', 'buttero', 'buttero'), L('festaiolo', 'festaiolo', 'festaiolo', 'festaiolo'), r, {}, 400) > .75); assert.ok(probabilita(L('contadino', 'contadino', 'contadino', 'contadino'), L('festaiolo', 'festaiolo', 'festaiolo'), r, {}, 1500) < .6); assert.ok(probabilita(L('contadino', 'contadino', 'contadino'), L('festaiolo', 'festaiolo', 'festaiolo'), r, {}, 400) < .05); });
 test('Bigonzo: batte 6 unità base, perde contro 8', () => { const m = (k: number) => L(...Array.from({ length: k }, (_, i) => (['contadino', 'buttero', 'festaiolo'] as UnitaId[])[i % 3])); assert.ok(probabilita(L('bigonzo'), m(6), r, {}, 300) > .95); assert.ok(probabilita(L('bigonzo'), m(8), r, {}, 300) < .05); });
 test('Spruzzatore: regge il tiro, cede ai Contadini', () => { const m = (t: UnitaId) => { let n = 0; for (let i = 0; i < 300; i++) n += 28 - (battaglia(L(t, t, t), L('spruzzatore'), r).d[0]?.h ?? 0); return n / 300; }; assert.ok(Math.abs(m('festaiolo') - 4.5) < .5); assert.ok(probabilita(L('contadino', 'contadino', 'contadino', 'contadino'), L('spruzzatore'), r, {}, 300) > .85); });
 test('la battaglia non modifica le liste originali', () => { const a = L('orso'), d = L('cinghiale'); battaglia(a, d, r); assert.equal(a[0].h, 36); assert.equal(d[0].h, 10); });
@@ -87,13 +87,13 @@ test('Animazione e risultato dicono la stessa cosa: nessuno muore e poi torna in
 });
 
 test('Guarigione: un quarto della vita a turno per tutti, metà a Stigliano, niente per i neutrali', () => {
-  for (const [p, q] of [[CONTRADE.findIndex(c => c.id === 'carraiola'), .25], [CONTRADE.findIndex(c => c.id === 'stigliano'), .5]]) { const g = avvio(), t = g.terr[T(CONTRADE[p].casa)], l = (['contadino', 'festaiolo', 'bigonzo'] as const).map(x => nuova(g, x)); t.u = l; for (const u of l) u.h = 1; iniziaGiocatore(g, p); for (const u of l) assert.ok(Math.abs(u.h - 1 - UNITA[u.t].vita * q) < 1e-9); }
+  for (const [p, q] of [[CONTRADE.findIndex(c => c.id === 'carraiola'), .25], [CONTRADE.findIndex(c => c.id === 'stigliano'), .5]]) { const g = avvio(), t = g.terr[T(CONTRADE[p].casa)], l = (['contadino', 'festaiolo', 'bigonzo'] as const).map(x => nuova(g, x)); t.u = l; for (const u of l) u.h = 1; iniziaGiocatore(g, p); for (const u of l) assert.equal(u.h - 1, Math.round(UNITA[u.t].vita * q)); }
   const g = avvio(), n = g.terr.find(t => t.di < 0 && t.u.length)!; n.u[0].h = 1; iniziaTurno(g); for (let p = 0; p < 6; p++) iniziaGiocatore(g, p); assert.equal(n.u[0].h, 1);
 });
 
 test('Oste: cura i compagni, non gli Osti, due non si sommano, e offre il giro solo dopo una mischia', () => {
-  const p = CONTRADE.findIndex(c => c.id === 'carraiola'), i = T(CONTRADE[p].casa), h = (...l: UnitaId[]) => { const g = avvio(), u = l.map(x => nuova(g, x)); g.terr[i].u = u; for (const x of u) x.h = 1; iniziaGiocatore(g, p); return u.map(x => (x.h - 1) / UNITA[x.t].vita); };
-  for (const [l, v] of [[['buttero', 'oste'], [.5, .25]], [['buttero', 'oste', 'oste'], [.5, .25, .25]], [['bigonzo', 'oste'], [.25 + 5 / 80, .25]], [['oste'], [.25]]] as [UnitaId[], number[]][]) h(...l).forEach((x, k) => assert.ok(Math.abs(x - v[k]) < 1e-9, l.join()));
+  const p = CONTRADE.findIndex(c => c.id === 'carraiola'), i = T(CONTRADE[p].casa), h = (...l: UnitaId[]) => { const g = avvio(), u = l.map(x => nuova(g, x)); g.terr[i].u = u; for (const x of u) x.h = 1; iniziaGiocatore(g, p); return u.map(x => x.h - 1); };
+  for (const [l, v] of [[['buttero', 'oste'], [6, 4]], [['buttero', 'oste', 'oste'], [6, 4, 4]], [['bigonzo', 'oste'], [25, 4]], [['oste'], [4]]] as [UnitaId[], number[]][]) h(...l).forEach((x, k) => assert.equal(x, v[k], l.join()));
   const g = avvio(), j = VICINI[i].find(k => g.terr[k].di !== p && !g.terr[k].u.some(u => u.t === 'bernini'))!; g.turno = 9; g.evento = null;
   const prova = (a: UnitaId[]) => { g.terr[i].di = p; g.terr[i].u = a.map(x => nuova(g, x)); g.terr[j].di = (p + 1) % 6; const D = ['bigonzo', 'oste'].map(x => nuova(g, x as UnitaId)); D[0].h = 40; g.terr[j].u = D; const m = muovi(g, i, j, g.terr[i].u.map(u => u.id), 'tieni', true)!; const colpi = m.esito!.round.flatMap(r => r.colpi).filter(c => c.a === D[0].id).reduce((s, c) => s + c.danno, 0); return { m, cura: (m.esito!.d.find(u => u.id === D[0].id)?.h ?? 0) - 40 + colpi, vivo: m.esito!.d.length === 2 }; };
   const t = prova(['festaiolo']); assert.equal(t.m.giro, undefined); assert.ok(Math.abs(t.cura) < 1e-9);
@@ -134,7 +134,7 @@ test('Esperti: due mischie, un grado solo, metà prezzo, niente esperienza a chi
   const g = avvio(), i = T('Carraiola'), v = T('Monte Calvario'); g.terr[i].u = [nuova(g, 'buttero'), nuova(g, 'buttero'), nuova(g, 'buttero'), nuova(g, 'festaiolo'), nuova(g, 'oste')]; const [a, , , f, o] = g.terr[i].u;
   g.terr[v].di = -1; g.terr[v].u = [nuova(g, 'festaiolo')]; muovi(g, i, v, [f.id]); assert.equal(g.terr[i].u.find(u => u.id === f.id)!.esp, undefined);
   g.terr[v].u = [nuova(g, 'festaiolo')]; assert.ok(muovi(g, i, v, g.terr[i].u.filter(u => u.t === 'buttero').map(u => u.id))!.presa); const b = g.terr[v].u[0]; assert.equal(b.esp, 1); assert.ok(!pronta(b)); assert.equal(o.esp, undefined); void a;
-  b.esp = 2; g.gioc[0].euro = 24; assert.ok(!promuovi(g, 0, v, b.id)); g.gioc[0].euro = 60; b.h = 5; assert.ok(promuovi(g, 0, v, b.id)); assert.equal(g.gioc[0].euro, 35); assert.ok(Math.abs(b.h - 6.5) < 1e-9); assert.ok(Math.abs(vitaDi(b) - 11.5) < 1e-9); assert.ok(!promuovi(g, 0, v, b.id), 'una volta sola');
+  b.esp = 2; g.gioc[0].euro = 24; assert.ok(!promuovi(g, 0, v, b.id)); g.gioc[0].euro = 60; b.h = 5; assert.ok(promuovi(g, 0, v, b.id)); assert.equal(g.gioc[0].euro, 35); assert.equal(b.h, 7); assert.equal(vitaDi(b), 12); assert.ok(!promuovi(g, 0, v, b.id), 'una volta sola');
   let d = 0; for (let k = 0; k < 2000; k++) d += battaglia([b], L('bigonzo'), r, {}, true).round[0].colpi[0].danno; assert.ok(Math.abs(d / 2000 - 4.6) < .1);
 });
 test('Corsa: il Bigonzo si muove due volte, e solo quel giorno', () => {
@@ -245,4 +245,4 @@ test('i Piccioni: solo al Centro con la miglioria, tre al massimo, volano con l\
   const lontani = (l: typeof g.terr[0]['u']) => mete(g, C, l).filter(j => g.terr[j].di !== 3 && !VICINI[C].includes(j)).length; assert.ok(lontani([a]) > 0); assert.equal(lontani([a, b, q]), lontani([q])); assert.equal(lontani([a, q, c]), 0); assert.equal(lontani([c]), 0);
   installa(g, 0, 'unica'); g.gioc[0].euro = 1000; assert.ok(!recluta(g, 0, T('Carraiola'), 'piccione'));
 });
-test('vita e attacco delle unità', () => { for (const [k, u] of Object.entries(UNITA)) assert.ok(Number.isInteger(u.vita), k); });
+test('vita e attacco delle unità', () => { for (const [k, u] of Object.entries(UNITA)) assert.ok(Number.isInteger(u.vita) && Number.isInteger(u.attacco), k); });

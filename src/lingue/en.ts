@@ -868,7 +868,7 @@ export const EN: Record<string, string> = {
   "Torretta": "Turret",
   "Trattore": "Tractor",
   "Piccione": "Pigeon",
-  "Squadriglia Piccioni": "Pigeon Squadron",
+  "Stormo di piccioni": "Flock of Pigeons",
   "Puoi reclutare fino a {0} Piccioni, a {1} € l'uno: volano oltre un territorio, anche insieme all'Aquila.": "You can recruit up to {0} Pigeons, {1} € each: they fly over one territory, even together with the Eagle.",
   "Vola oltre un territorio, da solo, con altri Piccioni o insieme all'Aquila. In difesa fa metà danni. Al massimo tre.": "Flies over one territory, alone, with other Pigeons or with the Eagle. Deals half damage when defending. Three at most.",
   "Vive sul campanile, mangia in piazza e paga a modo suo.": "Lives on the bell tower, eats in the square and pays in his own way.",

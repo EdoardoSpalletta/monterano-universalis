@@ -2,12 +2,14 @@ import { REGOLE, UNITA, type UnitaId } from './dati.ts'; import { CANTINA } from
 export interface Unita { id: number; t: UnitaId; h: number; ferma: number; mossa: boolean; /** Perché salta un turno: è entrata in una terra selvaggia, ha i postumi o ha respirato le spore. */ riposo?: 'selva' | 'postumi' | 'spore' | 'vecchina'; /** Turno della Corsa in cui un Bigonzo ha già fatto la prima delle sue due mosse. */ bis?: number; /** Bigonzo corazzato. */ corazza?: boolean; /** Turno in cui ha già attaccato: col Bigonzo aerodinamico il secondo passo è solo in casa. */ att?: number; /** gradini di trincea, 0-3 */ trincea?: number; /** 1 per le truppe base esperte e per il Bigonzo coi portatori forestieri. */ liv?: number; /** battaglie sopravvissute, solo per le truppe base */ esp?: number }
 export const grado = (u: { t: UnitaId; liv?: number }) => 1 + (u.liv ?? 0) * (u.t === 'bigonzo' ? REGOLE.gradoBigonzo : REGOLE.grado);
 /** Vita massima di questa truppa, gradi compresi. */
-export const vitaDi = (u: { t: UnitaId; liv?: number; corazza?: boolean }) => UNITA[u.t].vita * grado(u) * (u.corazza ? 1 + CANTINA.corazza : 1);
+export const vitaDi = (u: { t: UnitaId; liv?: number; corazza?: boolean }) => Math.round(UNITA[u.t].vita * grado(u) * (u.corazza ? 1 + CANTINA.corazza : 1));
+/** Danni e cure sono sempre numeri interi, almeno 1: quello che si legge è quello che succede. */
+export const intero = (x: number) => (x > 0 ? Math.max(1, Math.round(x)) : 0);
 export type Ordine = 'carica' | 'tieni' | 'ritirata';
 export interface Opzioni {
   /** Migliorie di chi attacca e di chi difende: le comuni, più la propria col nome della contrada. */ mA?: string[]; mD?: string[]; attA?: number; attD?: number; ordine?: Ordine; ruggitoA?: boolean; ruggitoD?: boolean; corsa?: boolean; birra?: boolean; /** Si combatte in una terra selvaggia. */ bosco?: boolean;
 }
-/** danno è esatto, con i decimali: chi lo mostra lo arrotonda solo nella scritta, se no la vita sullo schermo non torna con quella vera. */
+/** danno è un numero intero. */
 export interface Colpo { da: number; a: number; danno: number }
 export interface Esito { a: Unita[]; d: Unita[]; vinta: boolean; ritirata: boolean; round: { colpi: Colpo[]; prima?: boolean }[] }
 /** Tira da lontano: attaccando resta a casa sua. */
@@ -55,8 +57,8 @@ function colpisci(P: Unita[], Q: Unita[], m: number, r: number, dan: Map<number,
       if (q.t === 'aquila' && (U.distanza || r < 0)) x *= 1 - REGOLE.scudoAquila;
       if (q.t === 'umbertino' && rnd() < .5) x = 0;
       if (spore && rnd() < .25) x = 0;
-      dan.set(q.id, (dan.get(q.id) || 0) + x); out?.push({ da: u.id, a: q.id, danno: x });
-      if (lontano && mie && u.t === 'festaiolo' && Q.length > 1 && mie.includes('castagno')) { const l = Q.filter(z => z !== q), z = l[rnd() * l.length | 0]; dan.set(z.id, (dan.get(z.id) || 0) + x * CANTINA.schegge); out?.push({ da: u.id, a: z.id, danno: x * CANTINA.schegge }); }
+      x = intero(x); dan.set(q.id, (dan.get(q.id) || 0) + x); out?.push({ da: u.id, a: q.id, danno: x });
+      if (lontano && mie && u.t === 'festaiolo' && Q.length > 1 && mie.includes('castagno')) { const l = Q.filter(z => z !== q), z = l[rnd() * l.length | 0], y = intero(x * CANTINA.schegge); dan.set(z.id, (dan.get(z.id) || 0) + y); out?.push({ da: u.id, a: z.id, danno: y }); }
     }
   }
 }
