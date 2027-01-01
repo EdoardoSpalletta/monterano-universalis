@@ -37,6 +37,11 @@ function spese(g: Partita, p: number) {
   }
   if (c.id === 'casenove' && haMig(g, p, 'unica') && !risparmia) for (const i of [casa, ...fronte()]) if (g.terr[i].di === p && minaccia(g, p, i) > 0 && G.euro >= UNITA.torretta.costo) recluta(g, p, i, 'torretta');
   if (!risparmia) for (const i of L()) for (const u of g.terr[i].u) if (pronta(u) && G.euro - prezzoGrado(u.t) >= daParte) promuovi(g, p, i, u.id);
+  if (g.diff !== 'facile' && !g.torneo && g.turno >= R.trattoreDa && !risparmia && !pericolo) { // i Trattori a coppie, dove c'è già un gruppo accanto a un muro: uno solo non basta
+    const T = (i: number) => g.terr[i].u.filter(u => u.t === 'trattore').length, n = R.trattori - L().reduce((s, i) => s + T(i), 0);
+    const muri = n > 0 && G.euro - UNITA.trattore.costo * n >= daParte ? L().filter(i => posti(g.terr[i].u) + UNITA.trattore.posti * n <= R.postiMax && nemici(g, p, i).some(j => g.terr[j].di >= 0 && posti(g.terr[j].u) >= ASSEDIO.muro && g.terr[j].u.filter(u => u.trincea).length >= 3)).sort((a, b) => T(b) - T(a) || posti(g.terr[b].u) - posti(g.terr[a].u)) : [];
+    if (muri.length) for (let k = 0; k < n; k++) recluta(g, p, muri[0], 'trattore');
+  }
   for (let z = 0; z < 20 && !risparmia && G.euro - UNITA.contadino.costo >= daParte; z++) {
     const f = fronte().filter(i => posti(g.terr[i].u) < R.postiMax); if (!f.length) break;
     const i = f[0];  const v = vicini(g, i).filter(j => g.terr[j].di !== p).flatMap(j => g.terr[j].u.map(u => u.t)), k = v.length ? scegli(g, v) : null;

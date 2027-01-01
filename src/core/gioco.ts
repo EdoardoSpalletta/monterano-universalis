@@ -1,6 +1,6 @@
 // Regole e stato. Nessun riferimento a schermo o suoni: si può far girare anche da riga di comando.
 import { BASE, CONTRADE, EROI, REGOLE as R, RENDITA, TERRITORI, UNITA, type Tipo, type UnitaId } from './dati.ts';
-import { battaglia, posti, tira, vitaDi, probabilita, type Esito, type Opzioni, type Ordine, type Unita } from './battaglia.ts';
+import { battaglia, trattoreSolo, posti, tira, vitaDi, probabilita, type Esito, type Opzioni, type Ordine, type Unita } from './battaglia.ts';
 import CASELLE from './caselle.json' with { type: 'json' };
 import { tr } from '../lingue/testi.ts'; import { CANTINA, livelloDi, type MigliorieId } from './cantina.ts'; import { aperto, CASE_TORNEO, TORNEO, vicini } from './torneo.ts';
 import { EVENTI, eventiCasuali, rispondi, type EventoId } from './eventi.ts';
@@ -114,6 +114,11 @@ export function perchéNonRecluto(g: Partita, p: number, i: number, t: UnitaId):
     if (g.terr.some(y => y.u.some(u => u.t === 'bernini'))) return tr`Ce n'è già uno in campo, e basta quello`;
   } else if (x.tipo === 'selvaggio') return tr`Prima va colonizzato`;
   if (t !== 'bernini' && g.evento === 'fl3' && i !== casaDi(g, p)) return tr`Treni fermi: si recluta solo in casa`;
+  if (t === 'trattore') {
+    if (g.torneo) return tr`Qui non si usa`;
+    if (g.turno < R.trattoreDa) return tr`Il Trattore arriva al turno ${R.trattoreDa}`;
+    if (miei(g, p).reduce((n, j) => n + g.terr[j].u.filter(u => u.t === t).length, 0) >= R.trattori) return tr`Ne hai già ${R.trattori} in campo`;
+  }
   if (t === 'torretta') {
     if (CONTRADE[p].id !== 'casenove' || !haMig(g, p, 'unica')) return tr`Serve la miglioria della Pro Loco`;
     if (x.u.some(u => u.t === t)) return tr`Qui ce n'è già una`;
@@ -219,7 +224,7 @@ export function mete(g: Partita, da: number, u: Unita[]): number[] {
   if (p >= 0 && CONTRADE[p].id === 'centro') for (const j of vicoli(g, da)) v.add(j);
   if (haMig(g, p, 'unica') && CONTRADE[p].id === 'centro') for (const a of vicini(g, da)) if (g.terr[a].di === p && g.terr[a].tipo !== 'selvaggio' && !contromano(g, da, a)) for (const b of vicini(g, a)) if (b !== da && g.terr[b].di !== p && !contromano(g, a, b) && (CANTINA.vicoliCase || !èCasa(g, b))) v.add(b);
   const fatto = u.some(x => x.att === g.turno && x.bis === g.turno) && g.evento !== 'corsa' && !CANTINA.aeroDoppio;
-  return [...v].filter(j => !(fatto && g.terr[j].di !== p) && !contromano(g, da, j) && (g.terr[j].di === p ? posti(g.terr[j].u) + posti(u) <= R.postiMax : !protetta(g, j) && g.evento !== 'pizzeria' && !(g.evento === 'corsa' && !u.every(x => x.t === 'bigonzo'))));
+  return [...v].filter(j => !(fatto && g.terr[j].di !== p) && !contromano(g, da, j) && (g.terr[j].di === p ? posti(g.terr[j].u) + posti(u) <= R.postiMax : !trattoreSolo(u) && !protetta(g, j) && g.evento !== 'pizzeria' && !(g.evento === 'corsa' && !u.every(x => x.t === 'bigonzo'))));
 }
 export function opzioni(g: Partita, p: number, j: number, ordine?: Ordine): Opzioni {
   const x = g.terr[j], q = x.di, lancia = (k: number) => (k < 0 ? 1 : (CONTRADE[k].id === 'carraiola' ? 1.1 : 1) * (g.gioc[k].carica >= g.turno ? 1.1 : 1));

@@ -232,3 +232,10 @@ test('Torretta: solo Casenove con la miglioria, una per territorio e due in tutt
   assert.ok(recluta(g, 1, M, 'torretta')); assert.ok(!recluta(g, 1, M, 'torretta')); assert.ok(recluta(g, 1, C, 'torretta')); assert.ok(!recluta(g, 1, F, 'torretta')); assert.equal(g.gioc[1].euro, 1000 - 2 * UNITA.torretta.costo);
   g.turno = 12; const r = iniziaGiocatore(g, 1); assert.equal(r.tiri!.length, 2); assert.ok(r.tiri!.every(t => t.chi === 'torretta' && t.danno <= 5)); assert.ok(!puòMuovere(g.terr[M].u[0])); installa(g, 0, 'unica'); g.gioc[0].euro = 1000; assert.ok(!recluta(g, 0, T('Carraiola'), 'torretta'));
 });
+test('il Trattore: dal turno 5, due al massimo, non attacca da solo e spiana le trincee', () => {
+  const g = avvio(0), C = T('Carraiola'); g.gioc[0].euro = 1000; g.terr[C].u = []; g.turno = 4; assert.ok(!recluta(g, 0, C, 'trattore')); g.turno = 5; assert.ok(recluta(g, 0, C, 'trattore')); assert.ok(recluta(g, 0, C, 'trattore')); assert.ok(!recluta(g, 0, C, 'trattore'));
+  const u = (t: UnitaId, trincea = 0) => ({ id: g.prossimoId++, t, h: UNITA[t].vita, ferma: 0, mossa: false, trincea }), rivali = (l: ReturnType<typeof u>[]) => mete(g, C, l).filter(j => g.terr[j].di !== 0).length; g.turno = 9;
+  assert.equal(rivali([u('trattore')]), 0); assert.equal(rivali([u('trattore'), u('festaiolo')]), 0); assert.ok(rivali([u('trattore'), u('contadino')]) > 0);
+  const vince = (a: UnitaId[], tr: number) => { let w = 0; for (let n = 0; n < 400; n++) if (battaglia(a.map(t => u(t)), Array(8).fill(0).map((_, i) => u((['contadino', 'buttero', 'festaiolo'] as const)[i % 3], tr)), Math.random, { ordine: 'carica' }).vinta) w++; return w / 400; };
+  const base: UnitaId[] = Array(10).fill(0).map((_, i) => (['contadino', 'buttero', 'festaiolo'] as const)[i % 3]), con: UnitaId[] = ['trattore', 'trattore', ...base.slice(0, 6)]; assert.ok(vince(con, 3) > vince(base, 3) + .4); assert.ok(vince(con, 0) < vince(base, 0) - .2);
+});

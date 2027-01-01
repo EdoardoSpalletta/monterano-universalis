@@ -12,6 +12,8 @@ export interface Colpo { da: number; a: number; danno: number }
 export interface Esito { a: Unita[]; d: Unita[]; vinta: boolean; ritirata: boolean; round: { colpi: Colpo[]; prima?: boolean }[] }
 /** Tira da lontano: attaccando resta a casa sua. */
 export const tira = (u: { t: UnitaId }) => !!UNITA[u.t].distanza;
+/** Il Trattore apre la strada, ma ci vuole qualcuno che entri: da solo, o con chi tira e basta, non attacca. */
+export const trattoreSolo = (l: { t: UnitaId }[]) => l.some(u => u.t === 'trattore') && !l.some(u => u.t !== 'trattore' && u.t !== 'oste' && !tira(u));
 export type Caso = () => number;
 export const posti = (l: { t: UnitaId }[]) => l.reduce((n, u) => n + UNITA[u.t].posti, 0);
 
@@ -44,7 +46,9 @@ function colpisci(P: Unita[], Q: Unita[], m: number, r: number, dan: Map<number,
       if (u.t === 'aquila' && V.distanza) x *= REGOLE.aquilaTiro;
       if (r < 0) x *= REGOLE.colpoLillo; // la balestra di Lillo, prima della battaglia
       if (q.t === 'spruzzatore' && U.distanza) x *= .5;
-      if (difende && !amici && q.trincea) x /= 1 + REGOLE.trinceaPasso * q.trincea;
+      if (u.t === 'trattore') x *= !difende ? REGOLE.trattoreDifesa : q.trincea || q.t === 'torretta' || q.t === 'castello' ? REGOLE.trattoreMuro : 1;
+      if (q.t === 'trattore' && difende) x *= REGOLE.trattoreFragile;
+      if (difende && !amici && q.trincea && u.t !== 'trattore') x /= 1 + REGOLE.trinceaPasso * q.trincea;
       if (q.t === 'bigonzo' && (U.distanza || r < 0)) x *= 1 - REGOLE.scudoBigonzo;
       if (q.t === 'bernini' && (U.distanza || r < 0)) x *= REGOLE.pietra;
       if (q.t === 'aquila' && (U.distanza || r < 0)) x *= 1 - REGOLE.scudoAquila;
