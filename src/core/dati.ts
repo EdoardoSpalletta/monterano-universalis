@@ -30,7 +30,7 @@ export const UNITA: Record<UnitaId, DatiUnita> = {
   bernini: { nome: 'Leone del Bernini', vita: 70, attacco: 9, posti: 3, costo: 400, nota: 'Di pietra: i colpi da lontano gli fanno metà danno. A ogni round colpisce due nemici.' },
   lillo: { nome: 'Lello, il castigaillusi', vita: 38, attacco: 10, posti: 2, costo: 0, nota: 'Balestra: un colpo più forte del 50% prima della battaglia, poi si butta in mischia.' },
   umbertino: { nome: 'Umbertìde, esperto enologo', vita: 26, attacco: 8, dado: [3, 12], posti: 1, costo: 0, nota: 'Schiva un colpo su due, picchia a caso. Dopo la battaglia ha i postumi.' },
-  zampa: { nome: 'Zi Zampa, ugola di cantina', vita: 18, attacco: 2, posti: 1, costo: 0, nota: 'Finché canta, tutti i suoi compagni fanno il 25% di danni in più.' },
+  zampa: { nome: 'Zi Zampa, ugola di cantina', vita: 24, attacco: 3, posti: 1, costo: 0, nota: 'Finché canta, tutti i suoi compagni fanno il 35% di danni in più.' },
   verolano: { nome: 'Il Verolano, tagliaboschi', vita: 40, attacco: 8, posti: 2, costo: 0, nota: 'Nelle terre selvagge fa danni doppi e non perde il turno quando ci entra.' },
 };
 export const BASE: UnitaId[] = ['contadino', 'buttero', 'festaiolo'];
@@ -124,7 +124,7 @@ export const REGOLE = {
   /** Quanto resta dell'attacco di chi difende un posto in sagra. */ sagraDifesa: .8, sagraRubata: 50, turniRitornoCinghiali: 3, provaccia: 8, corteo: 9, corsa: 10, caratello: 11, /** Quanto rende ogni tipo di truppa che sfila al corteo. */ figurante: 10, premioCaratello: 50, offertaMin: 100, premioCorsa: 100, difesaCasa: 1.6, vittoGratis: 12, vittoPosto: 6, finePatto: 5, pedaggio: 10,
   /** Tiro: quante scariche spara da casa sua chi combatte a distanza. Entra solo la mischia, a meno che il territorio non sia già vuoto. */
   /** Trattore: danni contro chi è trincerato, danni quando difende, danni subiti quando difende, quanti se ne possono tenere e da che turno. */ trattoreMuro: 4, trattoreDifesa: .5, trattoreFragile: 1.5, trattori: 2, trattoreDa: 5,
-  scariche: 1, scudoBigonzo: .25, colpoLillo: 1.5, aquilaTiro: 1.5, scudoAquila: .25, pietra: .5, canto: 1.25, boscoVerolano: 2, turniDominio: 2, bottino: 60, slancioPasso: .05, slancioMax: 1, slancioDominio: .25,
+  scariche: 1, scudoBigonzo: .25, colpoLillo: 1.5, aquilaTiro: 1.5, scudoAquila: .25, pietra: .5, canto: 1.35, boscoVerolano: 2, turniDominio: 2, bottino: 60, slancioPasso: .05, slancioMax: 1, slancioDominio: .25,
   /** Trincea: chi resta fermo subisce meno danni in difesa, un gradino in più a ogni turno. */
   trinceaPasso: .2, trinceaMax: 3, tiroCastello: 7, bigonzoProvaccia: 220, sogliaIA: .65, attesaLeone: 5, sogliaStanca: .4, /** Da questo turno il computer si butta anche contro pronostico, sennò una fortezza può tenere in piedi la partita per sempre. */ assaltoFinale: 60, sogliaAssalto: .05, guardieIA: .5, guardieCasa: 4, tuttiIA: .1,
 };
