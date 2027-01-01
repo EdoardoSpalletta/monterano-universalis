@@ -124,7 +124,7 @@ function consiglio(): string {
 const GRUPPI = { tutte: () => true, tiro: tira, mischia: (u: Unita) => !tira(u) } as Record<string, (u: Unita) => boolean>;
 function filtri(l: Unita[]): string {
   const p = l.filter(puòMuovere), n = p.filter(tira).length; if (aspetto || !n || n === p.length) return ''; const s = scelte().length, st = scelte().filter(tira).length;
-  return `<div class="filtri">${([['tutte', tr`Tutte`, s === p.length], ['tiro', tr`Chi tira (${n})`, s === n && st === n], ['mischia', tr`Mischia (${p.length - n})`, s === p.length - n && !st]] as [string, string, boolean][]).map(([k, x, su]) => `<button data-f="${k}" aria-pressed="${su}">${x}</button>`).join('')}</div>`;
+  return `<div class="filtri">${([['tutte', tr`Tutte`, s === p.length], ['tiro', tr`Chi tira (${n})`, s === n && st === n], ['mischia', tr`Chi mena (${p.length - n})`, s === p.length - n && !st]] as [string, string, boolean][]).map(([k, x, su]) => `<button data-f="${k}" aria-pressed="${su}">${x}</button>`).join('')}</div>`;
 }
 /** Le truppe dello stesso tipo stanno vicine, nell'ordine in cui si incontrano. */
 const inFila = (l: Unita[]) => { const o = [...new Set(l.map(u => u.t))]; return [...l].sort((a, b) => o.indexOf(a.t) - o.indexOf(b.t)); };

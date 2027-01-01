@@ -288,7 +288,7 @@ export const EN: Record<string, string> = {
   "potenziato": "upgraded",
   "Tutte": "All",
   "Chi tira ({0})": "Ranged ({0})",
-  "Mischia ({0})": "Melee ({0})",
+  "Chi mena ({0})": "Melee ({0})",
   "Il Castello tira su {0}: fuori un {1}.": "The Castle fires on {0}: one {1} is out.",
   "Il Castello tira su {0}: {1} danni a un {2}.": "The Castle fires on {0}: {1} damage to one {2}.",
   "Tu non corri: non avevi un Bigonzo.": "You're not running: you had no Bigonzo.",
