@@ -74,7 +74,7 @@ export const EN: Record<string, string> = {
   "Sul Corso contro {0}. Chi arriva primo prende {1} €.": "Down the Corso against {0}. First to finish takes {1} €.",
   "Si corre da soli, di notte, contro il cronometro. Il tempo decide con chi correrai al Palio.": "You run alone, at night, against the clock. Your time decides who you face at the Palio.",
   "Tocca <b>sinistra</b> e <b>destra</b> alternandoli, più svelto che puoi. Se sbagli piede inciampi.": "Tap <b>left</b> and <b>right</b> in turn, as fast as you can. Wrong foot and you stumble.",
-  "Fai correre loro": "Let them run",
+  "Corri tu per me": "Run it for me",
   "Via!": "Go!",
   "Sinistra": "Left",
   "Destra": "Right",
