@@ -1,6 +1,8 @@
 // La cartolina delle Rovine: l'acquedotto, San Bonaventura col fico dentro, la fontana ottagona e il Leone, al tramonto. Si dipinge un punto alla volta su 360x270.
-import { disegno, K, mescola, tono, type R } from './sprite.ts'; import { LEONE, scolpisci } from './leone.ts'; import type { UnitaId } from '../core/dati.ts';
+import { disegno, K, mescola as mescola0, stemma, tono as tono0, type R } from './sprite.ts'; import { tr } from '../lingue/testi.ts'; import { CONTRADE, REGOLE } from '../core/dati.ts'; import { finestra } from './finestre.ts'; import { suona } from './suoni.ts'; import { LEONE, scolpisci } from './leone.ts'; import type { UnitaId } from '../core/dati.ts';
 const W = 360, H = 270, caso = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); }, caso2 = (x: number, y: number) => caso(x * 1.37 + y * 57.3);
+/** Le mescole si ripetono migliaia di volte: si arrotondano e si tengono da parte, se no sul telefono si aspetta. */
+const fatte = new Map<string, string>(), mescola = (a: string, b: string, k: number) => { const q = Math.round(k * 48), t = a + b + q; let o = fatte.get(t); if (!o) fatte.set(t, (o = mescola0(a, b, q / 48))); return o; }, tono = (a: string, k: number) => { const q = Math.round(k * 48), t = a + q; let o = fatte.get(t); if (!o) fatte.set(t, (o = tono0(a, q / 48))); return o; };
 const tra = (k: number) => Math.max(0, Math.min(1, k));
 /** Un colore lungo una scala, con i gradini mescolati a scacchiera. */
 const scala = (l: string[], t: number, x: number, y: number, gradini = 7) => { const u = tra(t) * (l.length - 1), i = Math.min(l.length - 2, u | 0), g = (u - i) * gradini, k = Math.floor(g) + (g % 1 > [.2, .7, .9, .45][(x & 1) + (y & 1) * 2] ? 1 : 0); return mescola(l[i], l[i + 1], Math.min(1, k / gradini)); };
@@ -9,8 +11,9 @@ const memo = new Map<string, string>();
 export function cartolina(a: string, b: string, truppe: UnitaId[] = ['contadino', 'festaiolo']): string {
   const ch = a + b + truppe; let u = memo.get(ch); if (u) return u;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!;
-  const r: R = (i, j, w, h, k) => { x.fillStyle = k; x.fillRect(Math.round(i), Math.round(j), w, h); };
-  const e = (cx: number, cy: number, rx: number, ry: number, k: string) => { x.fillStyle = k; for (let j = Math.ceil(-ry); j <= ry; j++) { const m = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j / ry) ** 2))); if (m) x.fillRect(Math.round(cx) - m, Math.round(cy) + j, m * 2, 1); } };
+  const im = x.createImageData(W, H), px = new Uint32Array(im.data.buffer), numeri = new Map<string, number>(), num = (k: string) => { let n = numeri.get(k); if (n === undefined) numeri.set(k, (n = (255 << 24 | parseInt(k.slice(5, 7), 16) << 16 | parseInt(k.slice(3, 5), 16) << 8 | parseInt(k.slice(1, 3), 16)) >>> 0)); return n; };
+  const r: R = (i, j, w, h, k) => { const n = num(k), x0 = Math.max(0, Math.round(i)), x1 = Math.min(W, Math.round(i) + Math.round(w)), y1 = Math.min(H, Math.round(j) + Math.round(h)); if (x1 > x0) for (let y = Math.max(0, Math.round(j)); y < y1; y++) px.fill(n, y * W + x0, y * W + x1); };
+  const e = (cx: number, cy: number, rx: number, ry: number, k: string) => { for (let j = Math.ceil(-ry); j <= ry; j++) { const m = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j / ry) ** 2))); if (m) r(Math.round(cx) - m, Math.round(cy) + j, m * 2, 1, k); } };
   const SX = 214, SY = 139;
   // cielo, con l'alone attorno al sole
   for (let j = 0; j < 180; j++) for (let i = 0; i < W; i++) { const d = Math.hypot((i - SX) * .8, j - SY), t = j / 165; r(i, j, 1, 1, scala(['#4b3f7c', '#8a5590', '#d9707c', '#f49a5e', '#ffc868', '#ffe9a0'], t * .8 + Math.max(0, 1 - d / 120) * .32, i, j)); }
@@ -78,14 +81,22 @@ export function cartolina(a: string, b: string, truppe: UnitaId[] = ['contadino'
 
   // il Leone sulla sua roccia, in primo piano, con l'acqua che sgorga sotto la zampa
   { const s = .84, X = 264, Y = 181; e(X + 50, 262, 56, 10, '#2f4630'); for (let n = 0; n < 62; n++) { const t = caso(n), v = caso(n + 77), cx = X + 2 + t * 92, cy = Y + LEONE.h * s - 2 + v * 24, q = 6 + caso(n + 5) * 8; e(cx, cy + 1, q, q * .55, '#4f3548'); e(cx, cy, q - 1, q * .5, ['#a5704f', '#8d5c50', '#bd8458'][n % 3]); e(cx - q * .25, cy - q * .2, q * .5, q * .18, '#e6ac70'); }
-    const l = document.createElement('canvas'); l.width = W; l.height = H; const lx = l.getContext('2d')!; scolpisci((i, j, w, h, k) => { lx.fillStyle = k; lx.fillRect(Math.round(i), Math.round(j), w, h); }, X, Y, s); lx.globalCompositeOperation = 'source-atop'; const g = lx.createLinearGradient(X, 0, X + 95, 0); g.addColorStop(0, '#ffb05a30'); g.addColorStop(1, '#4a255a50'); lx.fillStyle = g; lx.fillRect(0, 0, W, H); x.drawImage(l, 0, 0);
+    scolpisci((i, j, w, h, k) => { const t = tra((i - X) / 95); r(i, j, w, h, mescola(mescola(k, '#ffb05a', .19 * (1 - t)), '#4a255a', .31 * t)); }, X, Y, s);
     const ax = X + 11; for (let j = 0; j < 24; j++) { r(ax - 3 + Math.sin(j) * .6, Y + LEONE.h * s - 3 + j, 5, 1, '#9fc4dc'); r(ax - 2, Y + LEONE.h * s - 3 + j, 2, 1, j % 4 ? '#e4f4f8' : '#ffffff'); } e(ax, 262, 24, 6, '#5a4a62'); e(ax, 262, 21, 4.6, '#6a86ac'); for (const [i, j, w] of [[-13, 260, 9], [4, 263, 11], [-6, 265, 8], [-3, 259, 7]]) r(ax + i, j, w, 1, '#ffe0b0'); }
 
   // chi ha vinto: la bandiera piantata e due truppe
   { const X = 66, Y = 254; e(X, Y + 1, 12, 3, '#2f4630'); r(X - 1, Y - 92, 4, 93, K); r(X, Y - 91, 2, 91, '#a8683c'); r(X, Y - 91, 1, 91, '#e6ac70'); e(X + 1, Y - 94, 3, 3, K); e(X + 1, Y - 94, 2, 2, '#ffd23f');
     for (let i = 0; i < 46; i++) { const o = Math.sin(i * .2) * 3 * Math.min(1, i / 12), l = Math.cos(i * .2), y = Y - 88 + o, h = 32; r(X + 3 + i, y - 1, 1, h + 2, K); for (let j = 0; j < h; j++) r(X + 3 + i, y + j, 1, 1, tono(j / h + i / 46 < 1 ? a : b, l > .5 ? .14 : l < -.5 ? -.16 : 0)); } r(X + 49, Y - 88 + Math.sin(9.2) * 3, 1, 32, K);
-    for (const [n, t] of truppe.slice(0, 2).entries()) { const d = disegno(t, a, b), z = 2, w = d.width * z, h = d.height * z, px = n ? 96 : 34, py = n ? 262 : 260; e(px, py - 1, w * .36, 3, '#2a3d2c'); x.imageSmoothingEnabled = false; x.drawImage(d, Math.round(px - w / 2), py - h, w, h); } }
+  }
   // ombra calda negli angoli, a retino
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const d = Math.hypot((i - 180) / 180, (j - 135) / 135); if (d > 1.16 + caso2(i, j) * .2 && (i + j) % 2) r(i, j, 1, 1, '#2b1a2640'); }
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const d = Math.hypot((i - 180) / 180, (j - 135) / 135); if (d > 1.16 + caso2(i, j) * .2 && (i + j) % 2) { const n = px[j * W + i], q = (t: number, v: number) => ((n >> t & 255) * .75 + v * .25) | 0; px[j * W + i] = (255 << 24 | q(16, 38) << 16 | q(8, 26) << 8 | q(0, 43)) >>> 0; } }
+  const figure = truppe.slice(0, 2).map((t, n) => { const d = disegno(t, a, b), w = d.width * 2, X = n ? 96 : 34, Y = n ? 262 : 260; e(X, Y - 1, w * .36, 3, '#2a3d2c'); return () => x.drawImage(d, Math.round(X - w / 2), Y - d.height * 2, w, d.height * 2); });
+  x.putImageData(im, 0, 0); x.imageSmoothingEnabled = false; for (const f of figure) f();
   u = c.toDataURL(); memo.set(ch, u); return u;
+}
+
+/** La finestra con la cartolina: arriva la prima volta che si prendono le Rovine, una volta a partita. */
+export async function spedisciCartolina(io: number, turno: number): Promise<void> {
+  const c = CONTRADE[io].colori; suona('vinta');
+  await finestra(`<h2>${tr`Le Rovine sono tue!`}</h2><figure class="cartolina"><img src="${cartolina(...c)}" width="360" height="270" alt="${tr`Le Rovine di Monterano al tramonto, con la bandiera della tua contrada`}"><span class="bollo">${stemma(...c, 30)}</span><figcaption>${tr`Saluti da Monterano`}<small>${tr`turno ${turno}`}</small></figcaption></figure><p>${tr`I turisti pagano il biglietto: ${REGOLE.renditaRovine} € a turno. E adesso il Leone ruggisce per la tua contrada.`}</p><button class="si" data-r="ok">${tr`Avanti`}</button>`, 'centro');
 }

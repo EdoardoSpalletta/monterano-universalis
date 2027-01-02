@@ -141,7 +141,7 @@ test('Corsa: il Bigonzo si muove due volte, e solo quel giorno', () => {
   const g = avvio(4), i = T(CONTRADE[0].casa), [a, b] = VICINI[i]; g.turno = 10; g.evento = 'corsa'; const B = nuova(g, 'bigonzo'); g.terr[i].u = [B]; for (const j of [a, b]) { g.terr[j].di = 0; g.terr[j].u = []; g.terr[j].tipo = 'agricolo'; }
   assert.ok(muovi(g, i, a, [B.id])); assert.ok(puòMuovere(B)); assert.ok(muovi(g, a, i, [B.id])); assert.ok(!puòMuovere(B));
 });
-test('Le Rovine rendono 50 €', () => { const g = avvio(0), r = T('Rovine di Monterano'), prima = rendita(g, 0); g.terr[r].di = 0; assert.equal(rendita(g, 0), prima + 50); });
+test('Le Rovine rendono 70 €', () => { const g = avvio(0), r = T('Rovine di Monterano'), prima = rendita(g, 0); g.terr[r].di = 0; assert.equal(rendita(g, 0), prima + 70); });
 test('Corteo al turno 9 e Caratello al turno 11: paga i costumi, corrono tutti', () => {
   const g = nuovaPartita(-1, 'normale', 5); while (g.turno < 8) { iniziaTurno(g); chiudiTurno(g); }
   const prima = g.gioc.map(x => x.euro); iniziaTurno(g); assert.equal(g.evento, 'corteo');
